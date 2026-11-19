@@ -1,0 +1,285 @@
+<script setup lang="ts">
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import * as echarts from 'echarts'
+import { ensureEchartsExtensions } from '@/core/option/echartsExtensions'
+import type { EChartsOptionRecord } from '@/core/types/schema'
+import type { AnyElementInstance } from '@/core/engine/CanvasModel'
+import { ChartElement } from '@/core/elements/ChartElement'
+import { TextElement } from '@/core/elements/TextElement'
+import { SvgElement } from '@/core/elements/SvgElement'
+import { DataVElement } from '@/core/elements/DataVElement'
+import type { DataSourceManager } from '@/core/datasource/DataSourceManager'
+import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
+
+export interface ElementNodeViewProps {
+  element: AnyElementInstance
+  globalOption: EChartsOptionRecord
+  globalFontFamily?: string
+  dataSources: DataSourceManager
+  interactive?: boolean
+}
+
+const props = withDefaults(defineProps<ElementNodeViewProps>(), {
+  interactive: false,
+  globalFontFamily: ''
+})
+
+const chartDomRef = ref<HTMLElement | null>(null)
+let chartInstance: echarts.ECharts | null = null
+let resizeObserver: ResizeObserver | null = null
+let unsubscribeData: (() => void) | null = null
+let clockTimer: ReturnType<typeof setInterval> | null = null
+
+const runtimePayload = ref<unknown>(undefined)
+const currentNow = ref<Date>(new Date())
+
+const containerStyle = computed(() => {
+  const s = props.element.style
+  const layoutMap: Record<string, string> = {
+    free: 'flex flex-col',
+    'flex-center': 'flex items-center justify-center',
+    'flex-between': 'flex flex-col justify-between',
+    grid: 'grid place-items-center'
+  }
+  return {
+    className: layoutMap[s.layoutMode] || 'flex flex-col',
+    style: {
+      backgroundColor: s.backgroundColor || 'transparent',
+      backgroundImage: s.backgroundImage ? `url(${s.backgroundImage})` : undefined,
+      backgroundSize: s.backgroundSize || 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+      borderRadius: `${s.borderRadius ?? 0}px`,
+      borderWidth: `${s.borderWidth ?? 0}px`,
+      borderStyle: (s.borderWidth ?? 0) > 0 ? 'solid' : 'none',
+      borderColor: s.borderColor || 'transparent',
+      padding: `${s.padding ?? 0}px`,
+      opacity: s.opacity ?? 1
+    }
+  }
+})
+
+const textDisplayContent = computed(() => {
+  if (props.element instanceof TextElement) {
+    return props.element.resolveDisplayContent(runtimePayload.value, currentNow.value)
+  }
+  return ''
+})
+
+const textInlineStyle = computed(() => {
+  if (!(props.element instanceof TextElement)) return {}
+  const t = props.element.textConfig
+  const baseStyle: Record<string, string> = {
+    fontFamily: t.fontFamily || props.globalFontFamily || 'inherit',
+    fontSize: `${t.fontSize}px`,
+    fontWeight: t.fontWeight,
+    color: t.color,
+    textAlign: t.textAlign,
+    letterSpacing: `${t.letterSpacing}px`,
+    lineHeight: String(t.lineHeight)
+  }
+
+  if (t.enableGradient) {
+    const gradCss = props.element.buildGradientCss()
+    if (gradCss) {
+      baseStyle.backgroundImage = gradCss
+      baseStyle.webkitBackgroundClip = 'text'
+      baseStyle.backgroundClip = 'text'
+      baseStyle.webkitTextFillColor = 'transparent'
+      baseStyle.color = 'transparent'
+    }
+  }
+  return baseStyle
+})
+
+const svgInlineStyle = computed(() => {
+  if (!(props.element instanceof SvgElement)) return {}
+  const c = props.element.svgConfig
+  return {
+    color: c.strokeColor || '#3b82f6',
+    backgroundColor: c.fillColor || 'transparent'
+  }
+})
+
+function setupClockTimer() {
+  if (clockTimer) {
+    clearInterval(clockTimer)
+    clockTimer = null
+  }
+  if (props.element instanceof TextElement && props.element.textConfig.isDateTime) {
+    currentNow.value = new Date()
+    const interval = Math.max(200, Number(props.element.textConfig.refreshInterval || 1000))
+    clockTimer = setInterval(() => {
+      currentNow.value = new Date()
+    }, interval)
+  }
+}
+
+let disposed = false
+
+async function renderChart() {
+  if (!(props.element instanceof ChartElement)) return
+  if (!chartDomRef.value) return
+
+  const finalOption = props.element.resolveOption(props.globalOption, runtimePayload.value)
+  if (props.globalFontFamily && (!finalOption.textStyle || !finalOption.textStyle.fontFamily)) {
+    finalOption.textStyle = {
+      ...(finalOption.textStyle || {}),
+      fontFamily: props.globalFontFamily
+    }
+  }
+  await ensureEchartsExtensions(finalOption)
+  if (disposed || !chartDomRef.value) return
+  if (!chartInstance) {
+    chartInstance = echarts.init(chartDomRef.value)
+  }
+  try {
+    chartInstance.setOption(finalOption, { notMerge: true, lazyUpdate: false })
+  } catch (err) {
+    console.warn(`[ChartDesk] ECharts setOption error:`, err)
+  }
+}
+
+function setupDataSubscription() {
+  if (unsubscribeData) {
+    unsubscribeData()
+    unsubscribeData = null
+  }
+  runtimePayload.value = undefined
+
+  const binding = props.element.dataBinding
+  if (binding.mode === 'none') {
+    renderChart()
+    return
+  }
+
+  unsubscribeData = props.dataSources.bindElement(props.element.id, binding, (payload) => {
+    runtimePayload.value = payload
+    renderChart()
+  })
+}
+
+onMounted(() => {
+  setupDataSubscription()
+  setupClockTimer()
+
+  if (props.element instanceof ChartElement && chartDomRef.value) {
+    renderChart()
+    resizeObserver = new ResizeObserver(() => {
+      chartInstance?.resize()
+    })
+    resizeObserver.observe(chartDomRef.value)
+  }
+})
+
+watch(
+  () => [
+    props.globalOption,
+    props.globalFontFamily,
+    props.element instanceof ChartElement ? props.element.option : null,
+    props.element instanceof ChartElement ? props.element.inheritGlobalOption : null
+  ],
+  () => {
+    renderChart()
+  },
+  { deep: true }
+)
+
+watch(
+  () =>
+    props.element instanceof TextElement
+      ? [props.element.textConfig.isDateTime, props.element.textConfig.refreshInterval]
+      : null,
+  () => {
+    setupClockTimer()
+  }
+)
+
+watch(
+  () => props.element.dataBinding,
+  () => {
+    setupDataSubscription()
+    renderChart()
+  },
+  { deep: true }
+)
+
+onBeforeUnmount(() => {
+  disposed = true
+  if (clockTimer) {
+    clearInterval(clockTimer)
+    clockTimer = null
+  }
+  if (unsubscribeData) {
+    unsubscribeData()
+    unsubscribeData = null
+  }
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+  if (chartInstance) {
+    chartInstance.dispose()
+    chartInstance = null
+  }
+})
+</script>
+
+<template>
+  <div
+    class="h-full w-full overflow-hidden transition-colors"
+    :class="containerStyle.className"
+    :style="containerStyle.style"
+  >
+    <!-- ECharts Element -->
+    <template v-if="props.element.type === 'echarts'">
+      <div
+        ref="chartDomRef"
+        class="h-full w-full flex-1"
+        :class="props.interactive ? '' : 'pointer-events-none'"
+      />
+    </template>
+
+    <!-- Text / DateTime Element (with Gradient Background-Clip Support) -->
+    <template v-else-if="props.element.type === 'text'">
+      <div
+        class="flex h-full w-full items-center"
+        :style="{
+          justifyContent:
+            props.element.textConfig.textAlign === 'center'
+              ? 'center'
+              : props.element.textConfig.textAlign === 'right'
+                ? 'flex-end'
+                : 'flex-start'
+        }"
+      >
+        <div class="w-full break-words" :style="textInlineStyle">
+          {{ textDisplayContent }}
+        </div>
+      </div>
+    </template>
+
+    <!-- SVG Icon Element -->
+    <template v-else-if="props.element.type === 'svg'">
+      <div
+        class="flex h-full w-full items-center justify-center rounded-md p-2 svg-wrapper"
+        :style="svgInlineStyle"
+        v-html="props.element.svgConfig.svgContent"
+      />
+    </template>
+
+    <!-- DataV Element (Border / Decoration / Button) -->
+    <template v-else-if="props.element.type === 'datav'">
+      <DataVNodeRenderer :config="props.element.datavConfig" />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.svg-wrapper :deep(svg) {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+</style>

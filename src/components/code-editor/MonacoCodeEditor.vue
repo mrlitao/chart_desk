@@ -1,0 +1,322 @@
+<script setup lang="ts">
+import { ref, computed, onMounted, onBeforeUnmount, watch, shallowRef, nextTick } from 'vue'
+import * as monaco from 'monaco-editor'
+import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker&inline'
+import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker&inline'
+import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker&inline'
+import { Code2, Maximize2, Wand2, Copy, Check } from 'lucide-vue-next'
+import Dialog from '@/components/ui/Dialog.vue'
+import Button from '@/components/ui/Button.vue'
+import Badge from '@/components/ui/Badge.vue'
+
+export interface MonacoCodeEditorProps {
+  modelValue: string
+  language?: 'json' | 'javascript' | 'typescript' | 'html'
+  height?: string
+  readOnly?: boolean
+  minimap?: boolean
+  theme?: 'vs-dark' | 'vs'
+  /**
+   * When false (default in sidebar inspector), renders a structure preview card
+   * with a hover mask that opens a full Monaco modal when clicked.
+   * When true, renders the interactive Monaco editor directly.
+   */
+  direct?: boolean
+  title?: string
+}
+
+const props = withDefaults(defineProps<MonacoCodeEditorProps>(), {
+  language: 'json',
+  height: '130px',
+  readOnly: false,
+  minimap: false,
+  theme: 'vs-dark',
+  direct: false,
+  title: 'VS Code Monaco 代码编辑器'
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void
+  (e: 'change', value: string): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const modalContainerRef = ref<HTMLElement | null>(null)
+const editorInstance = shallowRef<monaco.editor.IStandaloneCodeEditor | null>(null)
+const modalEditorInstance = shallowRef<monaco.editor.IStandaloneCodeEditor | null>(null)
+
+const isModalOpen = ref(false)
+const draftValue = ref('')
+const copied = ref(false)
+let isInternalChange = false
+
+function ensureMonacoWorkers() {
+  const globalScope = globalThis as unknown as {
+    MonacoEnvironment?: monaco.Environment
+  }
+  if (!globalScope.MonacoEnvironment) {
+    globalScope.MonacoEnvironment = {
+      getWorker(_: string, label: string) {
+        if (label === 'json') {
+          return new jsonWorker()
+        }
+        if (label === 'typescript' || label === 'javascript') {
+          return new tsWorker()
+        }
+        return new editorWorker()
+      }
+    }
+  }
+}
+
+function createMonacoInDom(
+  dom: HTMLElement,
+  initialValue: string,
+  readOnly: boolean,
+  onChangeCallback?: (val: string) => void
+): monaco.editor.IStandaloneCodeEditor {
+  ensureMonacoWorkers()
+  const editor = monaco.editor.create(dom, {
+    value: initialValue,
+    language: props.language,
+    theme: props.theme,
+    readOnly,
+    automaticLayout: true,
+    minimap: { enabled: props.minimap },
+    fontSize: 14,
+    lineHeight: 20,
+    tabSize: 2,
+    scrollBeyondLastLine: false,
+    wordWrap: 'on',
+    lineNumbersMinChars: 3,
+    folding: true,
+    padding: { top: 10, bottom: 10 },
+    scrollbar: {
+      verticalScrollbarSize: 6,
+      horizontalScrollbarSize: 6
+    }
+  })
+
+  if (onChangeCallback) {
+    editor.onDidChangeModelContent(() => {
+      onChangeCallback(editor.getValue())
+    })
+  }
+
+  return editor
+}
+
+// Structure summary for sidebar preview card
+const structurePreviewText = computed(() => {
+  const raw = (props.modelValue || '').trim()
+  if (!raw) return '// 暂无代码内容，点击激活编辑窗口'
+  const lines = raw.split('\n')
+  if (lines.length <= 12) return raw
+  return lines.slice(0, 12).join('\n') + `\n// ... (共 ${lines.length} 行，点击展开完整代码)`
+})
+
+const lineCount = computed(() => {
+  const raw = (props.modelValue || '').trim()
+  return raw ? raw.split('\n').length : 0
+})
+
+onMounted(() => {
+  if (props.direct && containerRef.value) {
+    editorInstance.value = createMonacoInDom(
+      containerRef.value,
+      props.modelValue ?? '',
+      props.readOnly,
+      (val) => {
+        isInternalChange = true
+        emit('update:modelValue', val)
+        emit('change', val)
+        queueMicrotask(() => {
+          isInternalChange = false
+        })
+      }
+    )
+  }
+})
+
+watch(
+  () => props.modelValue,
+  (newVal) => {
+    if (isInternalChange) return
+    if (editorInstance.value && editorInstance.value.getValue() !== newVal) {
+      editorInstance.value.setValue(newVal ?? '')
+    }
+  }
+)
+
+watch(
+  () => props.language,
+  (newLang) => {
+    if (!newLang) return
+    const m1 = editorInstance.value?.getModel()
+    if (m1) monaco.editor.setModelLanguage(m1, newLang)
+    const m2 = modalEditorInstance.value?.getModel()
+    if (m2) monaco.editor.setModelLanguage(m2, newLang)
+  }
+)
+
+async function openEditorModal() {
+  draftValue.value = props.modelValue ?? ''
+  isModalOpen.value = true
+  await nextTick()
+  if (modalContainerRef.value) {
+    modalEditorInstance.value?.dispose()
+    modalEditorInstance.value = createMonacoInDom(
+      modalContainerRef.value,
+      draftValue.value,
+      props.readOnly,
+      (val) => {
+        draftValue.value = val
+      }
+    )
+  }
+}
+
+function closeEditorModal() {
+  modalEditorInstance.value?.dispose()
+  modalEditorInstance.value = null
+  isModalOpen.value = false
+}
+
+function applyModalChanges() {
+  if (!props.readOnly) {
+    emit('update:modelValue', draftValue.value)
+    emit('change', draftValue.value)
+  }
+  closeEditorModal()
+}
+
+function formatDocument() {
+  if (modalEditorInstance.value) {
+    modalEditorInstance.value.getAction('editor.action.formatDocument')?.run()
+  } else if (editorInstance.value) {
+    editorInstance.value.getAction('editor.action.formatDocument')?.run()
+  }
+}
+
+async function copyModalCode() {
+  try {
+    const text = modalEditorInstance.value ? modalEditorInstance.value.getValue() : props.modelValue
+    await navigator.clipboard.writeText(text || '')
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 1500)
+  } catch {
+    // ignore
+  }
+}
+
+watch(isModalOpen, (open) => {
+  if (!open && modalEditorInstance.value) {
+    modalEditorInstance.value.dispose()
+    modalEditorInstance.value = null
+  }
+})
+
+defineExpose({
+  formatDocument,
+  openEditorModal,
+  getEditor: () => editorInstance.value || modalEditorInstance.value
+})
+
+onBeforeUnmount(() => {
+  editorInstance.value?.dispose()
+  editorInstance.value = null
+  modalEditorInstance.value?.dispose()
+  modalEditorInstance.value = null
+})
+</script>
+
+<template>
+  <!-- Mode 1: Direct interactive Monaco Editor (used inside modals) -->
+  <div
+    v-if="props.direct"
+    class="relative w-full overflow-hidden rounded-md border border-border bg-[#1e1e1e]"
+    :style="{ height: props.height }"
+  >
+    <div ref="containerRef" class="h-full w-full" />
+  </div>
+
+  <!-- Mode 2: Sidebar Structure Preview with Hover Mask -> Click to Open Modal -->
+  <div v-else class="w-full">
+    <div
+      class="group relative w-full cursor-pointer overflow-hidden rounded-md border border-border bg-[#18181b] transition-colors hover:border-primary/70"
+      :style="{ maxHeight: props.height }"
+      @click="openEditorModal"
+    >
+      <!-- Top Mini Structure Header -->
+      <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/90 px-2.5 py-1 text-xs text-zinc-400">
+        <span class="flex items-center gap-1.5 font-mono">
+          <Code2 class="h-3.5 w-3.5 text-primary" />
+          <span class="uppercase">{{ props.language }}</span>
+          <span>· {{ lineCount }} 行结构预览</span>
+        </span>
+        <span class="text-[11px] text-zinc-500">只读结构</span>
+      </div>
+
+      <!-- Code Structure Outline -->
+      <pre class="overflow-hidden p-2.5 font-mono text-xs leading-relaxed text-zinc-300 select-none">{{ structurePreviewText }}</pre>
+
+      <!-- Hover Mask Overlay -->
+      <div
+        class=" absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/70 opacity-0 backdrop-blur-[2px] transition-opacity duration-150 group-hover:opacity-100"
+      >
+        <div class="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg">
+          <Maximize2 class="h-3.5 w-3.5" />
+          <span>{{ props.readOnly ? '点击激活窗口查看完整代码' : '点击激活窗口进行键入编辑' }}</span>
+        </div>
+        <span class="text-xs text-zinc-300">VS Code Monaco 核心代码引擎</span>
+      </div>
+    </div>
+
+    <!-- Popup Code Editor Dialog -->
+    <Dialog
+      v-model:open="isModalOpen"
+      :title="props.title"
+      max-width-class="max-w-4xl"
+    >
+      <template #default="{ isScreenFull }">
+        <div class="space-y-3" :class="isScreenFull ? 'flex-1 flex flex-col h-full overflow-hidden' : ''">
+          <div class="flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+              <Badge variant="default" class="uppercase font-mono">{{ props.language }}</Badge>
+              <Badge v-if="props.readOnly" variant="secondary">只读模式</Badge>
+            </div>
+            <div class="flex items-center gap-2">
+              <Button v-if="!props.readOnly" variant="outline" size="sm" @click="formatDocument">
+                <Wand2 class="h-3.5 w-3.5" />
+                <span>格式化代码</span>
+              </Button>
+              <Button variant="secondary" size="sm" @click="copyModalCode">
+                <Check v-if="copied" class="h-3.5 w-3.5 text-[#22C55E]" />
+                <Copy v-else class="h-3.5 w-3.5" />
+                <span>{{ copied ? '已复制' : '复制代码' }}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div
+            class="relative w-full overflow-hidden rounded-md border border-border bg-[#1e1e1e]"
+            :class="isScreenFull ? 'flex-1 h-full' : 'h-[460px]'"
+          >
+            <div ref="modalContainerRef" class="h-full w-full" />
+          </div>
+        </div>
+      </template>
+
+      <template #footer>
+        <Button variant="outline" size="sm" @click="closeEditorModal">
+          {{ props.readOnly ? '关闭窗口' : '取消' }}
+        </Button>
+        <Button v-if="!props.readOnly" variant="default" size="sm" @click="applyModalChanges">
+          应用并保存代码
+        </Button>
+      </template>
+    </Dialog>
+  </div>
+</template>

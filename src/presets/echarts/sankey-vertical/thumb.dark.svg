@@ -1,0 +1,59 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#0b1220"></rect>
+<path d="M189.3 20C189.3 29.5 189.3 29.5 189.3 39L280 39C280 29.5 280 29.5 280 20Z" transform="translate(20 8)" fill="rgb(34,197,94)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr52-cls-321"></path>
+<path d="M8 20C8 29.5 0 29.5 0 39L181.3 39C181.3 29.5 189.3 29.5 189.3 20Z" transform="translate(20 8)" fill="rgb(192,125,129)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr52-cls-322"></path>
+<path d="M189.3 59C189.3 68.5 171.9 68.5 171.9 78L232.3 78C232.3 68.5 249.8 68.5 249.8 59Z" transform="translate(20 8)" fill="rgb(236,153,31)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr52-cls-323"></path>
+<path d="M75.6 59C75.6 68.5 66.1 68.5 66.1 78L171.9 78C171.9 68.5 181.3 68.5 181.3 59Z" transform="translate(20 8)" fill="rgb(236,153,31)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr52-cls-323"></path>
+<path d="M0 59C0 107.5 30.2 107.5 30.2 156L105.8 156C105.8 107.5 75.6 107.5 75.6 59Z" transform="translate(20 8)" fill="rgb(144,143,138)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr52-cls-324"></path>
+<path d="M111.4 98C111.4 107.5 101.1 107.5 101.1 117L222 117C222 107.5 232.3 107.5 232.3 98Z" transform="translate(20 8)" fill="rgb(55,141,221)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="5" ecmeta_ssr_type="chart" class="zr52-cls-325"></path>
+<path d="M66.1 98C66.1 127 105.8 127 105.8 156L151.1 156C151.1 127 111.4 127 111.4 98Z" transform="translate(20 8)" fill="rgb(144,143,138)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="6" ecmeta_ssr_type="chart" class="zr52-cls-324"></path>
+<path d="M123.8 137C123.8 146.5 181.8 146.5 181.8 156L280 156C280 146.5 222 146.5 222 137Z" transform="translate(20 8)" fill="rgb(39,183,126)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="7" ecmeta_ssr_type="chart" class="zr52-cls-326"></path>
+<path d="M101.1 137C101.1 146.5 151.1 146.5 151.1 156L173.8 156C173.8 146.5 123.8 146.5 123.8 137Z" transform="translate(20 8)" fill="rgb(144,143,138)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="8" ecmeta_ssr_type="chart" class="zr52-cls-324"></path>
+<path d="M8 0l272 0l0 20l-272 0Z" transform="translate(20 8)" fill="rgb(6,182,212)" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr52-cls-327"></path>
+<path d="M189.3 39l90.7 0l0 20l-90.7 0Z" transform="translate(20 8)" fill="rgb(34,197,94)" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr52-cls-321"></path>
+<path d="M0 39l181.3 0l0 20l-181.3 0Z" transform="translate(20 8)" fill="rgb(192,125,129)" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr52-cls-322"></path>
+<path d="M66.1 78l166.2 0l0 20l-166.2 0Z" transform="translate(20 8)" fill="rgb(236,153,31)" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr52-cls-323"></path>
+<path d="M101.1 117l120.9 0l0 20l-120.9 0Z" transform="translate(20 8)" fill="rgb(55,141,221)" ecmeta_series_index="0" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr52-cls-325"></path>
+<path d="M181.8 156l98.2 0l0 20l-98.2 0Z" transform="translate(20 8)" fill="rgb(39,183,126)" ecmeta_series_index="0" ecmeta_data_index="5" ecmeta_ssr_type="chart" class="zr52-cls-326"></path>
+<path d="M30.2 156l143.6 0l0 20l-143.6 0Z" transform="translate(20 8)" fill="rgb(144,143,138)" ecmeta_series_index="0" ecmeta_data_index="6" ecmeta_ssr_type="chart" class="zr52-cls-324"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:9px;font-family:sans-serif;" transform="translate(305 18)" fill="#e4e4e7">访问</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:9px;font-family:sans-serif;" transform="translate(305 57)" fill="#e4e4e7">注册</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:9px;font-family:sans-serif;" transform="translate(206.3333 57)" fill="#e4e4e7">浏览</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:9px;font-family:sans-serif;" transform="translate(257.3033 96)" fill="#e4e4e7">加购</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:9px;font-family:sans-serif;" transform="translate(247.0199 135)" fill="#e4e4e7">下单</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:9px;font-family:sans-serif;" transform="translate(305 174)" fill="#e4e4e7">支付</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:9px;font-family:sans-serif;" transform="translate(198.7778 174)" fill="#e4e4e7">流失</text>
+<style ><![CDATA[
+.zr52-cls-321:hover {
+cursor:pointer;
+fill:rgba(37,216,103,1);
+}
+.zr52-cls-322:hover {
+cursor:pointer;
+fill:rgba(211,137,141,1);
+}
+.zr52-cls-323:hover {
+cursor:pointer;
+fill:rgba(255,168,34,1);
+}
+.zr52-cls-324:hover {
+cursor:pointer;
+fill:rgba(158,157,151,1);
+}
+.zr52-cls-325:hover {
+cursor:pointer;
+fill:rgba(60,155,243,1);
+}
+.zr52-cls-326:hover {
+cursor:pointer;
+fill:rgba(42,201,138,1);
+}
+.zr52-cls-327:hover {
+cursor:pointer;
+fill:rgba(6,200,233,1);
+}
+
+]]>
+
+</style>
+</svg>

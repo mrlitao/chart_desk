@@ -1,0 +1,413 @@
+import type {
+  AlignDirection,
+  AnyElementSchema,
+  ChartDeskSchema,
+  DataSourceConfig,
+  DistributeDirection,
+  MatchSizeDirection
+} from '../types/schema'
+import { CanvasModel, type AnyElementInstance } from './CanvasModel'
+import { SelectionManager } from './SelectionManager'
+import { AlignmentEngine } from './AlignmentEngine'
+import { SchemaSerializer } from './SchemaSerializer'
+import { OptionMerger } from '../option/OptionMerger'
+import { DataSourceManager } from '../datasource/DataSourceManager'
+import { PresetRegistry } from '../presets/PresetRegistry'
+import { HistoryManager } from './HistoryManager'
+
+export class ChartDeskEngine {
+  public canvas: CanvasModel
+  public selection: SelectionManager
+  public alignment: AlignmentEngine
+  public serializer: SchemaSerializer
+  public optionMerger: OptionMerger
+  public dataSources: DataSourceManager
+  public presets: PresetRegistry
+  public clipboard: AnyElementSchema[] = []
+  public history = new HistoryManager()
+
+  constructor(initialSchema?: ChartDeskSchema) {
+    this.selection = new SelectionManager()
+    this.alignment = new AlignmentEngine()
+    this.serializer = new SchemaSerializer()
+    this.optionMerger = new OptionMerger()
+    this.dataSources = new DataSourceManager()
+    this.presets = new PresetRegistry(true)
+
+    if (initialSchema) {
+      this.canvas = this.serializer.deserialize(initialSchema)
+    } else {
+      this.canvas = new CanvasModel()
+      this.initDefaultDemoScene()
+    }
+
+    this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+    this.history.reset(this.serializer.serialize(this.canvas))
+  }
+
+  /** Record the current canvas state into undo history (no-op if unchanged). */
+  public commitHistory(): void {
+    this.history.commit(this.serializer.serialize(this.canvas))
+  }
+
+  private restoreSnapshot(schema: ChartDeskSchema | null): boolean {
+    if (!schema) return false
+    const keep = [...this.selection.selectedIds]
+    this.dataSources.disposeAll()
+    this.canvas = this.serializer.deserialize(schema)
+    this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+    this.selection.selectMultiple(keep.filter((id) => this.canvas.getElementById(id)))
+    return true
+  }
+
+  public undo(): boolean {
+    return this.restoreSnapshot(this.history.undo())
+  }
+
+  public redo(): boolean {
+    return this.restoreSnapshot(this.history.redo())
+  }
+
+  public get selectedElements(): AnyElementInstance[] {
+    const idSet = new Set(this.selection.selectedIds)
+    return this.canvas.elements.filter((el) => idSet.has(el.id))
+  }
+
+  public get activeSingleElement(): AnyElementInstance | null {
+    if (this.selection.selectedIds.length !== 1) return null
+    return this.canvas.getElementById(this.selection.selectedIds[0]) ?? null
+  }
+
+  public addElementFromPreset(
+    presetKey: string,
+    position?: { x: number; y: number }
+  ): AnyElementInstance {
+    const count = this.canvas.elements.length
+    const pos = position ?? {
+      x: 40 + ((count * 32) % 320),
+      y: 80 + ((count * 28) % 240)
+    }
+    const maxZ = this.canvas.elements.reduce((max, el) => Math.max(max, el.frame.zIndex), 0)
+    const schema = this.presets.createElementSchema(presetKey, pos, maxZ + 1)
+    const instance = CanvasModel.instantiateElement(schema)
+    this.canvas.addElement(instance)
+    this.selection.selectSingle(instance.id)
+    return instance
+  }
+
+  public duplicateSelected(): AnyElementInstance[] {
+    const duplicated: AnyElementInstance[] = []
+    const maxZ = this.canvas.elements.reduce((max, el) => Math.max(max, el.frame.zIndex), 0)
+    let offsetZ = 1
+
+    for (const el of this.selectedElements) {
+      const clonedSchema = el.toJSON()
+      clonedSchema.id = `el_${el.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      clonedSchema.name = `${el.name} (副本)`
+      clonedSchema.frame.x += 24
+      clonedSchema.frame.y += 24
+      clonedSchema.frame.zIndex = maxZ + offsetZ++
+      const inst = CanvasModel.instantiateElement(clonedSchema)
+      this.canvas.addElement(inst)
+      duplicated.push(inst)
+    }
+
+    if (duplicated.length > 0) {
+      this.selection.selectMultiple(duplicated.map((d) => d.id))
+    }
+    return duplicated
+  }
+
+  public removeSelectedElements(): void {
+    if (this.selection.selectedIds.length === 0) return
+    for (const id of this.selection.selectedIds) {
+      this.dataSources.unbindCustomElement(id)
+    }
+    this.canvas.removeElements(this.selection.selectedIds)
+    this.selection.selectCanvas()
+  }
+
+  public alignSelectedToCanvas(direction: AlignDirection): void {
+    const targets = this.selectedElements
+    if (targets.length === 0) return
+    this.alignment.alignToCanvas(targets, direction, this.canvas.width, this.canvas.height)
+  }
+
+  public alignSelectedElements(direction: AlignDirection): void {
+    const targets = this.selectedElements
+    if (targets.length < 2) return
+    this.alignment.alignElements(targets, direction)
+  }
+
+  public distributeSelectedElements(direction: DistributeDirection): void {
+    const targets = this.selectedElements
+    if (targets.length < 3) return
+    this.alignment.distributeElements(targets, direction)
+  }
+
+  public matchSelectedElementsSize(direction: MatchSizeDirection): void {
+    const targets = this.selectedElements
+    if (targets.length < 2) return
+    this.alignment.matchSize(targets, direction)
+  }
+
+  public copySelected(): number {
+    const targets = this.selectedElements
+    if (targets.length === 0) return 0
+    this.clipboard = targets.map((el) => el.toJSON())
+    return this.clipboard.length
+  }
+
+  public pasteClipboard(targetPosition?: { x: number; y: number }): AnyElementInstance[] {
+    if (this.clipboard.length === 0) return []
+    const pasted: AnyElementInstance[] = []
+    const maxZ = this.canvas.elements.reduce((max, el) => Math.max(max, el.frame.zIndex), 0)
+    let offsetZ = 1
+
+    const minX = Math.min(...this.clipboard.map((s) => s.frame.x))
+    const minY = Math.min(...this.clipboard.map((s) => s.frame.y))
+
+    for (const item of this.clipboard) {
+      const cloned: AnyElementSchema = JSON.parse(JSON.stringify(item))
+      cloned.id = `el_${cloned.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      cloned.name = `${item.name} (粘贴)`
+      if (targetPosition) {
+        cloned.frame.x = Math.round(targetPosition.x + (item.frame.x - minX))
+        cloned.frame.y = Math.round(targetPosition.y + (item.frame.y - minY))
+      } else {
+        cloned.frame.x += 24
+        cloned.frame.y += 24
+      }
+      cloned.frame.zIndex = maxZ + offsetZ++
+      const inst = CanvasModel.instantiateElement(cloned)
+      this.canvas.addElement(inst)
+      pasted.push(inst)
+    }
+
+    // Update clipboard offset so consecutive Ctrl+V cascades nicely
+    if (!targetPosition) {
+      for (const item of this.clipboard) {
+        item.frame.x += 24
+        item.frame.y += 24
+      }
+    }
+
+    if (pasted.length > 0) {
+      this.selection.selectMultiple(pasted.map((p) => p.id))
+    }
+    return pasted
+  }
+
+  public nudgeSelected(dx: number, dy: number): void {
+    for (const el of this.selectedElements) {
+      if (el.frame.locked) continue
+      el.setPosition(el.frame.x + dx, el.frame.y + dy)
+    }
+  }
+
+  public selectAll(): void {
+    const visibleIds = this.canvas.elements.filter((el) => el.frame.visible).map((el) => el.id)
+    this.selection.selectMultiple(visibleIds)
+  }
+
+  public bringSelectedToFront(): void {
+    const targets = this.selectedElements
+    if (targets.length === 0) return
+    let maxZ = this.canvas.elements.reduce((max, el) => Math.max(max, el.frame.zIndex), 0)
+    for (const el of targets) {
+      el.frame.zIndex = ++maxZ
+    }
+  }
+
+  public bringSelectedForward(): void {
+    for (const el of this.selectedElements) {
+      el.frame.zIndex += 1
+    }
+  }
+
+  public sendSelectedBackward(): void {
+    for (const el of this.selectedElements) {
+      el.frame.zIndex = Math.max(1, el.frame.zIndex - 1)
+    }
+  }
+
+  public sendSelectedToBack(): void {
+    const targets = this.selectedElements
+    if (targets.length === 0) return
+    const targetIds = new Set(targets.map((t) => t.id))
+    for (const el of this.canvas.elements) {
+      if (!targetIds.has(el.id)) {
+        el.frame.zIndex += targets.length
+      }
+    }
+    targets.forEach((el, idx) => {
+      el.frame.zIndex = idx + 1
+    })
+  }
+
+  public syncDataSources(): void {
+    this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+  }
+
+  public exportJSON(): ChartDeskSchema {
+    return this.serializer.serialize(this.canvas)
+  }
+
+  public exportJSONString(pretty = true): string {
+    return this.serializer.stringify(this.canvas, pretty)
+  }
+
+  public loadJSON(input: string | ChartDeskSchema): void {
+    this.dataSources.disposeAll()
+    this.canvas = this.serializer.deserialize(input)
+    this.selection.selectCanvas()
+    this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+  }
+
+  public dispose(): void {
+    this.dataSources.disposeAll()
+  }
+
+  public initDefaultDemoScene(): void {
+    const globalSources: DataSourceConfig[] = [
+      {
+        id: 'ds_http_revenue',
+        name: '营收统计 HTTP 轮询',
+        protocol: 'http',
+        enabled: true,
+        http: {
+          url: 'mock://api/v1/revenue-metrics',
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          interval: 8000
+        },
+        mockDataJson: JSON.stringify(
+          {
+            categories: ['1月', '2月', '3月', '4月', '5月', '6月'],
+            values: [165, 230, 192, 140, 260, 310]
+          },
+          null,
+          2
+        )
+      },
+      {
+        id: 'ds_sse_qps',
+        name: '核心网关 SSE 实时流',
+        protocol: 'sse',
+        enabled: true,
+        sse: {
+          url: 'mock://api/v1/sse-gateway-stream',
+          method: 'GET',
+          headers: { Authorization: 'Bearer demo-token' },
+          eventName: 'message',
+          retryInterval: 5000
+        },
+        mockDataJson: JSON.stringify(
+          {
+            timestamps: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'],
+            qps: [880, 1020, 960, 1280, 1420, 1510],
+            baseline: [640, 720, 710, 860, 980, 1060]
+          },
+          null,
+          2
+        )
+      },
+      {
+        id: 'ds_mqtt_iot',
+        name: '设备遥测 MQTT 总线',
+        protocol: 'mqtt',
+        enabled: true,
+        mqtt: {
+          brokerUrl: 'mock://broker.emqx.io:8084/mqtt',
+          topic: 'chartdesk/cluster/load',
+          clientId: 'chartdesk_demo_01',
+          qos: 0
+        },
+        mockDataJson: JSON.stringify(
+          {
+            cpuLoad: 74,
+            statusText: '● MQTT 遥测流已同步 (CPU 74%)'
+          },
+          null,
+          2
+        )
+      }
+    ]
+
+    this.canvas.globalDataSources = globalSources
+
+    // 1. Header Gradient Title Text
+    const titleSchema = this.presets.createElementSchema('text-heading', { x: 32, y: 18 }, 1)
+    titleSchema.frame.width = 580
+    titleSchema.frame.height = 56
+    this.canvas.addElement(CanvasModel.instantiateElement(titleSchema))
+
+    // 2. Live DateTime Clock Text
+    const clockSchema = this.presets.createElementSchema('datetime-clock', { x: 628, y: 18 }, 2)
+    clockSchema.frame.width = 250
+    clockSchema.frame.height = 56
+    this.canvas.addElement(CanvasModel.instantiateElement(clockSchema))
+
+    // 3. DataV Sci-Fi Button / Status Badge
+    const dvBtnSchema = this.presets.createElementSchema('button-scifi-1', { x: 894, y: 20 }, 3)
+    dvBtnSchema.frame.width = 160
+    dvBtnSchema.frame.height = 52
+    this.canvas.addElement(CanvasModel.instantiateElement(dvBtnSchema))
+
+    // 4. Status Badge Text bound to MQTT
+    const badgeSchema = this.presets.createElementSchema('text-badge', { x: 1068, y: 20 }, 4)
+    badgeSchema.frame.width = 180
+    badgeSchema.frame.height = 52
+    badgeSchema.dataBinding = {
+      mode: 'global',
+      globalSourceId: 'ds_mqtt_iot',
+      callbackCode: `if (data && data.statusText) {\n  return data.statusText;\n}\nreturn text;`
+    }
+    this.canvas.addElement(CanvasModel.instantiateElement(badgeSchema))
+
+    // 4. Bar Chart bound to Global HTTP source
+    const barSchema = this.presets.createElementSchema('bar-basic', { x: 32, y: 92 }, 4)
+    barSchema.frame.width = 596
+    barSchema.frame.height = 310
+    barSchema.dataBinding = {
+      mode: 'global',
+      globalSourceId: 'ds_http_revenue',
+      callbackCode: `if (data && Array.isArray(data.values)) {\n  if (Array.isArray(data.categories) && option.xAxis) {\n    option.xAxis.data = data.categories;\n  }\n  if (option.series?.[0]) {\n    option.series[0].data = data.values;\n  }\n}\nreturn option;`
+    }
+    this.canvas.addElement(CanvasModel.instantiateElement(barSchema))
+
+    // 5. Smooth Line Chart bound to Global SSE source
+    const lineSchema = this.presets.createElementSchema('line-smooth', { x: 652, y: 92 }, 5)
+    lineSchema.frame.width = 596
+    lineSchema.frame.height = 310
+    lineSchema.dataBinding = {
+      mode: 'global',
+      globalSourceId: 'ds_sse_qps',
+      callbackCode: `if (data && Array.isArray(data.qps)) {\n  if (option.series?.[0]) option.series[0].data = data.qps;\n  if (option.series?.[1] && Array.isArray(data.baseline)) option.series[1].data = data.baseline;\n}\nreturn option;`
+    }
+    this.canvas.addElement(CanvasModel.instantiateElement(lineSchema))
+
+    // 6. Doughnut Pie Chart
+    const pieSchema = this.presets.createElementSchema('pie-doughnut', { x: 32, y: 422 }, 6)
+    pieSchema.frame.width = 400
+    pieSchema.frame.height = 306
+    this.canvas.addElement(CanvasModel.instantiateElement(pieSchema))
+
+    // 7. Radar Chart
+    const radarSchema = this.presets.createElementSchema('radar-multi', { x: 452, y: 422 }, 7)
+    radarSchema.frame.width = 400
+    radarSchema.frame.height = 306
+    this.canvas.addElement(CanvasModel.instantiateElement(radarSchema))
+
+    // 8. Gauge Chart bound to Global MQTT source
+    const gaugeSchema = this.presets.createElementSchema('gauge-speed', { x: 872, y: 422 }, 8)
+    gaugeSchema.frame.width = 376
+    gaugeSchema.frame.height = 306
+    gaugeSchema.dataBinding = {
+      mode: 'global',
+      globalSourceId: 'ds_mqtt_iot',
+      callbackCode: `if (data && typeof data.cpuLoad === 'number' && option.series?.[0]?.data?.[0]) {\n  option.series[0].data[0].value = data.cpuLoad;\n}\nreturn option;`
+    }
+    this.canvas.addElement(CanvasModel.instantiateElement(gaugeSchema))
+  }
+}

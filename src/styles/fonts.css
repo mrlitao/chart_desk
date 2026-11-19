@@ -1,0 +1,81 @@
+/**
+ * Local @font-face declarations referencing bundled project font files in /fonts/
+ * with local() system font fallbacks covering Apple macOS and Windows default fonts.
+ */
+
+@font-face {
+  font-family: 'ChartDesk-Sans';
+  src:
+    local('PingFang SC'),
+    local('Microsoft YaHei'),
+    local('Segoe UI'),
+    url('/fonts/ChartDesk-Sans.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ChartDesk-PingFang';
+  src:
+    local('PingFang SC'),
+    local('SF Pro Display'),
+    local('Hiragino Sans GB'),
+    local('Microsoft YaHei UI'),
+    url('/fonts/ChartDesk-PingFang.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ChartDesk-YaHei';
+  src:
+    local('Microsoft YaHei'),
+    local('Microsoft YaHei UI'),
+    local('Segoe UI'),
+    local('PingFang SC'),
+    url('/fonts/ChartDesk-YaHei.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ChartDesk-Song';
+  src:
+    local('Songti SC'),
+    local('STSong'),
+    local('SimSun'),
+    local('NSimSun'),
+    url('/fonts/ChartDesk-Song.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ChartDesk-Kai';
+  src:
+    local('Kaiti SC'),
+    local('STKaiti'),
+    local('KaiTi'),
+    url('/fonts/ChartDesk-Kai.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ChartDesk-DIN';
+  src:
+    local('DIN Alternate'),
+    local('Bahnschrift'),
+    local('SF Mono'),
+    local('Menlo'),
+    local('Consolas'),
+    url('/fonts/ChartDesk-DIN.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

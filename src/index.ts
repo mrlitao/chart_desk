@@ -1,0 +1,64 @@
+import type { App, Plugin } from 'vue'
+import './styles/index.css'
+
+// 1. Core Class Engine Exports
+export { ChartDeskEngine } from './core/engine/ChartDeskEngine'
+export { CanvasModel, type AnyElementInstance } from './core/engine/CanvasModel'
+export { SelectionManager, type SelectionStateType } from './core/engine/SelectionManager'
+export { AlignmentEngine } from './core/engine/AlignmentEngine'
+export { SchemaSerializer } from './core/engine/SchemaSerializer'
+
+// 2. Element Classes
+export { BaseElement } from './core/elements/BaseElement'
+export { ChartElement } from './core/elements/ChartElement'
+export { TextElement, TEXT_GRADIENT_PRESETS, type TextGradientPreset } from './core/elements/TextElement'
+export { SvgElement } from './core/elements/SvgElement'
+export { DataVElement } from './core/elements/DataVElement'
+
+// 3. Option Merger, Themes, Fonts & Presets
+export { OptionMerger } from './core/option/OptionMerger'
+export { createDefaultGlobalOption } from './core/option/defaultGlobalOption'
+export { ECHARTS_THEME_PRESETS, type EChartsThemeStylePreset } from './core/option/echartsThemes'
+export { FONT_FAMILY_PRESETS, DEFAULT_FONT_FAMILY, type FontPresetOption } from './core/presets/fontPresets'
+export { PresetRegistry, type PresetItem } from './core/presets/PresetRegistry'
+export { BUILTIN_MODULAR_PRESETS } from './presets'
+
+// 4. Multi-Protocol Data Connectors (HTTP / SSE / MQTT)
+export { DataSourceManager } from './core/datasource/DataSourceManager'
+export { BaseDataConnector, type DataListener, type ConnectorStatus } from './core/datasource/BaseDataConnector'
+export { HttpConnector } from './core/datasource/HttpConnector'
+export { SseConnector } from './core/datasource/SseConnector'
+export { MqttConnector } from './core/datasource/MqttConnector'
+
+// 5. TypeScript Schema & Interfaces
+export type * from './core/types/schema'
+
+// 6. Vue 3 Components (Edit & Preview Components + Monaco Editor + ColorPicker + DataV)
+import ChartEditor from './components/editor/ChartEditor.vue'
+import ChartRenderer from './components/renderer/ChartRenderer.vue'
+import ElementNodeView from './components/renderer/ElementNodeView.vue'
+import DataVNodeRenderer from './components/datav/DataVNodeRenderer.vue'
+import MonacoCodeEditor from './components/code-editor/MonacoCodeEditor.vue'
+import ColorPicker from './components/ui/ColorPicker.vue'
+
+export {
+  ChartEditor,
+  ChartRenderer,
+  ElementNodeView,
+  DataVNodeRenderer,
+  MonacoCodeEditor,
+  ColorPicker
+}
+
+// 7. Vue 3 Plugin Installer for global registration
+export const ChartDeskPlugin: Plugin = {
+  install(app: App) {
+    app.component('ChartEditor', ChartEditor)
+    app.component('ChartRenderer', ChartRenderer)
+    app.component('MonacoCodeEditor', MonacoCodeEditor)
+    app.component('DataVNodeRenderer', DataVNodeRenderer)
+    app.component('ColorPicker', ColorPicker)
+  }
+}
+
+export default ChartDeskPlugin

@@ -1,0 +1,543 @@
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue'
+import {
+  BarChart3,
+  Type,
+  Shapes,
+  Sparkles,
+  Layers,
+  Search,
+  Plus,
+  Eye,
+  EyeOff,
+  Lock,
+  Unlock,
+  Trash2,
+  FolderTree
+} from 'lucide-vue-next'
+import type { ElementType } from '@/core/types/schema'
+import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
+import type { PresetItem } from '@/core/presets/PresetRegistry'
+import { TextElement } from '@/core/elements/TextElement'
+import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
+import Input from '@/components/ui/Input.vue'
+import Badge from '@/components/ui/Badge.vue'
+import Tooltip from '@/components/ui/Tooltip.vue'
+import { useThemeMode } from '@/composables/useThemeMode'
+
+export interface LeftPresetPanelProps {
+  engine: ChartDeskEngine
+  width?: number
+}
+
+const props = withDefaults(defineProps<LeftPresetPanelProps>(), {
+  width: 300
+})
+
+const emit = defineEmits<{
+  (e: 'change'): void
+}>()
+
+const { isDark } = useThemeMode()
+
+function thumbSrc(item: PresetItem): string | undefined {
+  return isDark.value ? item.thumbnailDark || item.thumbnail : item.thumbnailLight || item.thumbnail
+}
+
+const activeCategory = ref<ElementType | 'layers'>('echarts')
+const searchKeyword = ref('')
+const selectedSubCategory = ref<string>('all')
+
+watch(activeCategory, () => {
+  selectedSubCategory.value = 'all'
+})
+
+const ECHARTS_SUBCATEGORY_ORDER: string[] = [
+  'Bar 柱状图',
+  'Line 折线图',
+  'Pie 饼图',
+  'Scatter 散点图',
+  'Radar 雷达图',
+  'Gauge 仪表盘',
+  'Funnel 漏斗图',
+  'Candlestick K线图',
+  'Heatmap 热力图',
+  'Boxplot 盒须图',
+  'Graph 关系图',
+  'Sankey 桑基图',
+  'Tree 树图',
+  'Treemap 矩形树图',
+  'Sunburst 旭日图',
+  'PictorialBar 象形柱图',
+  'Lines 路径图',
+  'Parallel 平行坐标系',
+  'ThemeRiver 主题河流图',
+  'Calendar 日历坐标系',
+  'Matrix 矩阵坐标系',
+  'Chord 和弦图',
+  '3D 柱状图',
+  '3D 散点图',
+  '3D 地图'
+]
+
+const SHORT_SUBCATEGORY_LABELS: Record<string, string> = {
+  'Bar 柱状图': '柱状',
+  'Line 折线图': '折线',
+  'Pie 饼图': '饼图',
+  'Scatter 散点图': '散点',
+  'Radar 雷达图': '雷达',
+  'Gauge 仪表盘': '仪表',
+  'Funnel 漏斗图': '漏斗',
+  'Candlestick K线图': 'K线',
+  'Heatmap 热力图': '热力',
+  'Boxplot 盒须图': '盒须',
+  'Graph 关系图': '关系',
+  'Sankey 桑基图': '桑基',
+  'Tree 树图': '树图',
+  'Treemap 矩形树图': '矩树',
+  'Sunburst 旭日图': '旭日',
+  'PictorialBar 象形柱图': '象形',
+  'Lines 路径图': '路径',
+  'Parallel 平行坐标系': '平行',
+  'ThemeRiver 主题河流图': '河流',
+  'Calendar 日历坐标系': '日历',
+  'Matrix 矩阵坐标系': '矩阵',
+  'Chord 和弦图': '和弦',
+  '3D 柱状图': '3D柱',
+  '3D 散点图': '3D点',
+  '3D 地图': '3D图'
+}
+
+function getShortSubLabel(sub: string): string {
+  if (SHORT_SUBCATEGORY_LABELS[sub]) return SHORT_SUBCATEGORY_LABELS[sub]
+  const parts = sub.trim().split(/\s+/)
+  const last = parts[parts.length - 1] || sub
+  return last.slice(0, 3)
+}
+
+function sortSubCategoryEntries(entries: [string, PresetItem[]][]): [string, PresetItem[]][] {
+  if (activeCategory.value !== 'echarts') return entries
+  return [...entries].sort(([a], [b]) => {
+    const ia = ECHARTS_SUBCATEGORY_ORDER.indexOf(a)
+    const ib = ECHARTS_SUBCATEGORY_ORDER.indexOf(b)
+    if (ia === -1 && ib === -1) return a.localeCompare(b)
+    if (ia === -1) return 1
+    if (ib === -1) return -1
+    return ia - ib
+  })
+}
+
+const categories = [
+  { key: 'echarts' as const, label: '图表', icon: BarChart3 },
+  { key: 'text' as const, label: '文字', icon: Type },
+  { key: 'svg' as const, label: 'SVG', icon: Shapes },
+  { key: 'datav' as const, label: 'DataV', icon: Sparkles },
+  { key: 'layers' as const, label: '图层', icon: Layers }
+]
+
+const categoryPresets = computed(() => {
+  if (activeCategory.value === 'layers') return []
+  return props.engine.presets.getPresetsByCategory(activeCategory.value)
+})
+
+const availableSubCategories = computed(() => {
+  const groups = new Map<string, PresetItem[]>()
+  for (const item of categoryPresets.value) {
+    const arr = groups.get(item.subCategory) || []
+    arr.push(item)
+    groups.set(item.subCategory, arr)
+  }
+  return sortSubCategoryEntries(Array.from(groups.entries())).map(([name]) => name)
+})
+
+const filteredPresets = computed(() => {
+  if (activeCategory.value === 'layers') return []
+  let list = categoryPresets.value
+  if (selectedSubCategory.value !== 'all') {
+    list = list.filter((p) => p.subCategory === selectedSubCategory.value)
+  }
+  const kw = searchKeyword.value.trim().toLowerCase()
+  if (!kw) return list
+  return list.filter(
+    (p) =>
+      p.name.toLowerCase().includes(kw) ||
+      p.key.toLowerCase().includes(kw) ||
+      p.subCategory.toLowerCase().includes(kw) ||
+      p.description.toLowerCase().includes(kw)
+  )
+})
+
+const groupedPresets = computed(() => {
+  const groups = new Map<string, PresetItem[]>()
+  for (const item of filteredPresets.value) {
+    const arr = groups.get(item.subCategory) || []
+    arr.push(item)
+    groups.set(item.subCategory, arr)
+  }
+  return sortSubCategoryEntries(Array.from(groups.entries()))
+})
+
+function isLightHexColor(color: string): boolean {
+  const hex = color.trim().replace(/^#/, '')
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return false
+  const r = parseInt(hex.slice(0, 2), 16)
+  const g = parseInt(hex.slice(2, 4), 16)
+  const b = parseInt(hex.slice(4, 6), 16)
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  return luminance > 0.7
+}
+
+function getTextPreviewStyle(item: PresetItem): Record<string, string> {
+  const t = item.textConfig
+  if (!t) return {}
+  let textColor = t.color || (isDark.value ? '#f8fafc' : '#1e293b')
+  if (!isDark.value && !t.enableGradient && isLightHexColor(textColor)) {
+    textColor = '#334155'
+  }
+  const style: Record<string, string> = {
+    fontFamily: t.fontFamily || 'inherit',
+    fontWeight: t.fontWeight || 'bold',
+    color: textColor,
+    letterSpacing: `${Math.min(2, t.letterSpacing || 0)}px`
+  }
+  if (t.enableGradient && t.gradientStops && t.gradientStops.length > 0) {
+    const stops = [...t.gradientStops]
+      .sort((a, b) => a.offset - b.offset)
+      .map((s) => `${s.color} ${s.offset}%`)
+      .join(', ')
+    const grad =
+      t.gradientType === 'radial'
+        ? `radial-gradient(circle, ${stops})`
+        : t.gradientType === 'conic'
+          ? `conic-gradient(from ${t.gradientAngle ?? 45}deg, ${stops})`
+          : `linear-gradient(${t.gradientAngle ?? 90}deg, ${stops})`
+    style.backgroundImage = grad
+    style.webkitBackgroundClip = 'text'
+    style.backgroundClip = 'text'
+    style.webkitTextFillColor = 'transparent'
+    style.color = 'transparent'
+  }
+  return style
+}
+
+function getTextSample(item: PresetItem): string {
+  const t = item.textConfig
+  if (!t) return item.name
+  if (t.isDateTime) {
+    return TextElement.formatDateTime(new Date(), t.dateTimeFormat || 'HH:mm:ss')
+  }
+  return t.content || item.name
+}
+
+function handleAddPreset(presetKey: string) {
+  props.engine.addElementFromPreset(presetKey)
+  emit('change')
+}
+
+function handleDragStart(event: DragEvent, presetKey: string) {
+  if (!event.dataTransfer) return
+  event.dataTransfer.setData('application/x-chartdesk-preset', presetKey)
+  event.dataTransfer.effectAllowed = 'copy'
+}
+
+function handleLayerClick(event: MouseEvent, id: string) {
+  if (event.shiftKey || event.ctrlKey || event.metaKey) {
+    props.engine.selection.toggleSelection(id)
+  } else {
+    props.engine.selection.selectSingle(id)
+  }
+  emit('change')
+}
+
+function toggleLock(id: string) {
+  const el = props.engine.canvas.getElementById(id)
+  if (el) {
+    el.frame.locked = !el.frame.locked
+    emit('change')
+  }
+}
+
+function toggleVisible(id: string) {
+  const el = props.engine.canvas.getElementById(id)
+  if (el) {
+    el.frame.visible = !el.frame.visible
+    emit('change')
+  }
+}
+
+function removeLayer(id: string) {
+  props.engine.canvas.removeElements([id])
+  props.engine.selection.selectedIds = props.engine.selection.selectedIds.filter((x) => x !== id)
+  emit('change')
+}
+</script>
+
+<template>
+  <aside
+    class="flex h-full shrink-0 flex-col border-r border-border bg-card select-none text-sm"
+    :style="{ width: `${props.width}px` }"
+  >
+    <!-- 5-Tab Category Switcher with #22C55E Active Tech Indicator -->
+    <div class="grid grid-cols-5 border-b border-border bg-muted/40 p-1.5 gap-1">
+      <button
+        v-for="cat in categories"
+        :key="cat.key"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 rounded py-1.5 text-xs font-medium transition-all"
+        :class="
+          activeCategory === cat.key
+            ? 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/40 shadow-sm'
+            : 'text-muted-foreground hover:text-foreground border border-transparent'
+        "
+        @click="activeCategory = cat.key"
+      >
+        <component :is="cat.icon" class="h-4 w-4" />
+        <span>{{ cat.label }}</span>
+      </button>
+    </div>
+
+    <!-- Compact Search Input with Folder Tooltip -->
+    <div v-if="activeCategory !== 'layers'" class="border-b border-border p-2.5 flex items-center gap-1.5">
+      <div class="relative flex-1">
+        <Search class="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
+        <Input
+          v-model="searchKeyword"
+          placeholder="搜索组件..."
+          class="pl-8"
+        />
+      </div>
+      <Tooltip
+        placement="right"
+        :content="`组件源码目录: src/presets/${activeCategory}/<组件文件夹>/index.ts（同目录放入缩略图即可自动加载）`"
+      >
+        <button
+          type="button"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-[#22C55E] hover:border-[#22C55E]"
+        >
+          <FolderTree class="h-4 w-4" />
+        </button>
+      </Tooltip>
+    </div>
+
+    <!-- Visual Thumbnail Grid List + Floating Category Filter Rail -->
+    <div v-if="activeCategory !== 'layers'" class="relative flex flex-1 overflow-hidden">
+      <div
+        class="flex-1 overflow-y-auto p-2.5 space-y-3.5"
+        :class="availableSubCategories.length > 1 ? 'pl-24' : ''"
+      >
+        <div v-for="[groupName, items] in groupedPresets" :key="groupName" class="space-y-2">
+          <!-- High-Recognition Tech Group Header -->
+          <div class="tech-group-header">
+            <span>{{ groupName }}</span>
+            <span class="rounded bg-[#22C55E]/20 px-1.5 py-0 text-[11px] font-mono text-[#22C55E]">
+              {{ items.length }}
+            </span>
+          </div>
+
+          <!-- Single-Column Visual Thumbnail Cards (card width 100px ~ 240px) -->
+          <div class="flex flex-col items-center gap-2.5">
+            <Tooltip
+              v-for="item in items"
+              :key="item.key"
+              placement="right"
+              max-width="260px"
+              class="w-full justify-center"
+            >
+              <template #content>
+                <div class="space-y-1">
+                  <div class="font-semibold text-[#22C55E]">{{ item.name }}</div>
+                  <p class="text-xs text-muted-foreground leading-relaxed">{{ item.description }}</p>
+                  <div class="flex items-center justify-between pt-1 border-t border-border/60 font-mono text-[11px] text-muted-foreground">
+                    <span>{{ item.category }}/{{ item.key }}</span>
+                    <span>{{ item.defaultSize.width }}×{{ item.defaultSize.height }}</span>
+                  </div>
+                </div>
+              </template>
+
+              <div
+                draggable="true"
+                class="group tech-thumb-card w-full min-w-[100px] max-w-[240px]"
+                @dragstart="handleDragStart($event, item.key)"
+                @click="handleAddPreset(item.key)"
+              >
+                <!-- Visual Preview Viewport (theme-aware for all categories) -->
+                <div
+                  class="relative flex aspect-[8/5] w-full items-center justify-center overflow-hidden p-1.5 transition-colors"
+                  :class="isDark ? 'bg-[#070b14]' : 'bg-white'"
+                >
+                  <!-- 1. ECharts Image Thumbnail (e.g., bar-simple.webp) -->
+                  <template v-if="item.category === 'echarts'">
+                    <img
+                      v-if="thumbSrc(item)"
+                      :src="thumbSrc(item)"
+                      :alt="item.name"
+                      class="h-full w-full rounded object-contain transition-transform duration-200 group-hover:scale-105"
+                    />
+                    <BarChart3 v-else class="h-8 w-8 text-[#22C55E]/60" />
+                  </template>
+
+                  <!-- 2. Text CSS Live Visual Preview -->
+                  <template v-else-if="item.category === 'text'">
+                    <div
+                      class="max-h-full w-full overflow-hidden text-center px-1.5 py-1 rounded border transition-colors"
+                      :class="isDark ? 'border-border/40 bg-zinc-900/70' : 'border-zinc-200 bg-zinc-100/80'"
+                    >
+                      <div
+                        class="truncate text-sm leading-snug"
+                        :style="getTextPreviewStyle(item)"
+                      >
+                        {{ getTextSample(item) }}
+                      </div>
+                    </div>
+                  </template>
+
+                  <!-- 3. SVG Direct Graphic Preview -->
+                  <template v-else-if="item.category === 'svg' && item.svgConfig">
+                    <div
+                      class="flex h-14 w-14 items-center justify-center rounded-lg p-2.5 transition-transform duration-200 group-hover:scale-110 svg-thumb"
+                      :style="{
+                        color: item.svgConfig.strokeColor || '#22C55E',
+                        backgroundColor:
+                          item.svgConfig.fillColor || (isDark ? 'rgba(34,197,94,0.1)' : 'rgba(34,197,94,0.12)')
+                      }"
+                      v-html="item.svgConfig.svgContent"
+                    />
+                  </template>
+
+                  <!-- 4. DataV Direct Visual Preview -->
+                  <template v-else-if="item.category === 'datav' && item.datavConfig">
+                    <div class="h-full w-full pointer-events-none">
+                      <DataVNodeRenderer :config="item.datavConfig" />
+                    </div>
+                  </template>
+
+                  <!-- Hover Quick-Add Badge Overlay -->
+                  <div
+                    class="pointer-events-none absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#22C55E] text-black opacity-0 shadow transition-opacity group-hover:opacity-100"
+                  >
+                    <Plus class="h-3.5 w-3.5 stroke-[2.5]" />
+                  </div>
+                </div>
+
+                <!-- Concise Card Title Footer -->
+                <div class="flex items-center justify-between border-t border-border/70 bg-card px-2 py-1.5">
+                  <span class="truncate text-xs font-medium text-foreground group-hover:text-[#22C55E] transition-colors">
+                    {{ item.name }}
+                  </span>
+                </div>
+              </div>
+            </Tooltip>
+          </div>
+        </div>
+
+        <div
+          v-if="groupedPresets.length === 0"
+          class="py-12 text-center text-sm text-muted-foreground"
+        >
+          未找到匹配的组件
+        </div>
+      </div>
+
+      <!-- Floating Vertical SubCategory Filter Rail (Top-to-Bottom) -->
+      <div
+        v-if="availableSubCategories.length > 1"
+        class="floating-filter-rail w-20 absolute left-1.5 top-2 bottom-2 z-10 max-h-[620px] flex flex-col gap-1 overflow-y-auto rounded-lg border border-border/80 bg-card/90 p-1 shadow-md backdrop-blur-md"
+      >
+        <button
+          type="button"
+          class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-colors"
+          :class="
+            selectedSubCategory === 'all'
+              ? 'bg-[#22C55E] text-black font-semibold shadow-sm'
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          "
+          title="显示全部分类"
+          @click="selectedSubCategory = 'all'"
+        >
+          全部
+        </button>
+        <button
+          v-for="sub in availableSubCategories"
+          :key="sub"
+          type="button"
+          class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-colors"
+          :class="
+            selectedSubCategory === sub
+              ? 'bg-[#22C55E] text-black font-semibold shadow-sm'
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          "
+          :title="sub"
+          @click="selectedSubCategory = selectedSubCategory === sub ? 'all' : sub"
+        >
+          {{ getShortSubLabel(sub) }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Layers Panel -->
+    <div v-else class="flex-1 overflow-y-auto p-2.5 space-y-2">
+      <div class="tech-group-header">
+        <span>画布图层 (Shift/Ctrl 多选)</span>
+        <Badge variant="outline">{{ props.engine.canvas.elements.length }}</Badge>
+      </div>
+
+      <div
+        v-for="el in [...props.engine.canvas.elements].reverse()"
+        :key="el.id"
+        class="flex items-center justify-between rounded-md border px-2.5 py-2 text-sm cursor-pointer transition-colors"
+        :class="
+          props.engine.selection.isSelected(el.id)
+            ? 'border-[#22C55E] bg-[#22C55E]/15 text-foreground font-medium'
+            : 'border-border bg-background text-muted-foreground hover:text-foreground'
+        "
+        @click="handleLayerClick($event, el.id)"
+      >
+        <div class="flex items-center gap-2 truncate">
+          <Badge variant="secondary" class="uppercase">{{ el.type }}</Badge>
+          <span class="truncate">{{ el.name }}</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0" @click.stop>
+          <button
+            type="button"
+            class="p-1 rounded hover:bg-accent"
+            :title="el.frame.locked ? '解锁' : '锁定'"
+            @click="toggleLock(el.id)"
+          >
+            <Lock v-if="el.frame.locked" class="h-3.5 w-3.5 text-amber-500" />
+            <Unlock v-else class="h-3.5 w-3.5 opacity-60" />
+          </button>
+          <button
+            type="button"
+            class="p-1 rounded hover:bg-accent"
+            :title="el.frame.visible ? '隐藏' : '显示'"
+            @click="toggleVisible(el.id)"
+          >
+            <Eye v-if="el.frame.visible" class="h-3.5 w-3.5 opacity-60" />
+            <EyeOff v-else class="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+          <button
+            type="button"
+            class="p-1 rounded hover:bg-destructive/20 hover:text-destructive"
+            title="删除组件"
+            @click="removeLayer(el.id)"
+          >
+            <Trash2 class="h-3.5 w-3.5 opacity-60" />
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.svg-thumb :deep(svg) {
+  width: 100%;
+  height: 100%;
+}
+.floating-filter-rail {
+  scrollbar-width: none;
+}
+.floating-filter-rail::-webkit-scrollbar {
+  display: none;
+}
+</style>

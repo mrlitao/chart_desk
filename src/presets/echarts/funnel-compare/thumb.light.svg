@@ -1,0 +1,41 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#ffffff"></rect>
+<polyline points="80 37.3 80 37.3" fill="none" pointer-events="visible" stroke="#22C55E" class="zr16-cls-70"></polyline>
+<polyline points="80 96 80 96" fill="none" pointer-events="visible" stroke="#3b82f6" class="zr16-cls-70"></polyline>
+<polyline points="80 154.7 80 154.7" fill="none" pointer-events="visible" stroke="#f59e0b" class="zr16-cls-70"></polyline>
+<polyline points="240 37.3 240 37.3" fill="none" pointer-events="visible" stroke="#22C55E" class="zr16-cls-70"></polyline>
+<polyline points="240 96 240 96" fill="none" pointer-events="visible" stroke="#3b82f6" class="zr16-cls-70"></polyline>
+<polyline points="240 154.7 240 154.7" fill="none" pointer-events="visible" stroke="#f59e0b" class="zr16-cls-70"></polyline>
+<polygon points="12.8 8 147.2 8 128.4 66.7 31.6 66.7" fill="#22C55E" stroke="#fff" stroke-linejoin="round" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr16-cls-71"></polygon>
+<polygon points="31.6 66.7 128.4 66.7 106.9 125.3 53.1 125.3" fill="#3b82f6" stroke="#fff" stroke-linejoin="round" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr16-cls-72"></polygon>
+<polygon points="53.1 125.3 106.9 125.3 80 184 80 184" fill="#f59e0b" stroke="#fff" stroke-linejoin="round" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr16-cls-73"></polygon>
+<polygon points="172.8 8 307.2 8 279 66.7 201 66.7" fill="#22C55E" stroke="#fff" stroke-linejoin="round" ecmeta_series_index="1" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr16-cls-71"></polygon>
+<polygon points="201 66.7 279 66.7 257.5 125.3 222.5 125.3" fill="#3b82f6" stroke="#fff" stroke-linejoin="round" ecmeta_series_index="1" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr16-cls-72"></polygon>
+<polygon points="222.5 125.3 257.5 125.3 240 184 240 184" fill="#f59e0b" stroke="#fff" stroke-linejoin="round" ecmeta_series_index="1" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr16-cls-73"></polygon>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" x="80" y="37.33333333333333" fill="#fff">曝光</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" x="80.00000000000001" y="95.99999999999999" fill="#fff">点击</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" x="80" y="154.66666666666666" fill="#fff">下单</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" x="240.00000000000003" y="37.33333333333333" fill="#fff">曝光</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" x="240" y="95.99999999999999" fill="#fff">点击</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" x="240" y="154.66666666666666" fill="#fff">下单</text>
+<style ><![CDATA[
+.zr16-cls-70:hover {
+cursor:pointer;
+}
+.zr16-cls-71:hover {
+cursor:pointer;
+fill:rgba(37,216,103,1);
+}
+.zr16-cls-72:hover {
+cursor:pointer;
+fill:rgba(64,143,255,1);
+}
+.zr16-cls-73:hover {
+cursor:pointer;
+fill:rgba(255,173,12,1);
+}
+
+]]>
+
+</style>
+</svg>

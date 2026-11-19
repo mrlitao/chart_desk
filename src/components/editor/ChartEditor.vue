@@ -1,0 +1,446 @@
+<script setup lang="ts">
+import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { useDebounceFn } from '@vueuse/core'
+import { useThemeMode, type ThemePreference } from '@/composables/useThemeMode'
+import {
+  BarChartBig,
+  FileJson,
+  Eye,
+  Pencil,
+  Download,
+  Upload,
+  RotateCcw,
+  Copy,
+  Check,
+  Sun,
+  Moon,
+  Monitor,
+  Save,
+  ExternalLink
+} from 'lucide-vue-next'
+import type { ChartDeskSchema, ChartDeskSavePayload } from '@/core/types/schema'
+import { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
+import LeftPresetPanel from './LeftPresetPanel.vue'
+import CenterCanvas from './CenterCanvas.vue'
+import RightInspector from './RightInspector.vue'
+import ChartRenderer from '@/components/renderer/ChartRenderer.vue'
+import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
+import Button from '@/components/ui/Button.vue'
+import Dialog from '@/components/ui/Dialog.vue'
+import Badge from '@/components/ui/Badge.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+
+export interface ChartEditorProps {
+  /** Optional external ChartDeskEngine instance */
+  engine?: ChartDeskEngine
+  /** Optional initial JSON schema */
+  initialSchema?: ChartDeskSchema
+  /** Show top navigation link to standalone preview route */
+  showRoutePreviewButton?: boolean
+}
+
+const props = withDefaults(defineProps<ChartEditorProps>(), {
+  showRoutePreviewButton: false
+})
+
+const emit = defineEmits<{
+  (e: 'change', schema: ChartDeskSchema): void
+  (e: 'save', payload: ChartDeskSavePayload): void
+  (e: 'open-route-preview', schema: ChartDeskSchema): void
+}>()
+
+// Make engine deeply reactive so Vue tracks class property mutations cleanly
+const engineInstance = reactive(
+  props.engine ?? new ChartDeskEngine(props.initialSchema)
+) as unknown as ChartDeskEngine
+
+const isPreviewMode = ref(false)
+const jsonModalOpen = ref(false)
+const jsonEditorContent = ref('')
+const jsonModalError = ref<string | null>(null)
+const copied = ref(false)
+
+// Resizable Left & Right Panel Widths (with min/max constraints)
+const leftPanelWidth = ref(300)
+const rightPanelWidth = ref(390)
+const isResizingLeft = ref(false)
+const isResizingRight = ref(false)
+
+function startResizeLeft(event: MouseEvent) {
+  event.preventDefault()
+  isResizingLeft.value = true
+  const startX = event.clientX
+  const startW = leftPanelWidth.value
+
+  const onMouseMove = (moveEvt: MouseEvent) => {
+    const nextW = startW + (moveEvt.clientX - startX)
+    leftPanelWidth.value = Math.max(240, Math.min(480, nextW))
+  }
+
+  const onMouseUp = () => {
+    isResizingLeft.value = false
+    window.removeEventListener('mousemove', onMouseMove)
+    window.removeEventListener('mouseup', onMouseUp)
+  }
+
+  window.addEventListener('mousemove', onMouseMove)
+  window.addEventListener('mouseup', onMouseUp)
+}
+
+function startResizeRight(event: MouseEvent) {
+  event.preventDefault()
+  isResizingRight.value = true
+  const startX = event.clientX
+  const startW = rightPanelWidth.value
+
+  const onMouseMove = (moveEvt: MouseEvent) => {
+    const nextW = startW - (moveEvt.clientX - startX)
+    rightPanelWidth.value = Math.max(320, Math.min(620, nextW))
+  }
+
+  const onMouseUp = () => {
+    isResizingRight.value = false
+    window.removeEventListener('mousemove', onMouseMove)
+    window.removeEventListener('mouseup', onMouseUp)
+  }
+
+  window.addEventListener('mousemove', onMouseMove)
+  window.addEventListener('mouseup', onMouseUp)
+}
+
+const currentSchema = computed<ChartDeskSchema>(() => {
+  return engineInstance.exportJSON()
+})
+
+const { themeMode, setThemeMode } = useThemeMode()
+const themeOptions: { key: ThemePreference; label: string; icon: any }[] = [
+  { key: 'light', label: '浅色主题', icon: Sun },
+  { key: 'dark', label: '深色主题', icon: Moon },
+  { key: 'auto', label: '跟随系统', icon: Monitor }
+]
+
+const centerCanvasRef = ref<InstanceType<typeof CenterCanvas> | null>(null)
+const isSaving = ref(false)
+
+const saveMenuItems = computed(() => [
+  { key: 'reset', label: '重置示例', icon: RotateCcw },
+  { key: 'json', label: '导出 / 加载 JSON', icon: FileJson },
+  {
+    key: 'route',
+    label: '独立路由预览',
+    icon: ExternalLink,
+    hidden: !props.showRoutePreviewButton
+  }
+])
+
+function onSaveMenuSelect(key: string) {
+  if (key === 'reset') resetDemoScene()
+  else if (key === 'json') openJsonModal()
+  else if (key === 'route') emit('open-route-preview', engineInstance.exportJSON())
+}
+
+async function handleSave() {
+  if (isSaving.value) return
+  isSaving.value = true
+  try {
+    if (isPreviewMode.value) {
+      isPreviewMode.value = false
+      await nextTick()
+      await new Promise((r) => setTimeout(r, 300))
+    }
+    const schema = engineInstance.exportJSON()
+    let thumbnail = ''
+    try {
+      thumbnail = (await centerCanvasRef.value?.captureThumbnail(640)) ?? ''
+    } catch (err) {
+      console.warn('[ChartDesk] thumbnail capture failed:', err)
+    }
+    let thumbnailBlob: Blob | null = null
+    if (thumbnail) {
+      try {
+        thumbnailBlob = await (await fetch(thumbnail)).blob()
+      } catch {
+        thumbnailBlob = null
+      }
+    }
+    emit('save', { schema, thumbnail, thumbnailBlob })
+  } finally {
+    isSaving.value = false
+  }
+}
+
+const commitHistoryDebounced = useDebounceFn(() => engineInstance.commitHistory(), 350)
+
+function notifyChange() {
+  commitHistoryDebounced()
+  emit('change', engineInstance.exportJSON())
+}
+
+function openJsonModal() {
+  jsonEditorContent.value = engineInstance.exportJSONString(true)
+  jsonModalError.value = null
+  jsonModalOpen.value = true
+}
+
+function applyJsonFromModal() {
+  try {
+    engineInstance.loadJSON(jsonEditorContent.value)
+    jsonModalError.value = null
+    jsonModalOpen.value = false
+    notifyChange()
+  } catch (err) {
+    jsonModalError.value = err instanceof Error ? err.message : 'JSON 描述文件解析失败'
+  }
+}
+
+async function copyJsonToClipboard() {
+  try {
+    await navigator.clipboard.writeText(jsonEditorContent.value)
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 1800)
+  } catch {
+    // ignore
+  }
+}
+
+function downloadJsonFile() {
+  const content = jsonEditorContent.value || engineInstance.exportJSONString(true)
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${engineInstance.canvas.name || 'chart-desk-schema'}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function handleJsonFileUpload(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    const text = String(reader.result || '')
+    jsonEditorContent.value = text
+    try {
+      engineInstance.loadJSON(text)
+      jsonModalError.value = null
+      jsonModalOpen.value = false
+      notifyChange()
+    } catch (err) {
+      jsonModalError.value = err instanceof Error ? err.message : '无效的 JSON 文件'
+    }
+  }
+  reader.readAsText(file)
+}
+
+function resetDemoScene() {
+  const fresh = new ChartDeskEngine()
+  engineInstance.loadJSON(fresh.exportJSON())
+  fresh.dispose()
+  notifyChange()
+}
+
+watch(
+  () => props.initialSchema,
+  (newSchema) => {
+    if (newSchema) {
+      engineInstance.loadJSON(newSchema)
+    }
+  }
+)
+
+onBeforeUnmount(() => {
+  if (!props.engine) {
+    engineInstance.dispose()
+  }
+})
+
+defineExpose({
+  engine: engineInstance,
+  exportJSON: () => engineInstance.exportJSON(),
+  loadJSON: (schema: string | ChartDeskSchema) => engineInstance.loadJSON(schema)
+})
+</script>
+
+<template>
+  <div class="flex h-screen w-full flex-col overflow-hidden bg-background text-foreground text-sm">
+    <!-- Top Header Bar (shadcn-ui minimal style) -->
+    <header class="flex h-12 shrink-0 items-center justify-between border-b border-border bg-card px-4 select-none">
+      <!-- Left: Logo & Canvas Info -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 font-semibold tracking-tight text-base">
+          <div class="flex h-7 w-7 items-center justify-center rounded bg-primary text-primary-foreground">
+            <BarChartBig class="h-4 w-4" />
+          </div>
+          <span>ChartDesk</span>
+        </div>
+        <Badge variant="secondary" class="font-mono">v1.0</Badge>
+        <span class="text-muted-foreground">|</span>
+        <span class="text-sm font-medium text-muted-foreground">
+          {{ engineInstance.canvas.name }}
+        </span>
+      </div>
+
+      <!-- Center: Mode Switcher (Editor vs Preview Component) -->
+      <div class="flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-colors"
+          :class="
+            !isPreviewMode
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+          "
+          @click="isPreviewMode = false"
+        >
+          <Pencil class="h-3.5 w-3.5" />
+          <span>编辑组件 (ChartEditor)</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-colors"
+          :class="
+            isPreviewMode
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+          "
+          @click="isPreviewMode = true"
+        >
+          <Eye class="h-3.5 w-3.5" />
+          <span>预览组件 (ChartRenderer)</span>
+        </button>
+      </div>
+
+      <!-- Right: Theme + Save split button -->
+      <div class="flex items-center gap-2">
+        <!-- Theme: dark / light / follow system (persisted via VueUse useStorage) -->
+        <div class="inline-flex items-center rounded-md border border-border bg-muted/50 p-0.5">
+          <button
+            v-for="opt in themeOptions"
+            :key="opt.key"
+            type="button"
+            class="inline-flex h-7 w-7 items-center justify-center rounded transition-colors"
+            :class="
+              themeMode === opt.key
+                ? 'bg-[#22C55E]/20 text-[#22C55E]'
+                : 'text-muted-foreground hover:text-foreground'
+            "
+            :title="opt.label"
+            @click="setThemeMode(opt.key)"
+          >
+            <component :is="opt.icon" class="h-4 w-4" />
+          </button>
+        </div>
+
+        <!-- Save (primary action) + dropdown -->
+        <div class="inline-flex items-center">
+          <Button
+            variant="default"
+            size="sm"
+            class="rounded-r-none"
+            :disabled="isSaving"
+            title="保存：向外部抛出最终 JSON 与绘制区缩略图 (PNG)"
+            @click="handleSave"
+          >
+            <Save class="h-4 w-4" />
+            <span>{{ isSaving ? '保存中…' : '保存' }}</span>
+          </Button>
+          <DropdownMenu :items="saveMenuItems" label="更多操作" @select="onSaveMenuSelect" />
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area: Either 3-Column Resizable Editor OR Standalone ChartRenderer -->
+    <div v-if="!isPreviewMode" class="flex flex-1 overflow-hidden">
+      <!-- Left Panel (Resizable 240px ~ 480px) -->
+      <LeftPresetPanel
+        :engine="engineInstance"
+        :width="leftPanelWidth"
+        @change="notifyChange"
+      />
+
+      <!-- Left Resize Splitter Handle -->
+      <div
+        class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
+        :class="isResizingLeft ? 'bg-primary/60' : ''"
+        title="左右拖拽调节左侧面板宽度 (240px ~ 480px)"
+        @mousedown="startResizeLeft"
+      />
+
+      <!-- Center Drawing Canvas -->
+      <CenterCanvas ref="centerCanvasRef" :engine="engineInstance" @change="notifyChange" />
+
+      <!-- Right Resize Splitter Handle -->
+      <div
+        class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
+        :class="isResizingRight ? 'bg-primary/60' : ''"
+        title="左右拖拽调节右侧面板宽度 (320px ~ 620px)"
+        @mousedown="startResizeRight"
+      />
+
+      <!-- Right Panel (Resizable 320px ~ 620px) -->
+      <RightInspector
+        :engine="engineInstance"
+        :width="rightPanelWidth"
+        @change="notifyChange"
+      />
+    </div>
+
+    <div v-else class="flex-1 overflow-hidden">
+      <ChartRenderer :schema="currentSchema" :auto-fit="true" />
+    </div>
+
+    <!-- JSON Export / Load Dialog -->
+    <Dialog
+      v-model:open="jsonModalOpen"
+      title="JSON 描述文件 — 导出与加载渲染"
+      max-width-class="max-w-4xl"
+    >
+      <template #default="{ isScreenFull }">
+        <div class="space-y-3 text-sm" :class="isScreenFull ? 'flex-1 flex flex-col h-full overflow-hidden' : ''">
+          <div class="flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+              <label
+                class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-accent"
+              >
+                <Upload class="h-4 w-4 text-[#22C55E]" />
+                <span>从本地加载 .json 文件</span>
+                <input type="file" accept=".json,application/json" class="sr-only" @change="handleJsonFileUpload" />
+              </label>
+              <Button variant="outline" size="sm" @click="downloadJsonFile">
+                <Download class="h-4 w-4 text-[#22C55E]" />
+                <span>导出下载 .json 文件</span>
+              </Button>
+            </div>
+            <Button variant="secondary" size="sm" @click="copyJsonToClipboard">
+              <Check v-if="copied" class="h-4 w-4 text-[#22C55E]" />
+              <Copy v-else class="h-4 w-4" />
+              <span>{{ copied ? '已复制 JSON' : '复制 JSON 内容' }}</span>
+            </Button>
+          </div>
+
+          <MonacoCodeEditor
+            v-model="jsonEditorContent"
+            language="json"
+            :height="isScreenFull ? 'calc(100vh - 175px)' : '440px'"
+            :direct="true"
+          />
+
+          <p v-if="jsonModalError" class="text-sm text-destructive font-mono shrink-0">
+            {{ jsonModalError }}
+          </p>
+        </div>
+      </template>
+
+      <template #footer>
+        <Button variant="outline" size="sm" @click="jsonModalOpen = false">取消</Button>
+        <Button variant="default" size="sm" @click="applyJsonFromModal">
+          加载此 JSON 并重新渲染画布
+        </Button>
+      </template>
+    </Dialog>
+  </div>
+</template>

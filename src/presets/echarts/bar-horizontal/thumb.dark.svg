@@ -1,0 +1,45 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#0b1220"></rect>
+<path d="M54.5 14L54.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr1-cls-2"></path>
+<path d="M96.5 14L96.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr1-cls-2"></path>
+<path d="M138.5 14L138.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr1-cls-2"></path>
+<path d="M181.5 14L181.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr1-cls-2"></path>
+<path d="M223.5 14L223.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr1-cls-2"></path>
+<path d="M265.5 14L265.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr1-cls-2"></path>
+<path d="M308.5 14L308.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr1-cls-2"></path>
+<path d="M54.5 168L54.5 14" fill="none" pointer-events="visible" stroke="#54555a" stroke-linecap="round" class="zr1-cls-2"></path>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(46 152.6)" fill="#54555a">华南区</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(46 121.8)" fill="#54555a">西南区</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(46 91)" fill="#54555a">华北区</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(46 60.2)" fill="#54555a">华东区</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(46 29.4)" fill="#54555a">核心区</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(54 176)" fill="#54555a">0</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(96.3333 176)" fill="#54555a">100</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(138.6667 176)" fill="#54555a">200</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(181 176)" fill="#54555a">300</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(223.3333 176)" fill="#54555a">400</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(265.6667 176)" fill="#54555a">500</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(308 176)" fill="#54555a">600</text>
+<path d="M58 145.7L126.2 145.7A4 4 0 0 1 130.2 149.7L130.2 155.5A4 4 0 0 1 126.2 159.5L58 159.5A4 4 0 0 1 54 155.5L54 149.7A4 4 0 0 1 58 145.7Z" fill="#06b6d4" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr1-cls-3"></path>
+<path d="M58 114.9L151.6 114.9A4 4 0 0 1 155.6 118.9L155.6 124.7A4 4 0 0 1 151.6 128.7L58 128.7A4 4 0 0 1 54 124.7L54 118.9A4 4 0 0 1 58 114.9Z" fill="#06b6d4" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr1-cls-3"></path>
+<path d="M58 84.1L181.2 84.1A4 4 0 0 1 185.2 88.1L185.2 93.9A4 4 0 0 1 181.2 97.9L58 97.9A4 4 0 0 1 54 93.9L54 88.1A4 4 0 0 1 58 84.1Z" fill="#06b6d4" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr1-cls-3"></path>
+<path d="M58 53.3L227.8 53.3A4 4 0 0 1 231.8 57.3L231.8 63.1A4 4 0 0 1 227.8 67.1L58 67.1A4 4 0 0 1 54 63.1L54 57.3A4 4 0 0 1 58 53.3Z" fill="#06b6d4" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr1-cls-3"></path>
+<path d="M58 22.5L287.1 22.5A4 4 0 0 1 291.1 26.5L291.1 32.3A4 4 0 0 1 287.1 36.3L58 36.3A4 4 0 0 1 54 32.3L54 26.5A4 4 0 0 1 58 22.5Z" fill="#06b6d4" ecmeta_series_index="0" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr1-cls-3"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="translate(135.2 152.6)" fill="#e4e4e7">180</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="translate(160.6 121.8)" fill="#e4e4e7">240</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="translate(190.2333 91)" fill="#e4e4e7">310</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="translate(236.8 60.2)" fill="#e4e4e7">420</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="translate(296.0667 29.4)" fill="#e4e4e7">560</text>
+<style ><![CDATA[
+.zr1-cls-2:hover {
+pointer-events:none;
+}
+.zr1-cls-3:hover {
+cursor:pointer;
+fill:rgba(6,200,233,1);
+}
+
+]]>
+
+</style>
+</svg>

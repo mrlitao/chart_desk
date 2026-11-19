@@ -1,0 +1,66 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#0b1220"></rect>
+<path d="M38.2 168.5L308 168.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M38.2 137.5L308 137.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M38.2 106.5L308 106.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M38.2 75.5L308 75.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M38.2 45.5L308 45.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M38.2 14.5L308 14.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M38.5 14L38.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M92.5 14L92.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M146.5 14L146.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M200.5 14L200.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M254.5 14L254.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M308.5 14L308.5 168" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr31-cls-202"></path>
+<path d="M38.5 168L38.5 14" fill="none" pointer-events="visible" stroke="#54555a" stroke-linecap="round" class="zr31-cls-202"></path>
+<path d="M38.2 168.5L308 168.5" fill="none" pointer-events="visible" stroke="#54555a" stroke-linecap="round" class="zr31-cls-202"></path>
+<path d="M38.2 168.5L33.2 168.5" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M38.2 137.5L33.2 137.5" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M38.2 106.5L33.2 106.5" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M38.2 75.5L33.2 75.5" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M38.2 45.5L33.2 45.5" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M38.2 14.5L33.2 14.5" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M38.5 168L38.5 173" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M92.5 168L92.5 173" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M146.5 168L146.5 173" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M200.5 168L200.5 173" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M254.5 168L254.5 173" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<path d="M308.5 168L308.5 173" fill="none" pointer-events="visible" stroke="#54555a" class="zr31-cls-202"></path>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 168)" fill="#54555a">0</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 137.2)" fill="#54555a">20</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 106.4)" fill="#54555a">40</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 75.6)" fill="#54555a">60</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 44.8)" fill="#54555a">80</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 14)" fill="#54555a">100</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(38.16 176)" fill="#54555a">0</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(92.128 176)" fill="#54555a">20</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(146.096 176)" fill="#54555a">40</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(200.064 176)" fill="#54555a">60</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(254.032 176)" fill="#54555a">80</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(308 176)" fill="#54555a">100</text>
+<g clip-path="url(#zr31-c0)">
+<path d="M59.7 137.2Q145.4 38.6 275.6 47.9" fill="none" pointer-events="visible" stroke="#22C55E" stroke-width="1.5" stroke-opacity="0.6" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr31-cls-204"></path>
+<path d="M70.5 37.1Q189.2 45.1 254 144.9" fill="none" pointer-events="visible" stroke="#22C55E" stroke-width="1.5" stroke-opacity="0.6" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr31-cls-204"></path>
+<path d="M173.1 160.3Q145.2 87.6 186.6 21.7" fill="none" pointer-events="visible" stroke="#22C55E" stroke-width="1.5" stroke-opacity="0.6" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr31-cls-204"></path>
+</g>
+<defs >
+<clipPath id="zr31-c0">
+<path d="M37 13.3l273 0l0 155.5l-273 0Z" fill="#000" class="zr31-cls-203"></path>
+</clipPath>
+</defs>
+<style ><![CDATA[
+.zr31-cls-202:hover {
+pointer-events:none;
+}
+.zr31-cls-203:hover {
+cursor:pointer;
+fill:rgba(0,0,0,1);
+}
+.zr31-cls-204:hover {
+cursor:pointer;
+}
+
+]]>
+
+</style>
+</svg>

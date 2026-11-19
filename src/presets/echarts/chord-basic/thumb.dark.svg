@@ -1,0 +1,94 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#0b1220"></rect>
+<path d="M160 46A58 58 0 0 1 204 66.2C173.2 92.7 176.5 109.4 215.1 122.1A58 58 0 0 1 182.3 157.6C166.7 120.1 160 86.6 160 46Z" fill="url(#zr13-g0)" fill-opacity="0.5" stroke="gradient" stroke-width="0" stroke-opacity="0.5" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr13-cls-49"></path>
+<path d="M204 66.2A58 58 0 0 1 217.8 99.4C177.3 102.6 152.7 119.8 135.7 156.7A58 58 0 0 1 109.3 132.2C144.8 112.5 173.2 92.7 204 66.2Z" fill="url(#zr13-g1)" fill-opacity="0.5" stroke="gradient" stroke-width="0" stroke-opacity="0.5" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr13-cls-50"></path>
+<path d="M182.3 157.6A58 58 0 0 1 152.9 161.6C157.9 121.3 142.6 104.9 102.1 107.1A58 58 0 0 1 108.1 78.1C144.4 96.2 166.7 120.1 182.3 157.6Z" fill="url(#zr13-g2)" fill-opacity="0.5" stroke="gradient" stroke-width="0" stroke-opacity="0.5" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr13-cls-51"></path>
+<path d="M109.3 132.2A58 58 0 0 1 102.3 110.1C142.7 105.8 148.6 90.8 122.1 60.1A58 58 0 0 1 142.3 48.8C154.7 87.4 144.8 112.5 109.3 132.2Z" fill="url(#zr13-g3)" fill-opacity="0.5" stroke="gradient" stroke-width="0" stroke-opacity="0.5" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr13-cls-52"></path>
+<path d="M108.1 78.1A58 58 0 0 1 119.9 62.1C148 91.4 177.3 102.6 217.8 99.4A58 58 0 0 1 216 119.2C176.8 108.5 144.4 96.2 108.1 78.1Z" fill="url(#zr13-g4)" fill-opacity="0.5" stroke="gradient" stroke-width="0" stroke-opacity="0.5" ecmeta_series_index="0" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr13-cls-53"></path>
+<path d="M142.3 48.8A58 58 0 0 1 157 46.1C159.1 86.6 157.9 121.3 152.9 161.6A58 58 0 0 1 138.5 157.9C153.5 120.2 154.7 87.4 142.3 48.8Z" fill="url(#zr13-g5)" fill-opacity="0.5" stroke="gradient" stroke-width="0" stroke-opacity="0.5" ecmeta_series_index="0" ecmeta_data_index="5" ecmeta_ssr_type="chart" class="zr13-cls-54"></path>
+<path d="M160 39.2A5 5 0 0 1 165.4 34.2A70 70 0 0 1 228.8 117A5 5 0 0 1 222.6 120.9L216 119.2A58 58 0 0 0 160 46Z" fill="#22C55E" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr13-cls-55"></path>
+<path d="M221.6 124.2A5 5 0 0 1 224.6 130.8A70 70 0 0 1 139.1 170.8A5 5 0 0 1 135.9 164.2L138.5 157.9A58 58 0 0 0 215.1 122.1Z" fill="#3b82f6" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr13-cls-56"></path>
+<path d="M132.8 162.8A5 5 0 0 1 125.9 165.1A70 70 0 0 1 91.2 116.7A5 5 0 0 1 95.6 110.9L102.3 110.1A58 58 0 0 0 135.7 156.7Z" fill="#f59e0b" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr13-cls-57"></path>
+<path d="M95.3 107.5A5 5 0 0 1 90 102.4A70 70 0 0 1 107.8 57.3A5 5 0 0 1 115.2 57.2L119.9 62.1A58 58 0 0 0 102.1 107.1Z" fill="#8b5cf6" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr13-cls-58"></path>
+<path d="M117.7 54.9A5 5 0 0 1 118.5 47.6A70 70 0 0 1 151 34.6A5 5 0 0 1 156.6 39.3L157 46.1A58 58 0 0 0 122.1 60.1Z" fill="#ec4899" ecmeta_series_index="0" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr13-cls-59"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" y="-5" transform="translate(219.5584 58.4171)" fill="#e4e4e7">华东</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" y="5" transform="translate(191.7387 171.9533)" fill="#e4e4e7">华南</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:10px;font-family:sans-serif;" y="5" transform="translate(99.0501 147.7048)" fill="#e4e4e7">华北</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:10px;font-family:sans-serif;" y="-5" transform="translate(90.253 76.4254)" fill="#e4e4e7">西南</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:10px;font-family:sans-serif;" y="-5" transform="translate(132.0346 34.4088)" fill="#e4e4e7">西北</text>
+<defs >
+<linearGradient gradientUnits="userSpaceOnUse" x1="181.98117997121813" y1="56.083665072934494" x2="198.68942148174352" y2="139.808882852971" id="zr13-g0">
+<stop offset="0%" stop-color="#22C55E"></stop>
+<stop offset="100%" stop-color="#3b82f6"></stop>
+</linearGradient>
+<linearGradient gradientUnits="userSpaceOnUse" x1="210.88892363300567" y1="82.77231127388458" x2="122.4960294493009" y2="144.4196673676445" id="zr13-g1">
+<stop offset="0%" stop-color="#22C55E"></stop>
+<stop offset="100%" stop-color="#f59e0b"></stop>
+</linearGradient>
+<linearGradient gradientUnits="userSpaceOnUse" x1="167.59700119382774" y1="159.56248877461178" x2="105.08856162460071" y2="92.61410866411399" id="zr13-g2">
+<stop offset="0%" stop-color="#3b82f6"></stop>
+<stop offset="100%" stop-color="#8b5cf6"></stop>
+</linearGradient>
+<linearGradient gradientUnits="userSpaceOnUse" x1="105.81624213009759" y1="121.158366664773" x2="132.1979975850737" y2="54.42845750607073" id="zr13-g3">
+<stop offset="0%" stop-color="#f59e0b"></stop>
+<stop offset="100%" stop-color="#ec4899"></stop>
+</linearGradient>
+<linearGradient gradientUnits="userSpaceOnUse" x1="113.97997089057519" y1="70.12421281075034" x2="216.90079127456758" y2="109.26421781955611" id="zr13-g4">
+<stop offset="0%" stop-color="#8b5cf6"></stop>
+<stop offset="100%" stop-color="#22C55E"></stop>
+</linearGradient>
+<linearGradient gradientUnits="userSpaceOnUse" x1="149.62397821467627" y1="47.42578158520273" x2="145.70283570080204" y2="159.7126117709127" id="zr13-g5">
+<stop offset="0%" stop-color="#ec4899"></stop>
+<stop offset="100%" stop-color="#3b82f6"></stop>
+</linearGradient>
+</defs>
+<style ><![CDATA[
+.zr13-cls-49:hover {
+cursor:pointer;
+fill:[object Object];
+}
+.zr13-cls-50:hover {
+cursor:pointer;
+fill:[object Object];
+}
+.zr13-cls-51:hover {
+cursor:pointer;
+fill:[object Object];
+}
+.zr13-cls-52:hover {
+cursor:pointer;
+fill:[object Object];
+}
+.zr13-cls-53:hover {
+cursor:pointer;
+fill:[object Object];
+}
+.zr13-cls-54:hover {
+cursor:pointer;
+fill:[object Object];
+}
+.zr13-cls-55:hover {
+cursor:pointer;
+fill:rgba(37,216,103,1);
+}
+.zr13-cls-56:hover {
+cursor:pointer;
+fill:rgba(64,143,255,1);
+}
+.zr13-cls-57:hover {
+cursor:pointer;
+fill:rgba(255,173,12,1);
+}
+.zr13-cls-58:hover {
+cursor:pointer;
+fill:rgba(152,101,255,1);
+}
+.zr13-cls-59:hover {
+cursor:pointer;
+fill:rgba(255,79,168,1);
+}
+
+]]>
+
+</style>
+</svg>

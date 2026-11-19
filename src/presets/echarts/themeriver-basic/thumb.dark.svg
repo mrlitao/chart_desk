@@ -1,0 +1,57 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#0b1220"></rect>
+<path d="M24.5 10L24.5 170M52.5 10L52.5 170M81.5 10L81.5 170M110.5 10L110.5 170M138.5 10L138.5 170M167.5 10L167.5 170M196.5 10L196.5 170M224.5 10L224.5 170M253.5 10L253.5 170M281.5 10L281.5 170M296.5 10L296.5 170" fill="#000" fill-opacity="0.2" stroke="#dbdee4" stroke-opacity="0.2" stroke-dasharray="4,2" class="zr59-cls-359"></path>
+<path d="M24 170.5L296 170.5" fill="none" pointer-events="visible" stroke="#54555a" stroke-linecap="round" class="zr59-cls-359"></path>
+<path d="M24.5 170L24.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M52.5 170L52.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M81.5 170L81.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M110.5 170L110.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M138.5 170L138.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M167.5 170L167.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M196.5 170L196.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M224.5 170L224.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M253.5 170L253.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<path d="M281.5 170L281.5 176" fill="none" pointer-events="visible" stroke="#54555a" class="zr59-cls-359"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(24 178)" fill="#a1a1aa">Mar</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(52.6316 178)" fill="#a1a1aa">3</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(81.2632 178)" fill="#a1a1aa">5</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(109.8947 178)" fill="#a1a1aa">7</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(138.5263 178)" fill="#a1a1aa">9</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(167.1579 178)" fill="#a1a1aa">11</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(195.7895 178)" fill="#a1a1aa">13</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(224.4211 178)" fill="#a1a1aa">15</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(253.0526 178)" fill="#a1a1aa">17</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: normal normal 12px sans-serif" y="6" transform="translate(281.6842 178)" fill="#a1a1aa">19</text>
+<path d="M24 11.9C24 11.9 32.3 18.9 38.3 18.9C43.8 18.9 47.9 18.9 52.6 16.9C59.4 14 60.2 4.8 66.9 2C71.7 0 77 0 81.3 0C88.4 0 89.1 19.3 95.6 19.3C100.6 19.3 103.4 7.4 109.9 7.4C114.9 7.4 119.3 7.4 124.2 7.4C130.7 7.4 132 19.8 138.5 19.8C143.5 19.8 147.1 18.8 152.8 18.4C158.6 18 161.7 17.9 167.2 17.9C173.1 17.9 176.5 24.3 181.5 24.3C187.9 24.3 189.7 9.9 195.8 9.9C201.1 9.9 204.4 20.3 210.1 20.3C215.9 20.3 218.4 9.4 224.4 9.4C229.8 9.4 234 12.6 238.7 16.9C245.5 23 248.3 35.2 253.1 35.2C259.7 35.2 259.9 6 267.4 6C271.3 6 275.7 12 281.7 15.4C287.2 18.5 296 22.3 296 22.3L296 45.1C296 45.1 287.7 38.2 281.7 38.2C276.2 38.2 272.8 38.2 267.4 39.7C261.3 41.4 259 44.7 253.1 47.1C247.5 49.4 244.1 51.6 238.7 51.6C232.6 51.6 230.3 42.2 224.4 42.2C218.8 42.2 215.5 50.1 210.1 50.1C204.1 50.1 202.1 38.7 195.8 38.7C190.7 38.7 187.2 41 181.5 42.2C175.8 43.4 172.2 44.7 167.2 44.7C160.8 44.7 158.3 33.2 152.8 33.2C146.8 33.2 143 47.6 138.5 47.6C131.5 47.6 130.6 19.3 124.2 19.3C119.1 19.3 116.9 40.2 109.9 40.2C105.5 40.2 101.3 35.9 95.6 33.2C89.9 30.6 86.8 26.8 81.3 26.8C75.3 26.8 73.1 35.7 66.9 35.7C61.6 35.7 58.2 32.7 52.6 32.7C46.7 32.7 44.3 38.7 38.3 38.7C32.8 38.7 24 38.7 24 38.7Z" transform="translate(0 26)" fill="#22C55E" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr59-cls-360"></path>
+<path d="M24 38.7C24 38.7 32.8 38.7 38.3 38.7C44.3 38.7 46.7 32.7 52.6 32.7C58.2 32.7 61.6 35.7 66.9 35.7C73.1 35.7 75.3 26.8 81.3 26.8C86.8 26.8 89.9 30.6 95.6 33.2C101.3 35.9 105.5 40.2 109.9 40.2C116.9 40.2 119.1 19.3 124.2 19.3C130.6 19.3 131.5 47.6 138.5 47.6C143 47.6 146.8 33.2 152.8 33.2C158.3 33.2 160.8 44.7 167.2 44.7C172.2 44.7 175.8 43.4 181.5 42.2C187.2 41 190.7 38.7 195.8 38.7C202.1 38.7 204.1 50.1 210.1 50.1C215.5 50.1 218.8 42.2 224.4 42.2C230.3 42.2 232.6 51.6 238.7 51.6C244.1 51.6 247.5 49.4 253.1 47.1C259 44.7 261.3 41.4 267.4 39.7C272.8 38.2 276.2 38.2 281.7 38.2C287.7 38.2 296 45.1 296 45.1L296 60C296 60 286.9 60 281.7 60C275.4 60 272.8 69.5 267.4 69.5C261.4 69.5 258 57.1 253.1 57.1C246.6 57.1 245.8 77.4 238.7 77.4C234.3 77.4 230.4 70.9 224.4 70.9C219 70.9 215.6 70.9 210.1 70.9C204.2 70.9 200.9 76.4 195.8 76.4C189.5 76.4 187.7 64 181.5 64C176.2 64 173.2 69.8 167.2 71.4C161.8 72.9 158.1 72.9 152.8 72.9C146.6 72.9 144.6 66.6 138.5 63.5C133.1 60.7 128.4 58 124.2 58C117 58 115.4 79.9 109.9 79.9C103.9 79.9 102.9 55.1 95.6 55.1C91.5 55.1 86.9 62.5 81.3 62.5C75.5 62.5 73.1 55.7 66.9 54.6C61.6 53.6 57.4 53.6 52.6 53.6C46 53.6 44.2 67.5 38.3 67.5C32.8 67.5 24 55.6 24 55.6Z" transform="translate(0 26)" fill="#3b82f6" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr59-cls-361"></path>
+<path d="M24 55.6C24 55.6 32.8 67.5 38.3 67.5C44.2 67.5 46 53.6 52.6 53.6C57.4 53.6 61.6 53.6 66.9 54.6C73.1 55.7 75.5 62.5 81.3 62.5C86.9 62.5 91.5 55.1 95.6 55.1C102.9 55.1 103.9 79.9 109.9 79.9C115.4 79.9 117 58 124.2 58C128.4 58 133.1 60.7 138.5 63.5C144.6 66.6 146.6 72.9 152.8 72.9C158.1 72.9 161.8 72.9 167.2 71.4C173.2 69.8 176.2 64 181.5 64C187.7 64 189.5 76.4 195.8 76.4C200.9 76.4 204.2 70.9 210.1 70.9C215.6 70.9 219 70.9 224.4 70.9C230.4 70.9 234.3 77.4 238.7 77.4C245.8 77.4 246.6 57.1 253.1 57.1C258 57.1 261.4 69.5 267.4 69.5C272.8 69.5 275.4 60 281.7 60C286.9 60 296 60 296 60L296 75.9C296 75.9 288 98.7 281.7 98.7C276.6 98.7 274.2 87.1 267.4 82.4C262.7 79.2 257.9 78.9 253.1 78.9C246.4 78.9 244.8 93.3 238.7 93.3C233.3 93.3 230.4 81.9 224.4 81.9C218.9 81.9 216.2 88.1 210.1 90.8C204.8 93.1 201.6 94.3 195.8 94.3C190.1 94.3 187.2 93.4 181.5 92.8C175.7 92.2 172.6 91.3 167.2 91.3C161.2 91.3 157.4 97.7 152.8 97.7C145.9 97.7 144.9 78.4 138.5 78.4C133.5 78.4 130.4 86.6 124.2 90.8C119 94.3 115.9 97.7 109.9 97.7C104.4 97.7 101.2 94.8 95.6 94.8C89.8 94.8 86.7 99.2 81.3 99.2C75.3 99.2 72.1 95.2 66.9 91.3C60.7 86.5 59.2 77.4 52.6 77.4C47.7 77.4 44 79.6 38.3 81.4C32.5 83.2 24 86.3 24 86.3Z" transform="translate(0 26)" fill="#f59e0b" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr59-cls-362"></path>
+<path d="M24 86.3C24 86.3 32.5 83.2 38.3 81.4C44 79.6 47.7 77.4 52.6 77.4C59.2 77.4 60.7 86.5 66.9 91.3C72.1 95.2 75.3 99.2 81.3 99.2C86.7 99.2 89.8 94.8 95.6 94.8C101.2 94.8 104.4 97.7 109.9 97.7C115.9 97.7 119 94.3 124.2 90.8C130.4 86.6 133.5 78.4 138.5 78.4C144.9 78.4 145.9 97.7 152.8 97.7C157.4 97.7 161.2 91.3 167.2 91.3C172.6 91.3 175.7 92.2 181.5 92.8C187.2 93.4 190.1 94.3 195.8 94.3C201.6 94.3 204.8 93.1 210.1 90.8C216.2 88.1 218.9 81.9 224.4 81.9C230.4 81.9 233.3 93.3 238.7 93.3C244.8 93.3 246.4 78.9 253.1 78.9C257.9 78.9 262.7 79.2 267.4 82.4C274.2 87.1 276.6 98.7 281.7 98.7C288 98.7 296 75.9 296 75.9L296 105.7C296 105.7 287.2 109.5 281.7 112.6C275.7 116 271.3 122 267.4 122C259.9 122 259.7 92.8 253.1 92.8C248.3 92.8 245.5 105 238.7 111.1C234 115.4 229.8 118.6 224.4 118.6C218.4 118.6 215.9 107.7 210.1 107.7C204.4 107.7 201.1 118.1 195.8 118.1C189.7 118.1 187.9 103.7 181.5 103.7C176.5 103.7 173.1 110.1 167.2 110.1C161.7 110.1 158.6 110 152.8 109.6C147.1 109.2 143.5 108.2 138.5 108.2C132 108.2 130.7 120.6 124.2 120.6C119.3 120.6 114.9 120.6 109.9 120.6C103.4 120.6 100.6 108.7 95.6 108.7C89.1 108.7 88.4 128 81.3 128C77 128 71.7 128 66.9 126C60.2 123.2 59.4 114 52.6 111.1C47.9 109.1 43.8 109.1 38.3 109.1C32.3 109.1 24 116.1 24 116.1Z" transform="translate(0 26)" fill="#8b5cf6" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr59-cls-363"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:sans-serif;" transform="translate(20 51.3023)" fill="#e4e4e7">日志</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:sans-serif;" transform="translate(20 73.1318)" fill="#e4e4e7">指标</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:sans-serif;" transform="translate(20 96.9457)" fill="#e4e4e7">链路</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:sans-serif;" transform="translate(20 127.2093)" fill="#e4e4e7">告警</text>
+<style ><![CDATA[
+.zr59-cls-359:hover {
+pointer-events:none;
+}
+.zr59-cls-360:hover {
+cursor:pointer;
+fill:rgba(37,216,103,1);
+}
+.zr59-cls-361:hover {
+cursor:pointer;
+fill:rgba(64,143,255,1);
+}
+.zr59-cls-362:hover {
+cursor:pointer;
+fill:rgba(255,173,12,1);
+}
+.zr59-cls-363:hover {
+cursor:pointer;
+fill:rgba(152,101,255,1);
+}
+
+]]>
+
+</style>
+</svg>

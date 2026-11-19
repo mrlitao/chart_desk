@@ -1,0 +1,52 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#ffffff"></rect>
+<path d="M160 60A44 44 0 0 1 165.3 147.7L161.7 117.9A14 14 0 0 0 160 90Z" fill="#22C55E" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr56-cls-342"></path>
+<path d="M160 26A78 78 0 0 1 237.4 94.6L205.7 98.5A46 46 0 0 0 160 58Z" fill="rgb(89,211,134)" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr56-cls-343"></path>
+<path d="M237.4 94.6A78 78 0 0 1 211.7 162.4L190.5 138.4A46 46 0 0 0 205.7 98.5Z" fill="rgb(89,211,134)" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr56-cls-343"></path>
+<path d="M211.7 162.4A78 78 0 0 1 169.4 181.4L165.5 149.7A46 46 0 0 0 190.5 138.4Z" fill="rgb(89,211,134)" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr56-cls-343"></path>
+<path d="M165.3 147.7A44 44 0 0 1 116 104L146 104A14 14 0 0 0 161.7 117.9Z" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="8" ecmeta_ssr_type="chart" class="zr56-cls-344"></path>
+<path d="M169.4 181.4A78 78 0 0 1 90.9 140.2L119.3 125.4A46 46 0 0 0 165.5 149.7Z" fill="rgb(108,161,248)" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="9" ecmeta_ssr_type="chart" class="zr56-cls-345"></path>
+<path d="M90.9 140.2A78 78 0 0 1 82 104L114 104A46 46 0 0 0 119.3 125.4Z" fill="rgb(108,161,248)" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="10" ecmeta_ssr_type="chart" class="zr56-cls-345"></path>
+<path d="M116 104A44 44 0 0 1 160 60L160 90A14 14 0 0 0 146 104Z" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="5" ecmeta_ssr_type="chart" class="zr56-cls-346"></path>
+<path d="M82 104A78 78 0 0 1 108.3 45.6L129.5 69.6A46 46 0 0 0 114 104Z" fill="rgb(247,182,72)" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="7" ecmeta_ssr_type="chart" class="zr56-cls-347"></path>
+<path d="M108.3 45.6A78 78 0 0 1 160 26L160 58A46 46 0 0 0 129.5 69.6Z" fill="rgb(247,182,72)" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="bevel" ecmeta_series_index="0" ecmeta_data_index="6" ecmeta_ssr_type="chart" class="zr56-cls-347"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" transform="translate(188.9471 102.249)" fill="#333">研发</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="matrix(0.749,0.663,-0.663,0.749,208.408,49.3587)" fill="#333">后端</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:10px;font-family:sans-serif;" transform="matrix(0.355,-0.935,0.935,0.355,228.2562,129.8862)" fill="#333">前端</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:10px;font-family:sans-serif;" transform="matrix(0.912,-0.41,0.41,0.912,189.9601,170.5687)" fill="#333">测试</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" transform="translate(140.7694 125.7068)" fill="#eee" stroke="#3b82f6" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">市场</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:10px;font-family:sans-serif;" transform="matrix(0.885,0.465,-0.465,0.885,126.0752,168.6383)" fill="#333">销售</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:10px;font-family:sans-serif;" transform="matrix(0.239,0.971,-0.971,0.239,89.1212,121.47)" fill="#333">客服</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:10px;font-family:sans-serif;" transform="translate(139.4939 83.4939)" fill="#333">产品</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="matrix(0.41,-0.912,0.912,0.41,93.4313,74.0399)" fill="#333">运营</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:10px;font-family:sans-serif;" transform="matrix(0.935,-0.355,0.355,0.935,134.1138,35.7438)" fill="#333">设计</text>
+<style ><![CDATA[
+.zr56-cls-342:hover {
+cursor:pointer;
+fill:rgba(37,216,103,1);
+}
+.zr56-cls-343:hover {
+cursor:pointer;
+fill:rgba(97,232,147,1);
+}
+.zr56-cls-344:hover {
+cursor:pointer;
+fill:rgba(64,143,255,1);
+}
+.zr56-cls-345:hover {
+cursor:pointer;
+fill:rgba(118,177,255,1);
+}
+.zr56-cls-346:hover {
+cursor:pointer;
+fill:rgba(255,173,12,1);
+}
+.zr56-cls-347:hover {
+cursor:pointer;
+fill:rgba(255,200,79,1);
+}
+
+]]>
+
+</style>
+</svg>

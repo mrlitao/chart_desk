@@ -1,0 +1,47 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#0b1220"></rect>
+<path d="M38.2 168.5L308 168.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr2-cls-4"></path>
+<path d="M38.2 137.5L308 137.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr2-cls-4"></path>
+<path d="M38.2 106.5L308 106.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr2-cls-4"></path>
+<path d="M38.2 75.5L308 75.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr2-cls-4"></path>
+<path d="M38.2 45.5L308 45.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr2-cls-4"></path>
+<path d="M38.2 14.5L308 14.5" fill="none" pointer-events="visible" stroke="#27272a" stroke-dasharray="4,2" class="zr2-cls-4"></path>
+<path d="M38.2 168.5L308 168.5" fill="none" pointer-events="visible" stroke="#52525b" stroke-linecap="round" class="zr2-cls-4"></path>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 168)" fill="#54555a">0</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 137.2)" fill="#54555a">100</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 106.4)" fill="#54555a">200</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 75.6)" fill="#54555a">300</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 44.8)" fill="#54555a">400</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(30.16 14)" fill="#54555a">500</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(65.144 176)" fill="#54555a">周一</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(119.112 176)" fill="#54555a">周二</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(173.08 176)" fill="#54555a">周三</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(227.048 176)" fill="#54555a">周四</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(281.016 176)" fill="#54555a">周五</text>
+<path d="M54.4 168l21.6 0l0 -98.6l-21.6 0Z" fill="#3b82f6" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr2-cls-5"></path>
+<path d="M108.3 168l21.6 0l0 -93l-21.6 0Z" fill="#3b82f6" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr2-cls-5"></path>
+<path d="M162.3 168l21.6 0l0 -92.7l-21.6 0Z" fill="#3b82f6" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr2-cls-5"></path>
+<path d="M216.3 168l21.6 0l0 -102.9l-21.6 0Z" fill="#3b82f6" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr2-cls-5"></path>
+<path d="M270.2 168l21.6 0l0 -120.1l-21.6 0Z" fill="#3b82f6" ecmeta_series_index="0" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr2-cls-5"></path>
+<path d="M54.4 69.4l21.6 0l0 -37l-21.6 0Z" fill="#10b981" ecmeta_series_index="1" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr2-cls-6"></path>
+<path d="M108.3 75l21.6 0l0 -40.7l-21.6 0Z" fill="#10b981" ecmeta_series_index="1" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr2-cls-6"></path>
+<path d="M162.3 75.3l21.6 0l0 -31.1l-21.6 0Z" fill="#10b981" ecmeta_series_index="1" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr2-cls-6"></path>
+<path d="M216.3 65.1l21.6 0l0 -41.3l-21.6 0Z" fill="#10b981" ecmeta_series_index="1" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr2-cls-6"></path>
+<path d="M270.2 47.9l21.6 0l0 -27.7l-21.6 0Z" fill="#10b981" ecmeta_series_index="1" ecmeta_data_index="4" ecmeta_ssr_type="chart" class="zr2-cls-6"></path>
+<style ><![CDATA[
+.zr2-cls-4:hover {
+pointer-events:none;
+}
+.zr2-cls-5:hover {
+cursor:pointer;
+fill:rgba(64,143,255,1);
+}
+.zr2-cls-6:hover {
+cursor:pointer;
+fill:rgba(17,203,141,1);
+}
+
+]]>
+
+</style>
+</svg>

@@ -1,0 +1,40 @@
+<svg width="320" height="200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 320 200">
+<rect width="320" height="200" x="0" y="0" fill="#0b1220"></rect>
+<path d="M160 112M160 97L145.7 107.4L151.2 124.1L168.8 124.1L174.3 107.4L160 97M160 82L131.5 102.7L142.4 136.3L177.6 136.3L188.5 102.7L160 82M160 67L117.2 98.1L133.5 148.4L186.5 148.4L202.8 98.1L160 67M160 52L102.9 93.5L124.7 160.5L195.3 160.5L217.1 93.5L160 52" fill="none" pointer-events="visible" stroke="#27272a" class="zr48-cls-278"></path>
+<path d="M160.5 112L160.5 52" fill="none" pointer-events="visible" stroke="#3f3f46" stroke-linecap="round" class="zr48-cls-278"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="-6" transform="translate(160 37)" fill="#a1a1aa">吞吐量</text>
+<path d="M160 112L102.9 93.5" fill="none" pointer-events="visible" stroke="#3f3f46" stroke-linecap="round" class="zr48-cls-278"></path>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(88.6708 88.8237)" fill="#a1a1aa">可用性</text>
+<path d="M160 112L124.7 160.5" fill="none" pointer-events="visible" stroke="#3f3f46" stroke-linecap="round" class="zr48-cls-278"></path>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(115.9161 172.6763)" fill="#a1a1aa">安全性</text>
+<path d="M160 112L195.3 160.5" fill="none" pointer-events="visible" stroke="#3f3f46" stroke-linecap="round" class="zr48-cls-278"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:sans-serif;" transform="translate(204.0839 172.6763)" fill="#a1a1aa">扩展性</text>
+<path d="M160 112L217.1 93.5" fill="none" pointer-events="visible" stroke="#3f3f46" stroke-linecap="round" class="zr48-cls-278"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:sans-serif;" transform="translate(231.3292 88.8237)" fill="#a1a1aa">成本控制</text>
+<polyline points="160 56.8 104.1 93.8 128.3 155.7 190.3 153.7 207.9 96.4 160 56.8" fill="none" pointer-events="visible" stroke="#8b5cf6" stroke-width="2" stroke-linejoin="round" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr48-cls-279"></polyline>
+<polygon points="160 56.8 104.1 93.8 128.3 155.7 190.3 153.7 207.9 96.4 160 56.8" fill="rgb(139,92,246)" fill-opacity="0.0625" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr48-cls-280"></polygon>
+<path d="M1 0A1 1 0 1 1 1 -0.1A1 1 0 0 1 1 0" transform="matrix(3,0,0,3,160,56.8)" fill="#22C55E" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr48-cls-281"></path>
+<path d="M1 0A1 1 0 1 1 1 -0.1A1 1 0 0 1 1 0" transform="matrix(3,0,0,3,104.0779,93.8298)" fill="#22C55E" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr48-cls-281"></path>
+<path d="M1 0A1 1 0 1 1 1 -0.1A1 1 0 0 1 1 0" transform="matrix(3,0,0,3,128.2596,155.6869)" fill="#22C55E" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr48-cls-281"></path>
+<path d="M1 0A1 1 0 1 1 1 -0.1A1 1 0 0 1 1 0" transform="matrix(3,0,0,3,190.3297,153.7453)" fill="#22C55E" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr48-cls-281"></path>
+<path d="M1 0A1 1 0 1 1 1 -0.1A1 1 0 0 1 1 0" transform="matrix(3,0,0,3,207.9332,96.4255)" fill="#22C55E" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr48-cls-281"></path>
+<style ><![CDATA[
+.zr48-cls-278:hover {
+pointer-events:none;
+}
+.zr48-cls-279:hover {
+cursor:pointer;
+}
+.zr48-cls-280:hover {
+cursor:pointer;
+fill:rgba(152,101,255,0.25);
+}
+.zr48-cls-281:hover {
+cursor:pointer;
+fill:rgba(37,216,103,1);
+}
+
+]]>
+
+</style>
+</svg>
