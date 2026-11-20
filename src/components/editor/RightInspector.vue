@@ -705,6 +705,7 @@ function updateMultiStyle(key: string, val: any) {
         <!-- 1. ECharts Option Editor -->
         <template v-if="activeElement instanceof ChartElement">
           <EChartsOptionEditor
+            :key="activeElement.id"
             :option="activeElement.option"
             :global-option="props.engine.canvas.globalOption"
             mode="instance"

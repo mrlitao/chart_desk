@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Trash2 } from 'lucide-vue-next'
+import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesItemStyleConfig } from '@/core/types/schema'
 import { LINE_TYPE_OPTIONS } from '@/libs/options'
 import Input from '@/components/ui/Input.vue'
@@ -8,6 +8,7 @@ import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
 import Button from '@/components/ui/Button.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
+import CollapseTransition from '@/components/ui/CollapseTransition.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import type { SeriesItemStyleEditorProps } from './types'
 
@@ -18,11 +19,7 @@ const emit = defineEmits<{
 }>()
 
 const hasItemStyle = computed(() => {
-  return Boolean(
-    props.modelValue &&
-      typeof props.modelValue === 'object' &&
-      Object.keys(props.modelValue).length > 0
-  )
+  return Boolean(props.modelValue && typeof props.modelValue === 'object')
 })
 
 function updateField<K extends keyof SeriesItemStyleConfig>(
@@ -31,6 +28,11 @@ function updateField<K extends keyof SeriesItemStyleConfig>(
 ) {
   const next: SeriesItemStyleConfig = { ...(props.modelValue || {}), [key]: value }
   emit('update:modelValue', next)
+  emit('change')
+}
+
+function addItemStyle() {
+  emit('update:modelValue', {})
   emit('change')
 }
 
@@ -48,7 +50,7 @@ const customItemStyleCode = computed({
       if (props.modelValue && '__customStyleCode' in props.modelValue) {
         const next = { ...props.modelValue }
         delete next.__customStyleCode
-        emit('update:modelValue', Object.keys(next).length > 0 ? next : undefined)
+        emit('update:modelValue', next)
         emit('change')
       }
       return
@@ -73,9 +75,22 @@ const customItemStyleCode = computed({
         <Trash2 class="h-3.5 w-3.5 mr-1" />
         <span>删除样式</span>
       </Button>
+      <Button
+        v-else
+        variant="outline"
+        size="xs"
+        class="h-6 px-2 text-xs"
+        title="添加 series.itemStyle 配置"
+        @click="addItemStyle"
+      >
+        <Plus class="h-3.5 w-3.5 mr-1" />
+        <span>添加样式</span>
+      </Button>
     </div>
 
-    <!-- Row 1: 图形颜色 + 描边颜色 -->
+    <CollapseTransition>
+      <div v-if="hasItemStyle" class="space-y-2.5 pt-1">
+        <!-- Row 1: 图形颜色 + 描边颜色 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
         <label class="block truncate text-xs text-muted-foreground" title="图形颜色 (itemStyle.color)">
@@ -230,5 +245,7 @@ const customItemStyleCode = computed({
   return index % 2 === 0 ? { color: "#fff" } : { color: "red" }
 }</pre>
     </div>
+      </div>
+    </CollapseTransition>
   </div>
 </template>

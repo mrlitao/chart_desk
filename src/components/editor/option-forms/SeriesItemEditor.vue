@@ -13,6 +13,7 @@ import ColorPicker from '@/components/ui/ColorPicker.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import SeriesItemStyleEditor from './SeriesItemStyleEditor.vue'
+import type { SeriesItemStyleConfig } from '@/types/schema'
 import type { SeriesItemEditorProps } from './types'
 
 const props = defineProps<SeriesItemEditorProps>()
@@ -44,6 +45,14 @@ function toggleAreaStyle(enabled: boolean) {
     delete props.seriesItem.areaStyle
   }
   emit('change')
+}
+
+function handleItemStyleUpdate(val: SeriesItemStyleConfig | undefined) {
+  if (val === undefined) {
+    delete props.seriesItem.itemStyle
+  } else {
+    props.seriesItem.itemStyle = val
+  }
 }
 
 const pieInnerRadius = computed({
@@ -778,8 +787,9 @@ const seriesDataJson = computed({
     </div>
 
     <SeriesItemStyleEditor
-      v-model="props.seriesItem.itemStyle"
+      :model-value="props.seriesItem.itemStyle"
       :series-index="props.index"
+      @update:model-value="handleItemStyleUpdate"
       @change="emit('change')"
     />
 
