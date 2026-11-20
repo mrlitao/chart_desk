@@ -1,13 +1,13 @@
 import { BaseDataConnector } from './BaseDataConnector'
+import { createHttpSession, type HttpSession } from '@/hooks/useHTTP.hook'
 import type { DataSourceConfig } from '../types/schema'
 
 export class HttpConnector extends BaseDataConnector {
   public readonly protocol = 'http' as const
-  private timer: ReturnType<typeof setInterval> | null = null
-  private abortController: AbortController | null = null
+  private session: HttpSession | null = null
 
-  constructor(config: DataSourceConfig) {
-    super(config)
+  constructor(config: DataSourceConfig, onStatusChange?: () => void) {
+    super(config, onStatusChange)
   }
 
   public connect(): void {
@@ -15,71 +15,48 @@ export class HttpConnector extends BaseDataConnector {
     if (!this.config.enabled) return
 
     const httpCfg = this.config.http
-    if (!httpCfg?.url) {
+    if (!httpCfg?.url || httpCfg.url.startsWith('mock://')) {
+      this.updateStatus('connecting')
       this.triggerMockData()
       return
     }
 
-    this.status = 'connecting'
-    void this.fetchOnce()
-
-    const interval = Number(httpCfg.interval ?? 0)
-    if (interval >= 1000) {
-      this.timer = setInterval(() => {
-        void this.fetchOnce()
-      }, interval)
-    }
+    this.session = createHttpSession({
+      url: httpCfg.url,
+      method: httpCfg.method || 'GET',
+      headers: httpCfg.headers || {},
+      body: httpCfg.body,
+      interval: Number(httpCfg.interval ?? 0),
+      loading: Boolean(this.config.loading),
+      onData: (data) => {
+        this.emitData(data)
+      },
+      onStatus: (next, message) => {
+        this.updateStatus(next, message)
+        if (next === 'error' && this.config.mockDataJson) {
+          this.triggerMockData()
+        }
+      }
+    })
+    this.session.start()
   }
 
   public async fetchOnce(): Promise<void> {
-    const httpCfg = this.config.http
-    if (!httpCfg?.url) return
-
-    if (httpCfg.url.startsWith('mock://')) {
-      this.triggerMockData()
-      return
-    }
-
-    try {
-      this.abortController?.abort()
-      this.abortController = new AbortController()
-
-      const init: RequestInit = {
-        method: httpCfg.method || 'GET',
-        headers: httpCfg.headers || {},
-        signal: this.abortController.signal
-      }
-
-      if (httpCfg.method !== 'GET' && httpCfg.body) {
-        init.body = httpCfg.body
-      }
-
-      const response = await fetch(httpCfg.url, init)
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} ${response.statusText}`)
-      }
-      const data = await response.json()
-      this.emitData(data)
-    } catch (err) {
-      if ((err as Error)?.name === 'AbortError') return
-      this.lastError = err instanceof Error ? err.message : String(err)
-      this.status = 'error'
-      // Fallback to mockDataJson if configured so charts still preview gracefully
-      if (this.config.mockDataJson) {
-        this.triggerMockData()
-      }
+    if (this.session) {
+      await this.session.fetchOnce()
+    } else {
+      this.connect()
     }
   }
 
   public disconnect(): void {
-    if (this.timer) {
-      clearInterval(this.timer)
-      this.timer = null
+    if (this.session) {
+      this.session.stop()
+      this.session = null
     }
-    if (this.abortController) {
-      this.abortController.abort()
-      this.abortController = null
+    if (this.status !== 'idle') {
+      this.status = 'idle'
+      this.onStatusChange?.()
     }
-    this.status = 'idle'
   }
 }

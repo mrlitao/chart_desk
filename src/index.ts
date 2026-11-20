@@ -29,6 +29,9 @@ export { BaseDataConnector, type DataListener, type ConnectorStatus } from './co
 export { HttpConnector } from './core/datasource/HttpConnector'
 export { SseConnector } from './core/datasource/SseConnector'
 export { MqttConnector } from './core/datasource/MqttConnector'
+export { useHTTP, createHttpSession, type HttpSessionOptions, type HttpSession } from './hooks/useHTTP.hook'
+export { useSSE, createSseSession, type SseSessionOptions, type SseSession } from './hooks/useSSE.hook'
+export { useMQTT, createMqttSession, type MqttSessionOptions, type MqttSession } from './hooks/useMQTT.hook'
 
 // 5. TypeScript Schema & Interfaces
 export type * from './core/types/schema'

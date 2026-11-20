@@ -22,7 +22,9 @@
     "build": "vite build",
     "build:lib": "vite build --mode lib",
     "typecheck": "vue-tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "mock:server": "node tests/mock-server.mjs",
+    "test:api": "node tests/run-api-test.mjs"
   },
   "peerDependencies": {
     "echarts": ">=5.4.0",
@@ -38,12 +40,14 @@
     "html-to-image": "1.11.13",
     "lucide-vue-next": "^0.475.0",
     "monaco-editor": "^0.52.2",
+    "motion-v": "^2.13.0",
     "mqtt": "^5.10.3",
     "tailwind-merge": "^3.0.1",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@types/node": "^22.13.4",
     "@vitejs/plugin-vue": "^5.2.1",
     "autoprefixer": "^10.4.20",

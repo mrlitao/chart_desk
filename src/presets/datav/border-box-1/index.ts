@@ -4,7 +4,7 @@ export const preset: PresetItem = {
   key: 'border-box-1',
   name: 'DataV 科技四角边框 1',
   category: 'datav',
-  subCategory: 'DataV 边框 (Border)',
+  subCategory: '边框',
   description: '经典 dv-border-box-1 科技感四角切角发光边框',
   defaultSize: { width: 420, height: 280 },
   defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },

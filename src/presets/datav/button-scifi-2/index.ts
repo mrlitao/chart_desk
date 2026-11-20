@@ -4,7 +4,7 @@ export const preset: PresetItem = {
   key: 'button-scifi-2',
   name: 'DataV 流光护盾按钮',
   category: 'datav',
-  subCategory: 'DataV 按钮 (Button)',
+  subCategory: '按钮',
   description: 'datav-vue3 风格六边翼展流光按钮，常用于大屏导航切换',
   defaultSize: { width: 168, height: 44 },
   defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },

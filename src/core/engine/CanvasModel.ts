@@ -3,7 +3,8 @@ import type {
   CanvasConfig,
   CanvasLayoutMode,
   DataSourceConfig,
-  EChartsOptionRecord
+  EChartsOptionRecord,
+  SizeUnit
 } from '../types/schema'
 import { createDefaultGlobalOption } from '../option/defaultGlobalOption'
 import { DEFAULT_FONT_FAMILY } from '../presets/fontPresets'
@@ -19,6 +20,8 @@ export class CanvasModel {
   public name: string
   public width: number
   public height: number
+  public widthUnit: SizeUnit
+  public heightUnit: SizeUnit
   public fontFamily: string
   public backgroundColor: string
   public backgroundImage: string
@@ -34,6 +37,8 @@ export class CanvasModel {
     this.name = config?.name ?? '数据分析监控大屏'
     this.width = config?.width ?? 1280
     this.height = config?.height ?? 760
+    this.widthUnit = config?.widthUnit ?? 'px'
+    this.heightUnit = config?.heightUnit ?? 'px'
     this.fontFamily = config?.fontFamily ?? DEFAULT_FONT_FAMILY
     this.backgroundColor = config?.backgroundColor ?? '#09090b'
     this.backgroundImage = config?.backgroundImage ?? ''
@@ -83,7 +88,7 @@ export class CanvasModel {
   }
 
   public addGlobalDataSource(source: DataSourceConfig): void {
-    this.globalDataSources.push(source)
+    this.globalDataSources.unshift(source)
   }
 
   public updateGlobalDataSource(id: string, updated: Partial<DataSourceConfig>): void {
@@ -111,6 +116,8 @@ export class CanvasModel {
       name: this.name,
       width: this.width,
       height: this.height,
+      widthUnit: this.widthUnit,
+      heightUnit: this.heightUnit,
       fontFamily: this.fontFamily,
       backgroundColor: this.backgroundColor,
       backgroundImage: this.backgroundImage,

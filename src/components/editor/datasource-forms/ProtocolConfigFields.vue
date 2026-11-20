@@ -30,26 +30,38 @@ const protocolOptions = [
 
 function setProtocol(nextProto: DataProtocol) {
   props.source.protocol = nextProto
-  if (nextProto === 'http' && !props.source.http) {
-    props.source.http = {
-      url: 'mock://api/v1/metrics',
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      interval: 5000
+  if (nextProto === 'http') {
+    delete props.source.sse
+    delete props.source.mqtt
+    if (!props.source.http) {
+      props.source.http = {
+        url: 'mock://api/v1/metrics',
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        interval: 5000
+      }
     }
-  } else if (nextProto === 'sse' && !props.source.sse) {
-    props.source.sse = {
-      url: 'mock://api/v1/stream',
-      method: 'GET',
-      headers: {},
-      eventName: 'message',
-      retryInterval: 5000
+  } else if (nextProto === 'sse') {
+    delete props.source.http
+    delete props.source.mqtt
+    if (!props.source.sse) {
+      props.source.sse = {
+        url: 'mock://api/v1/stream',
+        method: 'GET',
+        headers: {},
+        eventName: 'message',
+        retryInterval: 5000
+      }
     }
-  } else if (nextProto === 'mqtt' && !props.source.mqtt) {
-    props.source.mqtt = {
-      brokerUrl: 'wss://broker.emqx.io:8084/mqtt',
-      topic: 'chartdesk/telemetry',
-      qos: 0
+  } else if (nextProto === 'mqtt') {
+    delete props.source.http
+    delete props.source.sse
+    if (!props.source.mqtt) {
+      props.source.mqtt = {
+        brokerUrl: 'wss://broker.emqx.io:8084/mqtt',
+        topic: 'chartdesk/telemetry',
+        qos: 0
+      }
     }
   }
   emit('change')
@@ -103,19 +115,28 @@ const headersText = computed({
       </div>
     </div>
 
-    <!-- Protocol Selector -->
-    <div class="space-y-1.5">
-      <label class="text-sm text-muted-foreground flex items-center gap-1.5">
-        <Globe v-if="props.source.protocol === 'http'" class="h-3.5 w-3.5 text-sky-400" />
-        <Radio v-else-if="props.source.protocol === 'sse'" class="h-3.5 w-3.5 text-emerald-400" />
-        <Wifi v-else class="h-3.5 w-3.5 text-amber-400" />
-        <span>通信协议类型</span>
-      </label>
-      <Select
-        :model-value="props.source.protocol"
-        :options="protocolOptions"
-        @update:model-value="setProtocol($event as DataProtocol)"
-      />
+    <!-- Protocol Selector + Fullscreen Loading Toggle -->
+    <div class="grid grid-cols-3 gap-2.5 items-end">
+      <div class="col-span-2 space-y-1.5">
+        <label class="text-sm text-muted-foreground flex items-center gap-1.5">
+          <Globe v-if="props.source.protocol === 'http'" class="h-3.5 w-3.5 text-sky-400" />
+          <Radio v-else-if="props.source.protocol === 'sse'" class="h-3.5 w-3.5 text-emerald-400" />
+          <Wifi v-else class="h-3.5 w-3.5 text-amber-400" />
+          <span>通信协议类型</span>
+        </label>
+        <Select
+          :model-value="props.source.protocol"
+          :options="protocolOptions"
+          @update:model-value="setProtocol($event as DataProtocol)"
+        />
+      </div>
+      <div class="flex items-center justify-end gap-1.5 pb-1" title="请求时是否激活全屏 Loading 遮罩（默认关闭）">
+        <span class="text-xs text-muted-foreground">全屏Loading</span>
+        <Switch
+          :model-value="Boolean(props.source.loading)"
+          @update:model-value="props.source.loading = $event; emit('change')"
+        />
+      </div>
     </div>
 
     <!-- HTTP Protocol Fields -->
@@ -261,21 +282,15 @@ const headersText = computed({
       />
     </div>
 
-    <!-- Mock / Test Payload Editor -->
-    <div class="space-y-1.5 pt-1">
-      <div class="flex items-center justify-between">
-        <label class="text-sm text-muted-foreground">模拟返回数据 / 离线回退负载 (JSON)</label>
-        <Button variant="secondary" size="xs" @click="emit('test', props.source)">
-          <Play class="h-3.5 w-3.5" />
-          <span>推送测试数据</span>
-        </Button>
-      </div>
-      <MonacoCodeEditor
-        :model-value="props.source.mockDataJson || '{}'"
-        language="json"
-        height="120px"
-        @update:model-value="props.source.mockDataJson = $event; emit('change')"
-      />
+    <!-- Live Request Trigger Bar -->
+    <div class="flex items-center justify-between pt-1 border-t border-border/60">
+      <span class="text-xs text-muted-foreground">
+        启用后将在编辑与预览模式自动发送请求并触发绑定组件回调
+      </span>
+      <Button variant="default" size="xs" @click="emit('test', props.source)">
+        <Play class="h-3.5 w-3.5" />
+        <span>立即发送请求</span>
+      </Button>
     </div>
   </div>
 </template>

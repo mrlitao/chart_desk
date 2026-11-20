@@ -39,8 +39,10 @@ import { TextElement, TEXT_GRADIENT_PRESETS, type TextGradientPreset } from '@/c
 import { SvgElement } from '@/core/elements/SvgElement'
 import { DataVElement } from '@/core/elements/DataVElement'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
+import { SIZE_UNIT_OPTIONS } from '@/libs/options'
 import Tabs from '@/components/ui/Tabs.vue'
 import Input from '@/components/ui/Input.vue'
+import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
@@ -49,6 +51,7 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import EChartsOptionEditor from './option-forms/EChartsOptionEditor.vue'
 import ProtocolConfigFields from './datasource-forms/ProtocolConfigFields.vue'
+import ElementStyleEditor from './inspector-forms/ElementStyleEditor.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 
 export interface RightInspectorProps {
@@ -109,18 +112,21 @@ const singleTabs = computed(() => {
   ]
 })
 
+const sizeUnitOptions = SIZE_UNIT_OPTIONS
+
 function applyCanvasSizePreset(w: number, h: number) {
   props.engine.canvas.width = w
   props.engine.canvas.height = h
+  props.engine.canvas.widthUnit = 'px'
+  props.engine.canvas.heightUnit = 'px'
   emit('change')
 }
 
-function handleGlobalFontChange(fontVal: string) {
-  props.engine.canvas.fontFamily = fontVal
-  if (!props.engine.canvas.globalOption.textStyle) {
-    props.engine.canvas.globalOption.textStyle = {}
+function handleGlobalOptionChange() {
+  const tf = props.engine.canvas.globalOption?.textStyle?.fontFamily
+  if (typeof tf === 'string' && tf) {
+    props.engine.canvas.fontFamily = tf
   }
-  props.engine.canvas.globalOption.textStyle.fontFamily = fontVal
   emit('change')
 }
 
@@ -175,18 +181,19 @@ function removeTextGradientStop(idx: number) {
   emit('change')
 }
 
-// Global Data Source Helpers
-function addGlobalDataSource(protocol: DataProtocol) {
+// Global Data Source Helpers (default HTTP; protocol can be changed inside item)
+function addGlobalDataSource(protocol: DataProtocol = 'http') {
   const id = `ds_${protocol}_${Date.now().toString(36)}`
   const newSource: DataSourceConfig = {
     id,
-    name: `${protocol.toUpperCase()} 数据源 #${props.engine.canvas.globalDataSources.length + 1}`,
+    name: `全局协议 #${props.engine.canvas.globalDataSources.length + 1}`,
     protocol,
     enabled: true,
+    loading: false,
     ...(protocol === 'http'
       ? {
           http: {
-            url: 'mock://api/v1/custom-metrics',
+            url: 'http://localhost:30001/data',
             method: 'GET',
             headers: { Accept: 'application/json' },
             interval: 6000
@@ -195,7 +202,7 @@ function addGlobalDataSource(protocol: DataProtocol) {
       : protocol === 'sse'
         ? {
             sse: {
-              url: 'mock://api/v1/sse-events',
+              url: 'http://localhost:30001/events',
               method: 'GET',
               headers: {},
               eventName: 'message',
@@ -208,15 +215,7 @@ function addGlobalDataSource(protocol: DataProtocol) {
               topic: 'chartdesk/custom/topic',
               qos: 0
             }
-          }),
-    mockDataJson: JSON.stringify(
-      {
-        values: [180, 260, 210, 320, 290, 380],
-        text: '● 实时数据已更新'
-      },
-      null,
-      2
-    )
+          })
   }
 
   props.engine.canvas.addGlobalDataSource(newSource)
@@ -224,6 +223,30 @@ function addGlobalDataSource(protocol: DataProtocol) {
   expandedSourceId.value = id
   emit('change')
 }
+
+function getSourceStatusMeta(sourceId: string): { label: string; badgeClass: string; count: number } {
+  const st = props.engine.dataSources.getSourceStatus(sourceId)
+  if (!st) {
+    return { label: '空闲', badgeClass: 'bg-zinc-500/20 text-muted-foreground', count: 0 }
+  }
+  if (st.status === 'connecting') {
+    return { label: '请求中', badgeClass: 'bg-sky-500 text-white', count: st.requestCount }
+  }
+  if (st.status === 'connected') {
+    return { label: '正常', badgeClass: 'bg-[#22C55E] text-white', count: st.requestCount }
+  }
+  if (st.status === 'error') {
+    return { label: '异常', badgeClass: 'bg-destructive text-white', count: st.requestCount }
+  }
+  if (st.status === 'closed') {
+    return { label: '已关闭', badgeClass: 'bg-zinc-500/20 text-muted-foreground', count: st.requestCount }
+  }
+  return { label: '空闲', badgeClass: 'bg-zinc-500/20 text-muted-foreground', count: st.requestCount }
+}
+
+const globalDataStats = computed(() => {
+  return props.engine.dataSources.getStats(props.engine.canvas.globalDataSources)
+})
 
 function removeGlobalDataSource(id: string) {
   props.engine.canvas.removeGlobalDataSource(id)
@@ -318,7 +341,7 @@ function updateMultiStyle(key: string, val: any) {
       <div v-if="canvasTab === 'basic'" class="flex-1 overflow-y-auto p-3.5 space-y-4 text-sm">
         <div class="space-y-3 rounded-md border border-border bg-background p-3">
           <div class="tech-group-header">
-            <span>图纸尺寸、全局字体与背景</span>
+            <span>图纸尺寸与背景</span>
           </div>
 
           <div class="space-y-1.5">
@@ -329,33 +352,25 @@ function updateMultiStyle(key: string, val: any) {
             />
           </div>
 
-          <!-- Global Font Family Selector (6 Local + Apple/Windows Fonts) -->
-          <div class="space-y-1.5">
-            <label class="text-sm text-muted-foreground">
-              全局默认字体 (覆盖 Apple macOS / Windows 字体)
-            </label>
-            <Select
-              :model-value="props.engine.canvas.fontFamily"
-              :options="FONT_FAMILY_PRESETS.map((f) => ({ label: f.label, value: f.value }))"
-              @update:model-value="handleGlobalFontChange"
-            />
-          </div>
-
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1.5">
               <label class="text-sm text-muted-foreground">图纸宽度 (W)</label>
-              <Input
-                type="number"
+              <UnitInput
                 :model-value="props.engine.canvas.width"
+                :unit="props.engine.canvas.widthUnit || 'px'"
+                :min="1"
                 @update:model-value="props.engine.canvas.width = Number($event); emit('change')"
+                @update:unit="props.engine.canvas.widthUnit = $event as any; emit('change')"
               />
             </div>
             <div class="space-y-1.5">
               <label class="text-sm text-muted-foreground">图纸高度 (H)</label>
-              <Input
-                type="number"
+              <UnitInput
                 :model-value="props.engine.canvas.height"
+                :unit="props.engine.canvas.heightUnit || 'px'"
+                :min="1"
                 @update:model-value="props.engine.canvas.height = Number($event); emit('change')"
+                @update:unit="props.engine.canvas.heightUnit = $event as any; emit('change')"
               />
             </div>
           </div>
@@ -373,8 +388,8 @@ function updateMultiStyle(key: string, val: any) {
           </div>
 
           <!-- Canvas Background Color with Alpha & 10 Gamut Presets -->
-          <div class="space-y-1.5 pt-1">
-            <label class="text-sm text-muted-foreground">图纸背景色 (含透明度与 10 色域备选)</label>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <label class="text-sm text-muted-foreground">图纸背景色</label>
             <ColorPicker
               :model-value="props.engine.canvas.backgroundColor"
               @update:model-value="props.engine.canvas.backgroundColor = $event; emit('change')"
@@ -441,41 +456,48 @@ function updateMultiStyle(key: string, val: any) {
           <EChartsOptionEditor
             :option="props.engine.canvas.globalOption"
             mode="global"
-            @change="emit('change')"
+            @change="handleGlobalOptionChange"
           />
         </div>
       </div>
 
       <!-- Canvas Tab 2: Global Multi-Protocol Data Sources (Array<HTTP | SSE | MQTT>) -->
       <div v-else class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-sm">
-        <div class="rounded-md border border-border bg-muted/30 p-3 space-y-2.5">
-          <div class="tech-group-header">
-            <span class="flex items-center gap-1.5">
-              <Database class="h-4 w-4 text-[#22C55E]" />
-              <span>新增全局数据协议</span>
-              <Tooltip
-                placement="top"
-                content="非必填，以数组形式管理多个不同协议；单个图表可直接复用任一全局协议并编写回调填充数据。"
-              >
-                <HelpCircle class="h-3.5 w-3.5 text-muted-foreground hover:text-[#22C55E] cursor-help" />
-              </Tooltip>
-            </span>
-            <Badge variant="secondary">Array</Badge>
+        <!-- Global Protocol Stats Summary at Top (Protocol Counts, not Request Counts) -->
+        <div class="grid grid-cols-4 gap-1.5 rounded-md border border-border/70 bg-background px-2.5 py-2 text-center text-xs">
+          <div>
+            <div class="text-muted-foreground">已配置</div>
+            <div class="font-mono font-semibold">{{ globalDataStats.totalSources }}</div>
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <Button variant="outline" size="sm" @click="addGlobalDataSource('http')">
-              <Plus class="h-3.5 w-3.5 text-sky-400" />
-              <span>HTTP</span>
-            </Button>
-            <Button variant="outline" size="sm" @click="addGlobalDataSource('sse')">
-              <Plus class="h-3.5 w-3.5 text-emerald-400" />
-              <span>SSE 流</span>
-            </Button>
-            <Button variant="outline" size="sm" @click="addGlobalDataSource('mqtt')">
-              <Plus class="h-3.5 w-3.5 text-amber-400" />
-              <span>MQTT</span>
-            </Button>
+          <div>
+            <div class="text-muted-foreground">运行中</div>
+            <div class="font-mono font-semibold text-[#22C55E]">{{ globalDataStats.runningCount }}</div>
           </div>
+          <div>
+            <div class="text-muted-foreground">异常</div>
+            <div class="font-mono font-semibold text-destructive">{{ globalDataStats.errorCount }}</div>
+          </div>
+          <div>
+            <div class="text-muted-foreground">空闲</div>
+            <div class="font-mono font-semibold text-muted-foreground">{{ globalDataStats.idleCount }}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2.5">
+          <div class="flex items-center gap-1.5 font-semibold">
+            <Database class="h-4 w-4 text-[#22C55E]" />
+            <span>全局数据协议列表</span>
+            <Tooltip
+              placement="top"
+              content="非必填，以数组形式管理多个数据协议；每一项仅对应一种协议，可在下方切换 HTTP / SSE / MQTT。"
+            >
+              <HelpCircle class="h-3.5 w-3.5 text-muted-foreground hover:text-[#22C55E] cursor-help" />
+            </Tooltip>
+          </div>
+          <Button variant="default" size="xs" @click="addGlobalDataSource('http')">
+            <Plus class="h-3.5 w-3.5" />
+            <span>新增协议</span>
+          </Button>
         </div>
 
         <div class="space-y-2.5">
@@ -485,17 +507,27 @@ function updateMultiStyle(key: string, val: any) {
             class="rounded-md border border-border bg-background overflow-hidden"
           >
             <div
-              class="flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-muted/40"
+              class="flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-muted/40 transition-colors"
               @click="expandedSourceId = expandedSourceId === src.id ? null : src.id"
             >
-              <div class="flex items-center gap-2 truncate">
+              <div class="flex items-center gap-1.5 min-w-0">
                 <Badge
                   :variant="src.enabled ? 'default' : 'secondary'"
-                  class="uppercase font-mono"
+                  class="uppercase font-mono shrink-0"
                 >
                   {{ src.protocol }}
                 </Badge>
                 <span class="font-medium truncate">{{ src.name }}</span>
+                <span
+                  class="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-medium"
+                  :class="getSourceStatusMeta(src.id).badgeClass"
+                  :title="`请求次数: ${getSourceStatusMeta(src.id).count}`"
+                >
+                  {{ getSourceStatusMeta(src.id).label }}
+                  <template v-if="getSourceStatusMeta(src.id).count > 0">
+                    ({{ getSourceStatusMeta(src.id).count }})
+                  </template>
+                </span>
               </div>
               <div class="flex items-center gap-1 shrink-0" @click.stop>
                 <Button
@@ -602,35 +634,41 @@ function updateMultiStyle(key: string, val: any) {
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1.5">
-              <label class="text-sm text-muted-foreground">X 坐标 (px)</label>
-              <Input
-                type="number"
+              <label class="text-sm text-muted-foreground">X 坐标</label>
+              <UnitInput
                 :model-value="activeElement.frame.x"
+                unit="px"
+                :unit-options="[{ label: 'px', value: 'px' }]"
                 @update:model-value="activeElement.setPosition(Number($event), activeElement.frame.y); emit('change')"
               />
             </div>
             <div class="space-y-1.5">
-              <label class="text-sm text-muted-foreground">Y 坐标 (px)</label>
-              <Input
-                type="number"
+              <label class="text-sm text-muted-foreground">Y 坐标</label>
+              <UnitInput
                 :model-value="activeElement.frame.y"
+                unit="px"
+                :unit-options="[{ label: 'px', value: 'px' }]"
                 @update:model-value="activeElement.setPosition(activeElement.frame.x, Number($event)); emit('change')"
               />
             </div>
             <div class="space-y-1.5">
-              <label class="text-sm text-muted-foreground">宽度 W (px)</label>
-              <Input
-                type="number"
+              <label class="text-sm text-muted-foreground">宽度 (W)</label>
+              <UnitInput
                 :model-value="activeElement.frame.width"
+                :unit="activeElement.frame.widthUnit || 'px'"
+                :min="1"
                 @update:model-value="activeElement.setSize(Number($event), activeElement.frame.height); emit('change')"
+                @update:unit="activeElement.frame.widthUnit = $event as any; emit('change')"
               />
             </div>
             <div class="space-y-1.5">
-              <label class="text-sm text-muted-foreground">高度 H (px)</label>
-              <Input
-                type="number"
+              <label class="text-sm text-muted-foreground">高度 (H)</label>
+              <UnitInput
                 :model-value="activeElement.frame.height"
+                :unit="activeElement.frame.heightUnit || 'px'"
+                :min="1"
                 @update:model-value="activeElement.setSize(activeElement.frame.width, Number($event)); emit('change')"
+                @update:unit="activeElement.frame.heightUnit = $event as any; emit('change')"
               />
             </div>
             <div class="space-y-1.5">
@@ -660,91 +698,10 @@ function updateMultiStyle(key: string, val: any) {
         </div>
 
         <!-- Container Layout & Background Style -->
-        <div class="rounded-md border border-border bg-background p-3 space-y-2.5">
-          <div class="font-semibold">容器布局与背景外观</div>
-          <div class="space-y-1.5">
-            <label class="text-sm text-muted-foreground">内部布局方式 (layoutMode)</label>
-            <Select
-              :model-value="activeElement.style.layoutMode"
-              :options="[
-                { label: '默认流式填充 (free)', value: 'free' },
-                { label: 'Flex 居中对齐 (flex-center)', value: 'flex-center' },
-                { label: 'Flex 两端分布 (flex-between)', value: 'flex-between' },
-                { label: 'Grid 居中网格 (grid)', value: 'grid' }
-              ]"
-              @update:model-value="activeElement.style.layoutMode = $event as ElementLayoutMode; emit('change')"
-            />
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-sm text-muted-foreground">容器背景色 (含透明度与 10 色域)</label>
-            <ColorPicker
-              :model-value="activeElement.style.backgroundColor"
-              @update:model-value="activeElement.style.backgroundColor = $event; emit('change')"
-            />
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-sm text-muted-foreground">容器边框颜色</label>
-            <ColorPicker
-              :model-value="activeElement.style.borderColor"
-              @update:model-value="activeElement.style.borderColor = $event; emit('change')"
-            />
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label class="text-sm text-muted-foreground">容器背景图</label>
-              <label class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline">
-                <Upload class="h-3.5 w-3.5" />
-                <span>上传背景图</span>
-                <input type="file" accept="image/*" class="sr-only" @change="handleBgImageUpload($event, 'single')" />
-              </label>
-            </div>
-            <div class="flex gap-1.5">
-              <Input
-                :model-value="activeElement.style.backgroundImage"
-                placeholder="https://... 或上传图片"
-                @update:model-value="activeElement.style.backgroundImage = String($event); emit('change')"
-              />
-              <Button
-                v-if="activeElement.style.backgroundImage"
-                variant="outline"
-                size="xs"
-                @click="activeElement.style.backgroundImage = ''; emit('change')"
-              >
-                清除
-              </Button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">内边距(px)</label>
-              <Input
-                type="number"
-                :model-value="activeElement.style.padding"
-                @update:model-value="activeElement.style.padding = Number($event); emit('change')"
-              />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">圆角(px)</label>
-              <Input
-                type="number"
-                :model-value="activeElement.style.borderRadius"
-                @update:model-value="activeElement.style.borderRadius = Number($event); emit('change')"
-              />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">边框(px)</label>
-              <Input
-                type="number"
-                :model-value="activeElement.style.borderWidth"
-                @update:model-value="activeElement.style.borderWidth = Number($event); emit('change')"
-              />
-            </div>
-          </div>
-        </div>
+        <ElementStyleEditor
+          :model-value="activeElement.style"
+          @change="emit('change')"
+        />
       </div>
 
       <!-- Single Tab 2: ECharts Option / Text & Gradient & DateTime / DataV Config / SVG Config -->
@@ -1197,6 +1154,7 @@ function updateMultiStyle(key: string, val: any) {
             <label class="text-sm text-muted-foreground">选择全局配置的协议</label>
             <Select
               :model-value="activeElement.dataBinding.globalSourceId || ''"
+              :clearable="true"
               :options="
                 props.engine.canvas.globalDataSources.map((s) => ({
                   label: `[${s.protocol.toUpperCase()}] ${s.name}`,

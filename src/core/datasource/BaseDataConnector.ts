@@ -1,8 +1,12 @@
-import type { DataProtocol, DataSourceConfig } from '../types/schema'
+import type {
+  DataProtocol,
+  DataSourceConfig,
+  DataSourceRuntimeStatus
+} from '../types/schema'
 
 export type DataListener = (payload: unknown, sourceId: string) => void
 
-export type ConnectorStatus = 'idle' | 'connecting' | 'connected' | 'error'
+export type ConnectorStatus = CommStatus
 
 export abstract class BaseDataConnector {
   public readonly id: string
@@ -11,22 +15,60 @@ export abstract class BaseDataConnector {
   public status: ConnectorStatus = 'idle'
   public lastPayload: unknown = undefined
   public lastError: string | null = null
+  public requestCount = 0
+  public successCount = 0
+  public errorCount = 0
+  public lastRequestAt?: string
   protected listeners = new Set<DataListener>()
+  protected onStatusChange?: () => void
 
-  constructor(config: DataSourceConfig) {
+  constructor(config: DataSourceConfig, onStatusChange?: () => void) {
     this.id = config.id
     this.config = JSON.parse(JSON.stringify(config))
+    this.onStatusChange = onStatusChange
+  }
+
+  public setOnStatusChange(cb: () => void): void {
+    this.onStatusChange = cb
   }
 
   public abstract connect(): void
   public abstract disconnect(): void
+
+  public getRuntimeStatus(): DataSourceRuntimeStatus {
+    return {
+      id: this.id,
+      name: this.config.name,
+      protocol: this.protocol,
+      status: this.status,
+      requestCount: this.requestCount,
+      successCount: this.successCount,
+      errorCount: this.errorCount,
+      lastRequestAt: this.lastRequestAt,
+      lastError: this.lastError
+    }
+  }
+
+  protected updateStatus(next: ConnectorStatus, message?: string): void {
+    this.status = next
+    if (next === 'connecting') {
+      this.requestCount += 1
+      this.lastRequestAt = new Date().toISOString()
+    } else if (next === 'error') {
+      this.lastError = message || this.lastError || '请求失败'
+      this.errorCount += 1
+    } else if (next === 'connected') {
+      this.lastError = null
+    }
+    this.onStatusChange?.()
+  }
 
   public subscribe(listener: DataListener): () => void {
     this.listeners.add(listener)
     if (this.lastPayload !== undefined) {
       listener(this.lastPayload, this.id)
     }
-    if (this.status === 'idle' && this.config.enabled) {
+    if ((this.status === 'idle' || this.status === 'closed') && this.config.enabled) {
       this.connect()
     }
     return () => {
@@ -41,6 +83,9 @@ export abstract class BaseDataConnector {
     this.lastPayload = payload
     this.lastError = null
     this.status = 'connected'
+    this.successCount += 1
+    this.lastRequestAt = this.lastRequestAt || new Date().toISOString()
+    this.onStatusChange?.()
     for (const listener of this.listeners) {
       try {
         listener(payload, this.id)

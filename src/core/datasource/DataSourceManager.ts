@@ -1,4 +1,10 @@
-import type { DataSourceConfig, ElementDataBinding } from '../types/schema'
+import { ref } from 'vue'
+import type {
+  DataSourceConfig,
+  DataSourceRuntimeStatus,
+  ElementDataBinding,
+  GlobalDataRequestStats
+} from '../types/schema'
 import { BaseDataConnector, type DataListener } from './BaseDataConnector'
 import { HttpConnector } from './HttpConnector'
 import { SseConnector } from './SseConnector'
@@ -7,15 +13,24 @@ import { MqttConnector } from './MqttConnector'
 export class DataSourceManager {
   private globalConnectors = new Map<string, BaseDataConnector>()
   private customConnectors = new Map<string, BaseDataConnector>()
+  /** Reactive counter bumped whenever any connector's status or payload updates */
+  public readonly statusVersion = ref(0)
 
-  public static createConnector(config: DataSourceConfig): BaseDataConnector {
+  private bumpStatus = () => {
+    this.statusVersion.value += 1
+  }
+
+  public static createConnector(
+    config: DataSourceConfig,
+    onStatusChange?: () => void
+  ): BaseDataConnector {
     switch (config.protocol) {
       case 'http':
-        return new HttpConnector(config)
+        return new HttpConnector(config, onStatusChange)
       case 'sse':
-        return new SseConnector(config)
+        return new SseConnector(config, onStatusChange)
       case 'mqtt':
-        return new MqttConnector(config)
+        return new MqttConnector(config, onStatusChange)
     }
   }
 
@@ -33,18 +48,74 @@ export class DataSourceManager {
     // Add or update existing sources
     for (const cfg of configs) {
       const existing = this.globalConnectors.get(cfg.id)
+      const prevSerialized = existing ? JSON.stringify(existing.config) : ''
+      const nextSerialized = JSON.stringify(cfg)
       if (!existing || existing.protocol !== cfg.protocol) {
         existing?.disconnect()
-        const created = DataSourceManager.createConnector(cfg)
+        const created = DataSourceManager.createConnector(cfg, this.bumpStatus)
         this.globalConnectors.set(cfg.id, created)
-      } else {
-        existing.config = JSON.parse(JSON.stringify(cfg))
+      } else if (prevSerialized !== nextSerialized) {
+        existing.setOnStatusChange(this.bumpStatus)
+        existing.config = JSON.parse(nextSerialized)
+        if (!cfg.enabled) {
+          existing.disconnect()
+        } else {
+          existing.connect()
+        }
       }
     }
+    this.bumpStatus()
   }
 
   public getGlobalConnector(id: string): BaseDataConnector | undefined {
     return this.globalConnectors.get(id)
+  }
+
+  public getSourceStatus(id: string): DataSourceRuntimeStatus | undefined {
+    void this.statusVersion.value
+    return this.globalConnectors.get(id)?.getRuntimeStatus()
+  }
+
+  public connectEnabledGlobalSources(): void {
+    for (const connector of this.globalConnectors.values()) {
+      if (
+        connector.config.enabled &&
+        (connector.status === 'idle' || connector.status === 'closed')
+      ) {
+        connector.connect()
+      }
+    }
+  }
+
+  public getStats(configs: DataSourceConfig[] = []): GlobalDataRequestStats {
+    void this.statusVersion.value
+    const sources: DataSourceRuntimeStatus[] = configs.map((cfg) => {
+      const conn = this.globalConnectors.get(cfg.id)
+      if (conn) return conn.getRuntimeStatus()
+      return {
+        id: cfg.id,
+        name: cfg.name,
+        protocol: cfg.protocol,
+        status: 'idle',
+        requestCount: 0,
+        successCount: 0,
+        errorCount: 0
+      }
+    })
+    const runningCount = sources.filter(
+      (s) => s.status === 'connecting' || s.status === 'connected'
+    ).length
+    const errorCount = sources.filter((s) => s.status === 'error').length
+    const idleCount = sources.filter(
+      (s) => s.status === 'idle' || s.status === 'closed'
+    ).length
+    return {
+      totalSources: sources.length,
+      runningCount,
+      errorCount,
+      idleCount,
+      sources
+    }
   }
 
   public bindElement(
@@ -65,7 +136,7 @@ export class DataSourceManager {
     }
 
     if (binding.mode === 'custom' && binding.customSource) {
-      const connector = DataSourceManager.createConnector(binding.customSource)
+      const connector = DataSourceManager.createConnector(binding.customSource, this.bumpStatus)
       this.customConnectors.set(elementId, connector)
       const unsub = connector.subscribe(listener)
       return () => {
@@ -81,8 +152,16 @@ export class DataSourceManager {
   public triggerSourceTest(sourceId: string): boolean {
     const connector = this.globalConnectors.get(sourceId)
     if (!connector) return false
-    if (connector.triggerMockData()) {
-      return true
+    const cfg = connector.config
+    const url =
+      cfg.protocol === 'http'
+        ? cfg.http?.url
+        : cfg.protocol === 'sse'
+          ? cfg.sse?.url
+          : cfg.mqtt?.brokerUrl
+
+    if (!url || url.startsWith('mock://')) {
+      return connector.triggerMockData()
     }
     connector.connect()
     return true
@@ -105,5 +184,6 @@ export class DataSourceManager {
     }
     this.globalConnectors.clear()
     this.customConnectors.clear()
+    this.bumpStatus()
   }
 }

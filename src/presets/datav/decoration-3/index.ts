@@ -4,7 +4,7 @@ export const preset: PresetItem = {
   key: 'decoration-3',
   name: 'DataV 脉冲信号排灯 3',
   category: 'datav',
-  subCategory: 'DataV 装饰 (Decoration)',
+  subCategory: '装饰',
   description: '经典 dv-decoration-3 均衡器式矩阵排灯交替闪烁装饰',
   defaultSize: { width: 260, height: 44 },
   defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },

@@ -32,6 +32,7 @@ import {
   Keyboard
 } from 'lucide-vue-next'
 import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
+import { resolveDimensionPx } from '@/utils/unit'
 import ElementNodeView from '@/components/renderer/ElementNodeView.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -117,8 +118,8 @@ const selectionBadgeText = computed(() => {
 const canvasBackgroundStyle = computed(() => {
   const c = props.engine.canvas
   return {
-    width: `${c.width}px`,
-    height: `${c.height}px`,
+    width: `${c.width}${c.widthUnit || 'px'}`,
+    height: `${c.height}${c.heightUnit || 'px'}`,
     transform: `translate(${panX.value}px, ${panY.value}px) scale(${scale.value})`,
     transformOrigin: '0 0',
     backgroundColor: c.backgroundColor || '#09090b',
@@ -147,6 +148,20 @@ function clampScale(val: number): number {
   return Math.max(0.25, Math.min(2.5, Number(val.toFixed(2))))
 }
 
+function getCanvasPixelSize(): { width: number; height: number } {
+  const stage = canvasStageRef.value
+  if (stage && stage.offsetWidth > 0 && stage.offsetHeight > 0) {
+    return { width: stage.offsetWidth, height: stage.offsetHeight }
+  }
+  const c = props.engine.canvas
+  const wrapW = stageWrapperRef.value?.clientWidth || window.innerWidth
+  const wrapH = stageWrapperRef.value?.clientHeight || window.innerHeight
+  return {
+    width: resolveDimensionPx(c.width, c.widthUnit, wrapW, window.innerWidth, window.innerHeight, 'x'),
+    height: resolveDimensionPx(c.height, c.heightUnit, wrapH, window.innerWidth, window.innerHeight, 'y')
+  }
+}
+
 function centerCanvasAtScale(nextScale: number) {
   scale.value = clampScale(nextScale)
   if (!stageWrapperRef.value) {
@@ -156,8 +171,9 @@ function centerCanvasAtScale(nextScale: number) {
   }
   const vw = stageWrapperRef.value.clientWidth
   const vh = stageWrapperRef.value.clientHeight
-  const cw = props.engine.canvas.width * scale.value
-  const ch = props.engine.canvas.height * scale.value
+  const { width: rawW, height: rawH } = getCanvasPixelSize()
+  const cw = rawW * scale.value
+  const ch = rawH * scale.value
   panX.value = Math.round((vw - cw) / 2)
   panY.value = Math.round((vh - ch) / 2)
 }
@@ -184,8 +200,9 @@ function fitToViewport() {
   const pad = 48
   const availW = Math.max(200, stageWrapperRef.value.clientWidth - pad)
   const availH = Math.max(200, stageWrapperRef.value.clientHeight - pad)
-  const ratioW = availW / props.engine.canvas.width
-  const ratioH = availH / props.engine.canvas.height
+  const { width: rawW, height: rawH } = getCanvasPixelSize()
+  const ratioW = availW / rawW
+  const ratioH = availH / rawH
   const fitted = clampScale(Math.min(ratioW, ratioH, 1.5))
   centerCanvasAtScale(fitted)
 }
@@ -584,8 +601,7 @@ async function captureThumbnail(maxWidth = 640): Promise<string> {
   await nextTick()
   await new Promise((r) => requestAnimationFrame(() => r(null)))
   try {
-    const w = props.engine.canvas.width
-    const h = props.engine.canvas.height
+    const { width: w, height: h } = getCanvasPixelSize()
     return await toPng(node, {
       width: w,
       height: h,
@@ -761,20 +777,20 @@ function getHandlePositionClass(dir: ResizeDir): string {
 </script>
 
 <template>
-  <main class="flex flex-1 flex-col overflow-hidden bg-muted/30 select-none text-sm">
+  <main class="flex flex-1 min-w-0 flex-col overflow-hidden bg-muted/30 select-none text-sm">
     <!-- Canvas Sub-toolbar -->
-    <div class="flex h-11 shrink-0 items-center justify-between border-b border-border bg-card px-3.5 text-sm gap-2">
+    <div class="flex min-h-11 shrink-0 flex-wrap items-center justify-between border-b border-border bg-card px-3 py-1.5 text-sm gap-2">
       <!-- Left: Pointer Tool Mode Switcher (Select vs Hand) & Selection Status -->
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
         <!-- Tool Mode Switcher: Select (V) vs Hand Pan (H) -->
-        <div class="inline-flex items-center rounded-md border border-border bg-muted/50 p-0.5">
+        <div class="inline-flex shrink-0 items-center rounded-md border border-border bg-muted/50 p-0.5">
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors"
+            class="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
             :class="
               effectiveToolMode === 'select'
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-[#22C55E] text-white shadow-sm'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             "
             title="选择工具 (快捷键 V)"
             @click="toolMode = 'select'"
@@ -784,11 +800,11 @@ function getHandlePositionClass(dir: ResizeDir): string {
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors"
+            class="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
             :class="
               effectiveToolMode === 'hand'
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-[#22C55E] text-white shadow-sm'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             "
             title="抓手平移工具 (快捷键 H 或按住空格键拖拽图纸)"
             @click="toolMode = 'hand'"
@@ -825,16 +841,16 @@ function getHandlePositionClass(dir: ResizeDir): string {
         <span class="text-muted-foreground">|</span>
 
         <Badge variant="outline" class="font-mono">
-          {{ props.engine.canvas.width }} × {{ props.engine.canvas.height }}
+          {{ props.engine.canvas.width }}{{ props.engine.canvas.widthUnit || 'px' }} × {{ props.engine.canvas.height }}{{ props.engine.canvas.heightUnit || 'px' }}
         </Badge>
 
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+          class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
           :class="
             props.engine.selection.selectionType === 'canvas'
-              ? 'bg-primary text-primary-foreground'
-              : 'border border-border bg-background text-muted-foreground hover:text-foreground'
+              ? 'bg-[#22C55E] text-white shadow-sm hover:bg-[#16a34a]'
+              : 'border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
           "
           @click="props.engine.selection.selectCanvas(); emit('change')"
         >
@@ -1028,8 +1044,8 @@ function getHandlePositionClass(dir: ResizeDir): string {
             :style="{
               left: `${el.frame.x}px`,
               top: `${el.frame.y}px`,
-              width: `${el.frame.width}px`,
-              height: `${el.frame.height}px`,
+              width: `${el.frame.width}${el.frame.widthUnit || 'px'}`,
+              height: `${el.frame.height}${el.frame.heightUnit || 'px'}`,
               zIndex: el.frame.zIndex,
               transform: el.frame.rotation ? `rotate(${el.frame.rotation}deg)` : undefined
             }"
@@ -1040,11 +1056,11 @@ function getHandlePositionClass(dir: ResizeDir): string {
             <div
               v-if="props.engine.selection.isSelected(el.id)"
               data-export-ignore
-              class="pointer-events-none absolute -top-7 left-0 z-40 flex items-center gap-1.5 whitespace-nowrap rounded bg-[#22C55E] px-2 py-0.5 text-xs font-semibold text-zinc-950 shadow"
+              class="pointer-events-none absolute -top-7 left-0 z-40 flex items-center gap-1.5 whitespace-nowrap rounded bg-[#22C55E] px-2 py-0.5 text-xs font-semibold text-white shadow"
             >
               <span>{{ el.name }}</span>
               <span class="font-mono opacity-85">
-                ({{ el.frame.x }}, {{ el.frame.y }} · {{ el.frame.width }}×{{ el.frame.height }})
+                ({{ el.frame.x }}, {{ el.frame.y }} · {{ el.frame.width }}{{ el.frame.widthUnit || 'px' }}×{{ el.frame.height }}{{ el.frame.heightUnit || 'px' }})
               </span>
               <span v-if="el.frame.locked" class="rounded bg-black/20 px-1 text-[11px]">
                 锁定

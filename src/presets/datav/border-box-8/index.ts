@@ -4,7 +4,7 @@ export const preset: PresetItem = {
   key: 'border-box-8',
   name: 'DataV 流光扫描边框 8',
   category: 'datav',
-  subCategory: 'DataV 边框 (Border)',
+  subCategory: '边框',
   description: '经典 dv-border-box-8 动态光束沿边缘循环扫描边框，支持正反向与速度调节',
   defaultSize: { width: 420, height: 280 },
   defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },

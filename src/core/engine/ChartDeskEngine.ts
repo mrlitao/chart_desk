@@ -41,7 +41,7 @@ export class ChartDeskEngine {
       this.initDefaultDemoScene()
     }
 
-    this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+    this.syncDataSources()
     this.history.reset(this.serializer.serialize(this.canvas))
   }
 
@@ -247,14 +247,17 @@ export class ChartDeskEngine {
 
   public syncDataSources(): void {
     this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+    this.dataSources.connectEnabledGlobalSources()
   }
 
   public exportJSON(): ChartDeskSchema {
-    return this.serializer.serialize(this.canvas)
+    const schema = this.serializer.serialize(this.canvas)
+    schema.dataSourceStats = this.dataSources.getStats(this.canvas.globalDataSources)
+    return schema
   }
 
   public exportJSONString(pretty = true): string {
-    return this.serializer.stringify(this.canvas, pretty)
+    return JSON.stringify(this.exportJSON(), null, pretty ? 2 : 0)
   }
 
   public loadJSON(input: string | ChartDeskSchema): void {

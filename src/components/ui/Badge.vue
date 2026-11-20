@@ -12,10 +12,10 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const variants = {
-  default: 'border-transparent bg-primary text-primary-foreground',
+  default: 'border-transparent bg-[#22C55E] text-white',
   secondary: 'border-transparent bg-secondary text-secondary-foreground',
   outline: 'text-foreground border-border',
-  destructive: 'border-transparent bg-destructive text-destructive-foreground'
+  destructive: 'border-transparent bg-destructive text-white'
 }
 </script>
 

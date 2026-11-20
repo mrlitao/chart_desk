@@ -6,6 +6,8 @@ export type CanvasLayoutMode = 'free' | 'grid'
 
 export type ElementLayoutMode = 'free' | 'flex-center' | 'flex-between' | 'grid'
 
+export type SizeUnit = 'px' | '%' | 'vw' | 'vh'
+
 export type AlignDirection =
   | 'left'
   | 'center-horizontal'
@@ -19,6 +21,25 @@ export type DistributeDirection = 'horizontal' | 'vertical'
 export type MatchSizeDirection = 'width' | 'height' | 'both'
 
 export type EChartsOptionRecord = Record<string, any>
+
+/**
+ * Strongly-typed configuration for ECharts `series[].itemStyle`.
+ * Includes standard ECharts >= 5.4.0 styling properties plus serializable callback code.
+ */
+export interface SeriesItemStyleConfig {
+  color?: string
+  borderColor?: string
+  borderWidth?: number
+  borderType?: 'solid' | 'dashed' | 'dotted'
+  borderRadius?: number | number[]
+  opacity?: number
+  shadowBlur?: number
+  shadowColor?: string
+  shadowOffsetX?: number
+  shadowOffsetY?: number
+  /** Serializable JS callback body or function `(itemData, itemIndex) => string | itemStyle` */
+  __customStyleCode?: string
+}
 
 export interface HttpProtocolConfig {
   url: string
@@ -52,11 +73,39 @@ export interface DataSourceConfig {
   name: string
   protocol: DataProtocol
   enabled: boolean
+  /** Whether to show fullscreen loading mask during request (default false) */
+  loading?: boolean
   http?: HttpProtocolConfig
   sse?: SseProtocolConfig
   mqtt?: MqttProtocolConfig
   /** Optional mock JSON payload used for testing or fallback when offline */
   mockDataJson?: string
+}
+
+export type DataRequestStatus = 'idle' | 'connecting' | 'connected' | 'error' | 'closed'
+
+export interface DataSourceRuntimeStatus {
+  id: string
+  name: string
+  protocol: DataProtocol
+  status: DataRequestStatus
+  requestCount: number
+  successCount: number
+  errorCount: number
+  lastRequestAt?: string
+  lastError?: string | null
+}
+
+export interface GlobalDataRequestStats {
+  /** 已配置的协议总数量 */
+  totalSources: number
+  /** 正在自动运行/正在发送或已连接的协议数量 */
+  runningCount: number
+  /** 请求发送异常的协议数量 */
+  errorCount: number
+  /** 空闲或未启用的协议数量 */
+  idleCount: number
+  sources: DataSourceRuntimeStatus[]
 }
 
 export type DataBindingMode = 'none' | 'global' | 'custom'
@@ -79,6 +128,8 @@ export interface ElementFrame {
   y: number
   width: number
   height: number
+  widthUnit?: SizeUnit
+  heightUnit?: SizeUnit
   zIndex: number
   rotation: number
   locked: boolean
@@ -194,6 +245,8 @@ export interface CanvasConfig {
   name: string
   width: number
   height: number
+  widthUnit?: SizeUnit
+  heightUnit?: SizeUnit
   fontFamily?: string
   backgroundColor: string
   backgroundImage: string
@@ -221,4 +274,6 @@ export interface ChartDeskSchema {
   updatedAt: string
   canvas: CanvasConfig
   elements: AnyElementSchema[]
+  /** Aggregated request & status statistics across all global data sources */
+  dataSourceStats?: GlobalDataRequestStats
 }

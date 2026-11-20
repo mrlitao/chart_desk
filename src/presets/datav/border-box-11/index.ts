@@ -4,7 +4,7 @@ export const preset: PresetItem = {
   key: 'border-box-11',
   name: 'DataV 顶部标题边框 11',
   category: 'datav',
-  subCategory: 'DataV 边框 (Border)',
+  subCategory: '边框',
   description: '经典 dv-border-box-11 带顶部对称发光标题栏的大屏容器边框',
   defaultSize: { width: 460, height: 300 },
   defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },

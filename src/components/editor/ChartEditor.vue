@@ -29,6 +29,7 @@ import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import Badge from '@/components/ui/Badge.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import FullscreenLoading from '@/components/ui/FullscreenLoading.vue'
 
 export interface ChartEditorProps {
   /** Optional external ChartDeskEngine instance */
@@ -288,11 +289,11 @@ defineExpose({
       <div class="flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-colors"
+          class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-all active:scale-95 cursor-pointer"
           :class="
             !isPreviewMode
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
+              ? 'bg-[#22C55E] text-white shadow-sm'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
           "
           @click="isPreviewMode = false"
         >
@@ -301,11 +302,11 @@ defineExpose({
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-colors"
+          class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-all active:scale-95 cursor-pointer"
           :class="
             isPreviewMode
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
+              ? 'bg-[#22C55E] text-white shadow-sm'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
           "
           @click="isPreviewMode = true"
         >
@@ -442,5 +443,6 @@ defineExpose({
         </Button>
       </template>
     </Dialog>
+    <FullscreenLoading />
   </div>
 </template>

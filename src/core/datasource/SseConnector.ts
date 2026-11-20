@@ -1,14 +1,15 @@
-import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { BaseDataConnector } from './BaseDataConnector'
+import { createSseSession, type SseSession } from '@/hooks/useSSE.hook'
+import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
 import type { DataSourceConfig } from '../types/schema'
 
 export class SseConnector extends BaseDataConnector {
   public readonly protocol = 'sse' as const
-  private abortController: AbortController | null = null
+  private session: SseSession | null = null
   private mockInterval: ReturnType<typeof setInterval> | null = null
 
-  constructor(config: DataSourceConfig) {
-    super(config)
+  constructor(config: DataSourceConfig, onStatusChange?: () => void) {
+    super(config, onStatusChange)
   }
 
   public connect(): void {
@@ -17,56 +18,58 @@ export class SseConnector extends BaseDataConnector {
 
     const sseCfg = this.config.sse
     if (!sseCfg?.url || sseCfg.url.startsWith('mock://')) {
+      this.updateStatus('connecting')
       this.triggerMockData()
       const retry = Number(sseCfg?.retryInterval ?? 0)
       if (retry >= 1000 && this.config.mockDataJson) {
         this.mockInterval = setInterval(() => {
+          this.updateStatus('connecting')
           this.triggerMockData()
         }, retry)
       }
       return
     }
 
-    this.status = 'connecting'
-    this.abortController = new AbortController()
+    const useLoading = Boolean(this.config.loading)
+    let loadingReleased = false
+    const releaseLoading = () => {
+      if (useLoading && !loadingReleased) {
+        loadingReleased = true
+        hideGlobalLoading()
+      }
+    }
+    if (useLoading) {
+      showGlobalLoading('正在连接 SSE 数据流...')
+    }
 
-    void fetchEventSource(sseCfg.url, {
+    this.session = createSseSession({
+      url: sseCfg.url,
       method: sseCfg.method || 'GET',
       headers: sseCfg.headers || {},
       body: sseCfg.method === 'POST' ? sseCfg.body : undefined,
-      signal: this.abortController.signal,
+      retryDelay: Number(sseCfg.retryInterval ?? 10000),
       openWhenHidden: true,
-      onopen: async (response) => {
-        if (response.ok) {
-          this.status = 'connected'
-          this.lastError = null
-        } else {
-          throw new Error(`SSE HTTP ${response.status}`)
-        }
-      },
-      onmessage: (event) => {
-        if (sseCfg.eventName && event.event && event.event !== sseCfg.eventName) {
+      onMessage: (rawData, eventName) => {
+        if (sseCfg.eventName && eventName && eventName !== sseCfg.eventName) {
           return
         }
-        if (!event.data) return
         try {
-          const parsed = JSON.parse(event.data)
-          this.emitData(parsed)
+          this.emitData(JSON.parse(rawData))
         } catch {
-          this.emitData(event.data)
+          this.emitData(rawData)
         }
       },
-      onerror: (err) => {
-        this.lastError = err instanceof Error ? err.message : String(err)
-        this.status = 'error'
-        if (this.config.mockDataJson) {
+      onStatus: (next, message) => {
+        if (next === 'connected' || next === 'error' || next === 'closed') {
+          releaseLoading()
+        }
+        this.updateStatus(next, message)
+        if (next === 'error' && this.config.mockDataJson) {
           this.triggerMockData()
         }
-        throw err
       }
-    }).catch(() => {
-      // Handled in onerror
     })
+    this.session.start()
   }
 
   public disconnect(): void {
@@ -74,10 +77,13 @@ export class SseConnector extends BaseDataConnector {
       clearInterval(this.mockInterval)
       this.mockInterval = null
     }
-    if (this.abortController) {
-      this.abortController.abort()
-      this.abortController = null
+    if (this.session) {
+      this.session.stop()
+      this.session = null
     }
-    this.status = 'idle'
+    if (this.status !== 'idle') {
+      this.status = 'idle'
+      this.onStatusChange?.()
+    }
   }
 }

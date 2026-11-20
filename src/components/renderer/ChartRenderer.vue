@@ -31,6 +31,7 @@ function loadFromSchema(raw: ChartDeskSchema | string) {
     const model = serializer.deserialize(raw)
     canvasModel.value = model
     dataSources.syncGlobalSources(model.globalDataSources)
+    dataSources.connectEnabledGlobalSources()
   } catch (err) {
     console.error('[ChartDesk] Failed to deserialize schema in ChartRenderer:', err)
   }
@@ -44,8 +45,13 @@ watch(
   { immediate: true, deep: true }
 )
 
+const isPixelCanvas = computed(() => {
+  const c = canvasModel.value
+  return (!c.widthUnit || c.widthUnit === 'px') && (!c.heightUnit || c.heightUnit === 'px')
+})
+
 const fitScale = computed(() => {
-  if (!props.autoFit) return 1
+  if (!props.autoFit || !isPixelCanvas.value) return 1
   const cw = canvasModel.value.width || 1280
   const ch = canvasModel.value.height || 760
   if (!containerW.value || !containerH.value) return 1
@@ -58,8 +64,8 @@ const fitScale = computed(() => {
 const stageStyle = computed(() => {
   const c = canvasModel.value
   return {
-    width: `${c.width}px`,
-    height: `${c.height}px`,
+    width: `${c.width}${c.widthUnit || 'px'}`,
+    height: `${c.height}${c.heightUnit || 'px'}`,
     transform: `scale(${fitScale.value})`,
     transformOrigin: 'top left',
     backgroundColor: c.backgroundColor || '#09090b',
@@ -71,6 +77,7 @@ const stageStyle = computed(() => {
 
 onMounted(() => {
   dataSources.syncGlobalSources(canvasModel.value.globalDataSources)
+  dataSources.connectEnabledGlobalSources()
 })
 
 onBeforeUnmount(() => {
@@ -90,10 +97,17 @@ defineExpose({
   >
     <div
       class="relative shrink-0"
-      :style="{
-        width: `${canvasModel.width * fitScale}px`,
-        height: `${canvasModel.height * fitScale}px`
-      }"
+      :style="
+        isPixelCanvas
+          ? {
+              width: `${canvasModel.width * fitScale}px`,
+              height: `${canvasModel.height * fitScale}px`
+            }
+          : {
+              width: `${canvasModel.width}${canvasModel.widthUnit || 'px'}`,
+              height: `${canvasModel.height}${canvasModel.heightUnit || 'px'}`
+            }
+      "
     >
       <div
         class="relative overflow-hidden rounded-md shadow-2xl ring-1 ring-border"
@@ -106,8 +120,8 @@ defineExpose({
             :style="{
               left: `${el.frame.x}px`,
               top: `${el.frame.y}px`,
-              width: `${el.frame.width}px`,
-              height: `${el.frame.height}px`,
+              width: `${el.frame.width}${el.frame.widthUnit || 'px'}`,
+              height: `${el.frame.height}${el.frame.heightUnit || 'px'}`,
               zIndex: el.frame.zIndex,
               transform: el.frame.rotation ? `rotate(${el.frame.rotation}deg)` : undefined
             }"

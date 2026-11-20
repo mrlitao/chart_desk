@@ -25,11 +25,109 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
     merger: OptionMerger = defaultMerger
   ): EChartsOptionRecord {
     const merged = merger.mergeOptions(globalOption, this.option, this.inheritGlobalOption)
-    if (runtimePayload === undefined || this.dataBinding.mode === 'none') {
-      return merged
+    const afterData =
+      runtimePayload === undefined || this.dataBinding.mode === 'none'
+        ? merged
+        : this.applyCallbackTransform(runtimePayload, merged)
+    return this.compileOptionFunctions(afterData)
+  }
+
+  /**
+   * Compiles serializable string expressions/callbacks in `tooltip.formatter`
+   * and `series[].itemStyle.__customStyleCode` into runtime JS functions.
+   */
+  public compileOptionFunctions(option: EChartsOptionRecord): EChartsOptionRecord {
+    const compiled = defaultMerger.clone(option)
+
+    // 1. Compile tooltip.formatter when written as a JS callback string
+    if (compiled.tooltip && typeof compiled.tooltip.formatter === 'string') {
+      const raw = compiled.tooltip.formatter.trim()
+      if (raw) {
+        const looksLikeArrowOrFn =
+          raw.startsWith('(') ||
+          raw.startsWith('function') ||
+          /^[a-zA-Z_$][\w$]*\s*=>/.test(raw)
+        if (looksLikeArrowOrFn) {
+          try {
+            const fn = new Function(`return (${raw})`)()
+            if (typeof fn === 'function') {
+              compiled.tooltip.formatter = fn
+            }
+          } catch (err) {
+            console.warn(`[ChartDesk] tooltip.formatter compile error:`, err)
+          }
+        } else if (/\breturn\b/.test(raw)) {
+          try {
+            compiled.tooltip.formatter = new Function('params', 'ticket', 'callback', raw)
+          } catch (err) {
+            console.warn(`[ChartDesk] tooltip.formatter body compile error:`, err)
+          }
+        }
+      }
     }
 
-    return this.applyCallbackTransform(runtimePayload, merged)
+    // 2. Compile series[].itemStyle.__customStyleCode(itemData, itemIndex)
+    const seriesList = Array.isArray(compiled.series)
+      ? compiled.series
+      : compiled.series
+        ? [compiled.series]
+        : []
+
+    for (const s of seriesList) {
+      if (!s || typeof s !== 'object') continue
+      const customCode = s.itemStyle?.__customStyleCode
+      if (typeof customCode === 'string' && customCode.trim()) {
+        const code = customCode.trim()
+        delete s.itemStyle.__customStyleCode
+        try {
+          const looksLikeFn =
+            code.startsWith('(') ||
+            code.startsWith('function') ||
+            /^[a-zA-Z_$][\w$]*\s*=>/.test(code)
+          const userFn = looksLikeFn
+            ? new Function(`return (${code})`)()
+            : new Function('itemData', 'itemIndex', 'params', code)
+
+          if (typeof userFn === 'function') {
+            // If series.data is an array, pre-evaluate per-item style objects for properties like borderColor/opacity
+            if (Array.isArray(s.data)) {
+              s.data = s.data.map((d: any, idx: number) => {
+                try {
+                  const res = userFn(d, idx, { data: d, dataIndex: idx, value: d })
+                  if (res && typeof res === 'object' && !('colorStops' in res)) {
+                    if (d && typeof d === 'object' && !Array.isArray(d)) {
+                      return { ...d, itemStyle: { ...(d.itemStyle || {}), ...res } }
+                    }
+                    return { value: d, itemStyle: res }
+                  }
+                } catch {
+                  // fallback to color callback below
+                }
+                return d
+              })
+            }
+
+            s.itemStyle.color = (params: any) => {
+              try {
+                const res = userFn(params?.data, params?.dataIndex ?? 0, params)
+                if (typeof res === 'string') return res
+                if (res && typeof res === 'object') {
+                  if ('colorStops' in res) return res
+                  if (res.color) return res.color
+                }
+              } catch (err) {
+                console.warn(`[ChartDesk] itemStyle custom code error:`, err)
+              }
+              return '#22C55E'
+            }
+          }
+        } catch (err) {
+          console.warn(`[ChartDesk] itemStyle.__customStyleCode compile error:`, err)
+        }
+      }
+    }
+
+    return compiled
   }
 
   public applyCallbackTransform(

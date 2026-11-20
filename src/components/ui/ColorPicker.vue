@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { onKeyStroke } from '@vueuse/core'
 import { Palette, X } from 'lucide-vue-next'
 import Input from './Input.vue'
 
@@ -165,8 +166,8 @@ function togglePopover() {
   }
   if (triggerRef.value) {
     const rect = triggerRef.value.getBoundingClientRect()
-    const popW = 268
-    const popH = 310
+    const popW = 296
+    const popH = 320
     const left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left))
     const top =
       rect.bottom + popH + 12 > window.innerHeight
@@ -183,19 +184,23 @@ const previewStyle = computed(() => {
   }
 })
 
+onKeyStroke('Escape', () => {
+  if (isOpen.value) isOpen.value = false
+})
+
 onBeforeUnmount(() => {
   isOpen.value = false
 })
 </script>
 
 <template>
-  <div class="inline-flex items-center gap-1.5 w-full">
-    <!-- Swatch Trigger with Checkerboard Transparency Preview -->
+  <div class="flex items-center">
+    <!-- Fixed 60px Swatch Trigger with Checkerboard Transparency Preview -->
     <button
       ref="triggerRef"
       type="button"
-      class="relative h-8 w-9 shrink-0 overflow-hidden rounded-md border border-border shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-      title="点击打开调色板与透明度配置"
+      class="relative h-8 w-[60px] shrink-0 overflow-hidden rounded-md border border-border shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+      :title="`当前颜色: ${props.modelValue || 'transparent'}（点击打开调色板与色值编辑）`"
       @click="togglePopover"
     >
       <span
@@ -212,14 +217,6 @@ onBeforeUnmount(() => {
       <span class="absolute inset-0" :style="previewStyle" />
     </button>
 
-    <!-- Direct Color String Input -->
-    <Input
-      class="flex-1 font-mono text-xs"
-      :model-value="props.modelValue || ''"
-      :placeholder="props.placeholder"
-      @update:model-value="onTextInput"
-    />
-
     <!-- Floating Color & Alpha & 10-Gamut Popover -->
     <Teleport to="body">
       <div
@@ -228,7 +225,7 @@ onBeforeUnmount(() => {
         @mousedown="isOpen = false"
       >
         <div
-          class="fixed z-50 w-[268px] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-2xl space-y-3 select-none"
+          class="fixed z-50 w-[296px] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-2xl space-y-3 select-none"
           :style="{ top: `${popoverPos.top}px`, left: `${popoverPos.left}px` }"
           @mousedown.stop
         >
@@ -247,20 +244,23 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <!-- Native RGB Picker + Hex Display -->
-          <div class="flex items-center justify-between gap-2">
-            <label class="flex items-center gap-2 cursor-pointer text-xs text-muted-foreground">
+          <!-- Native RGB Picker (60x30px) + Direct Color String Input on Same Row -->
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1.5 cursor-pointer text-xs text-muted-foreground shrink-0">
               <input
                 type="color"
-                class="h-7 w-10 cursor-pointer rounded border border-border bg-transparent"
+                class="h-[30px] w-[60px] cursor-pointer rounded border border-border bg-transparent p-0"
                 :value="hexPart"
                 @input="onNativeColorInput"
               />
               <span>自定义取色</span>
             </label>
-            <span class="font-mono text-xs px-2 py-0.5 rounded bg-muted">
-              {{ hexPart.toUpperCase() }}
-            </span>
+            <Input
+              class="h-[30px] flex-1 min-w-0 font-mono text-xs"
+              :model-value="props.modelValue || ''"
+              :placeholder="props.placeholder"
+              @update:model-value="onTextInput"
+            />
           </div>
 
           <!-- Alpha / Opacity Slider (0% ~ 100%) -->

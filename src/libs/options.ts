@@ -1,0 +1,228 @@
+export interface SelectOption {
+  label: string
+  value: string | number
+}
+
+/**
+ * 尺寸单位选项（用于图纸宽高与元素宽高）
+ */
+export const SIZE_UNIT_OPTIONS: SelectOption[] = [
+  { label: 'px', value: 'px' },
+  { label: '%', value: '%' },
+  { label: 'vw', value: 'vw' },
+  { label: 'vh', value: 'vh' }
+]
+
+/**
+ * ECharts 全品类系列类型选项（涵盖 2D、坐标系与 ECharts-GL 3D 系列）
+ */
+export const SERIES_TYPE_OPTIONS: SelectOption[] = [
+  { label: '柱状图 (bar)', value: 'bar' },
+  { label: '折线/面积图 (line)', value: 'line' },
+  { label: '饼图/环形/玫瑰图 (pie)', value: 'pie' },
+  { label: '散点图 (scatter)', value: 'scatter' },
+  { label: '涟漪特效散点 (effectScatter)', value: 'effectScatter' },
+  { label: '雷达图 (radar)', value: 'radar' },
+  { label: '仪表盘 (gauge)', value: 'gauge' },
+  { label: '漏斗图 (funnel)', value: 'funnel' },
+  { label: 'K线图 (candlestick)', value: 'candlestick' },
+  { label: '热力图 (heatmap)', value: 'heatmap' },
+  { label: '盒须图 (boxplot)', value: 'boxplot' },
+  { label: '关系图 (graph)', value: 'graph' },
+  { label: '桑基图 (sankey)', value: 'sankey' },
+  { label: '树图 (tree)', value: 'tree' },
+  { label: '矩形树图 (treemap)', value: 'treemap' },
+  { label: '旭日图 (sunburst)', value: 'sunburst' },
+  { label: '象形柱图 (pictorialBar)', value: 'pictorialBar' },
+  { label: '路径图 (lines)', value: 'lines' },
+  { label: '平行坐标系 (parallel)', value: 'parallel' },
+  { label: '主题河流图 (themeRiver)', value: 'themeRiver' },
+  { label: '和弦图 (chord)', value: 'chord' },
+  { label: '3D 柱状图 (bar3D)', value: 'bar3D' },
+  { label: '3D 散点图 (scatter3D)', value: 'scatter3D' },
+  { label: '3D 地图 (map3D)', value: 'map3D' },
+  { label: '3D 航线 (lines3D)', value: 'lines3D' }
+]
+
+/**
+ * ECharts 标记图形类型 (symbol)
+ */
+export const SYMBOL_OPTIONS: SelectOption[] = [
+  { label: '实心圆 (circle)', value: 'circle' },
+  { label: '空心圆 (emptyCircle)', value: 'emptyCircle' },
+  { label: '矩形 (rect)', value: 'rect' },
+  { label: '圆角矩形 (roundRect)', value: 'roundRect' },
+  { label: '三角形 (triangle)', value: 'triangle' },
+  { label: '菱形 (diamond)', value: 'diamond' },
+  { label: '大头针 (pin)', value: 'pin' },
+  { label: '箭头 (arrow)', value: 'arrow' },
+  { label: '无标记 (none)', value: 'none' }
+]
+
+/**
+ * 数值标签位置 (series.label.position)
+ */
+export const LABEL_POSITION_OPTIONS: SelectOption[] = [
+  { label: '顶部 (top)', value: 'top' },
+  { label: '内部居中 (inside)', value: 'inside' },
+  { label: '外部 (outside)', value: 'outside' },
+  { label: '右侧 (right)', value: 'right' },
+  { label: '左侧 (left)', value: 'left' },
+  { label: '底部 (bottom)', value: 'bottom' },
+  { label: '中心 (center)', value: 'center' }
+]
+
+/**
+ * 线型与描边类型 (lineStyle.type / borderType)
+ */
+export const LINE_TYPE_OPTIONS: SelectOption[] = [
+  { label: '实线 (solid)', value: 'solid' },
+  { label: '虚线 (dashed)', value: 'dashed' },
+  { label: '点线 (dotted)', value: 'dotted' }
+]
+
+/**
+ * 字体粗细选项 (textStyle.fontWeight)
+ */
+export const FONT_WEIGHT_OPTIONS: SelectOption[] = [
+  { label: '常规 (normal)', value: 'normal' },
+  { label: '中等 (500)', value: '500' },
+  { label: '半粗 (600)', value: '600' },
+  { label: '加粗 (bold)', value: 'bold' }
+]
+
+/**
+ * 字体风格选项 (textStyle.fontStyle)
+ */
+export const FONT_STYLE_OPTIONS: SelectOption[] = [
+  { label: '正常 (normal)', value: 'normal' },
+  { label: '斜体 (italic)', value: 'italic' },
+  { label: '倾斜 (oblique)', value: 'oblique' }
+]
+
+/**
+ * 动画缓动效果 (animationEasing)
+ */
+export const ANIMATION_EASING_OPTIONS: SelectOption[] = [
+  { label: '平滑减速 (cubicOut)', value: 'cubicOut' },
+  { label: '匀速线性 (linear)', value: 'linear' },
+  { label: '弹性震荡 (elasticOut)', value: 'elasticOut' },
+  { label: '回弹落地 (bounceOut)', value: 'bounceOut' },
+  { label: '超越回缩 (backOut)', value: 'backOut' }
+]
+
+/**
+ * 提示框触发类型 (tooltip.trigger)
+ */
+export const TOOLTIP_TRIGGER_OPTIONS: SelectOption[] = [
+  { label: '坐标轴触发 (axis)', value: 'axis' },
+  { label: '数据项图形触发 (item)', value: 'item' },
+  { label: '不触发 (none)', value: 'none' }
+]
+
+/**
+ * 提示框坐标轴指示器类型 (tooltip.axisPointer.type)
+ */
+export const AXIS_POINTER_TYPE_OPTIONS: SelectOption[] = [
+  { label: '直线指示器 (line)', value: 'line' },
+  { label: '阴影指示器 (shadow)', value: 'shadow' },
+  { label: '十字准星 (cross)', value: 'cross' },
+  { label: '无指示器 (none)', value: 'none' }
+]
+
+/**
+ * 坐标轴类型 (xAxis.type / yAxis.type)
+ */
+export const X_AXIS_TYPE_OPTIONS: SelectOption[] = [
+  { label: '类目轴 (category)', value: 'category' },
+  { label: '数值轴 (value)', value: 'value' },
+  { label: '时间轴 (time)', value: 'time' },
+  { label: '对数轴 (log)', value: 'log' }
+]
+
+export const Y_AXIS_TYPE_OPTIONS: SelectOption[] = [
+  { label: '数值轴 (value)', value: 'value' },
+  { label: '类目轴 (category)', value: 'category' },
+  { label: '对数轴 (log)', value: 'log' }
+]
+
+/**
+ * 图例类型与朝向 (legend.type / orient)
+ */
+export const LEGEND_TYPE_OPTIONS: SelectOption[] = [
+  { label: '普通图例 (plain)', value: 'plain' },
+  { label: '可滚动翻页 (scroll)', value: 'scroll' }
+]
+
+export const ORIENT_OPTIONS: SelectOption[] = [
+  { label: '水平 (horizontal)', value: 'horizontal' },
+  { label: '垂直 (vertical)', value: 'vertical' }
+]
+
+/**
+ * 视觉映射类型 (visualMap.type)
+ */
+export const VISUAL_MAP_TYPE_OPTIONS: SelectOption[] = [
+  { label: '连续型 (continuous)', value: 'continuous' },
+  { label: '分段型 (piecewise)', value: 'piecewise' }
+]
+
+/**
+ * 画布布局模式选项
+ */
+export const CANVAS_LAYOUT_OPTIONS: SelectOption[] = [
+  { label: '自由坐标 (Free)', value: 'free' },
+  { label: '网格对齐 (Grid)', value: 'grid' }
+]
+
+/**
+ * 容器内部布局模式选项 (ElementStyle.layoutMode)
+ */
+export const ELEMENT_LAYOUT_OPTIONS: SelectOption[] = [
+  { label: '自由定位 (free)', value: 'free' },
+  { label: '居中对齐 (flex-center)', value: 'flex-center' },
+  { label: '两端分布 (flex-between)', value: 'flex-between' },
+  { label: '网格居中 (grid)', value: 'grid' }
+]
+
+/**
+ * 背景图填充模式选项 (backgroundSize)
+ */
+export const BG_SIZE_OPTIONS: SelectOption[] = [
+  { label: '等比铺满 (cover)', value: 'cover' },
+  { label: '完整包含 (contain)', value: 'contain' },
+  { label: '拉伸铺满 (100% 100%)', value: '100% 100%' }
+]
+
+/**
+ * 文本对齐方式选项 (textAlign)
+ */
+export const TEXT_ALIGN_OPTIONS: SelectOption[] = [
+  { label: '左对齐 (left)', value: 'left' },
+  { label: '居中 (center)', value: 'center' },
+  { label: '右对齐 (right)', value: 'right' }
+]
+
+/**
+ * 通信协议类型选项 (DataProtocol)
+ */
+export const DATA_PROTOCOL_OPTIONS: SelectOption[] = [
+  { label: 'HTTP / REST 接口轮询', value: 'http' },
+  { label: 'SSE (@microsoft/fetch-event-source)', value: 'sse' },
+  { label: 'MQTT (WebSocket 消息总线)', value: 'mqtt' }
+]
+
+/**
+ * HTTP 请求方法选项
+ */
+export const HTTP_METHOD_OPTIONS: SelectOption[] = [
+  { label: 'GET', value: 'GET' },
+  { label: 'POST', value: 'POST' },
+  { label: 'PUT', value: 'PUT' },
+  { label: 'DELETE', value: 'DELETE' }
+]
+
+/**
+ * 单像素单位选项（用于固定 px 输入框）
+ */
+export const PX_ONLY_UNIT_OPTIONS: SelectOption[] = [{ label: 'px', value: 'px' }]

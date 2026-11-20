@@ -166,7 +166,11 @@ onMounted(() => {
   if (props.element instanceof ChartElement && chartDomRef.value) {
     renderChart()
     resizeObserver = new ResizeObserver(() => {
-      chartInstance?.resize()
+      requestAnimationFrame(() => {
+        if (!disposed) {
+          chartInstance?.resize()
+        }
+      })
     })
     resizeObserver.observe(chartDomRef.value)
   }

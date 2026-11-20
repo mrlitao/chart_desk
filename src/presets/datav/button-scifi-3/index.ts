@@ -4,7 +4,7 @@ export const preset: PresetItem = {
   key: 'button-scifi-3',
   name: 'DataV 全息告警按钮',
   category: 'datav',
-  subCategory: 'DataV 按钮 (Button)',
+  subCategory: '按钮',
   description: 'datav-vue3 风格高对比琥珀/赤红应急指令按钮',
   defaultSize: { width: 160, height: 44 },
   defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },

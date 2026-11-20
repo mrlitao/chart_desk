@@ -7,7 +7,6 @@ import {
   Sparkles,
   Layers,
   Search,
-  Plus,
   Eye,
   EyeOff,
   Lock,
@@ -19,6 +18,7 @@ import type { ElementType } from '@/core/types/schema'
 import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
 import type { PresetItem } from '@/core/presets/PresetRegistry'
 import { TextElement } from '@/core/elements/TextElement'
+import { isLightHexColor } from '@/utils/color'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import Input from '@/components/ui/Input.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -105,14 +105,22 @@ const SHORT_SUBCATEGORY_LABELS: Record<string, string> = {
   'Chord 和弦图': '和弦',
   '3D 柱状图': '3D柱',
   '3D 散点图': '3D点',
-  '3D 地图': '3D图'
+  '3D 地图': '3D图',
+  // SVG / Text / DataV concise 2-char labels
+  '基础设施': '设施',
+  '监控状态': '监控',
+  '标题文本': '标题',
+  '辅助文本': '辅助',
+  '日期时间': '时间',
+  '指标卡片': '指标',
+  '标签徽章': '徽章'
 }
 
 function getShortSubLabel(sub: string): string {
   if (SHORT_SUBCATEGORY_LABELS[sub]) return SHORT_SUBCATEGORY_LABELS[sub]
   const parts = sub.trim().split(/\s+/)
   const last = parts[parts.length - 1] || sub
-  return last.slice(0, 3)
+  return last.length > 3 ? last.slice(0, 2) : last
 }
 
 function sortSubCategoryEntries(entries: [string, PresetItem[]][]): [string, PresetItem[]][] {
@@ -177,16 +185,6 @@ const groupedPresets = computed(() => {
   return sortSubCategoryEntries(Array.from(groups.entries()))
 })
 
-function isLightHexColor(color: string): boolean {
-  const hex = color.trim().replace(/^#/, '')
-  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return false
-  const r = parseInt(hex.slice(0, 2), 16)
-  const g = parseInt(hex.slice(2, 4), 16)
-  const b = parseInt(hex.slice(4, 6), 16)
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-  return luminance > 0.7
-}
-
 function getTextPreviewStyle(item: PresetItem): Record<string, string> {
   const t = item.textConfig
   if (!t) return {}
@@ -227,6 +225,20 @@ function getTextSample(item: PresetItem): string {
     return TextElement.formatDateTime(new Date(), t.dateTimeFormat || 'HH:mm:ss')
   }
   return t.content || item.name
+}
+
+function getDataVPreviewConfig(item: PresetItem) {
+  const cfg = item.datavConfig!
+  if (!isDark.value) {
+    const curText = cfg.textColor || '#ffffff'
+    if (isLightHexColor(curText)) {
+      return {
+        ...cfg,
+        textColor: '#0f172a'
+      }
+    }
+  }
+  return cfg
 }
 
 function handleAddPreset(presetKey: string) {
@@ -323,7 +335,7 @@ function removeLayer(id: string) {
     <div v-if="activeCategory !== 'layers'" class="relative flex flex-1 overflow-hidden">
       <div
         class="flex-1 overflow-y-auto p-2.5 space-y-3.5"
-        :class="availableSubCategories.length > 1 ? 'pl-24' : ''"
+        :class="availableSubCategories.length > 1 ? 'pl-[60px]' : ''"
       >
         <div v-for="[groupName, items] in groupedPresets" :key="groupName" class="space-y-2">
           <!-- High-Recognition Tech Group Header -->
@@ -404,19 +416,22 @@ function removeLayer(id: string) {
                     />
                   </template>
 
-                  <!-- 4. DataV Direct Visual Preview -->
+                  <!-- 4. DataV Direct Visual Preview (buttons rendered at actual size) -->
                   <template v-else-if="item.category === 'datav' && item.datavConfig">
-                    <div class="h-full w-full pointer-events-none">
-                      <DataVNodeRenderer :config="item.datavConfig" />
+                    <div
+                      v-if="item.datavConfig.datavType === 'button'"
+                      class="pointer-events-none flex items-center justify-center max-w-full"
+                      :style="{
+                        width: `${item.defaultSize.width}px`,
+                        height: `${item.defaultSize.height}px`
+                      }"
+                    >
+                      <DataVNodeRenderer :config="getDataVPreviewConfig(item)" />
+                    </div>
+                    <div v-else class="h-full w-full pointer-events-none">
+                      <DataVNodeRenderer :config="getDataVPreviewConfig(item)" />
                     </div>
                   </template>
-
-                  <!-- Hover Quick-Add Badge Overlay -->
-                  <div
-                    class="pointer-events-none absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#22C55E] text-black opacity-0 shadow transition-opacity group-hover:opacity-100"
-                  >
-                    <Plus class="h-3.5 w-3.5 stroke-[2.5]" />
-                  </div>
                 </div>
 
                 <!-- Concise Card Title Footer -->
@@ -438,17 +453,17 @@ function removeLayer(id: string) {
         </div>
       </div>
 
-      <!-- Floating Vertical SubCategory Filter Rail (Top-to-Bottom) -->
+      <!-- Floating Vertical SubCategory Filter Rail (Left Side, 50px wide, max-h 640px) -->
       <div
         v-if="availableSubCategories.length > 1"
-        class="floating-filter-rail w-20 absolute left-1.5 top-2 bottom-2 z-10 max-h-[620px] flex flex-col gap-1 overflow-y-auto rounded-lg border border-border/80 bg-card/90 p-1 shadow-md backdrop-blur-md"
+        class="floating-filter-rail absolute left-1.5 top-2 z-10 flex w-[50px] max-h-[640px] flex-col gap-1 overflow-y-auto rounded-lg border border-border/80 bg-card/90 p-1 shadow-md backdrop-blur-md"
       >
         <button
           type="button"
-          class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-colors"
+          class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-all active:scale-95 cursor-pointer"
           :class="
             selectedSubCategory === 'all'
-              ? 'bg-[#22C55E] text-black font-semibold shadow-sm'
+              ? 'bg-[#22C55E] text-white font-semibold shadow-sm'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground'
           "
           title="显示全部分类"
@@ -460,10 +475,10 @@ function removeLayer(id: string) {
           v-for="sub in availableSubCategories"
           :key="sub"
           type="button"
-          class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-colors"
+          class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-all active:scale-95 cursor-pointer"
           :class="
             selectedSubCategory === sub
-              ? 'bg-[#22C55E] text-black font-semibold shadow-sm'
+              ? 'bg-[#22C55E] text-white font-semibold shadow-sm'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground'
           "
           :title="sub"

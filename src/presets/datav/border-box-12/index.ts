@@ -4,7 +4,7 @@ export const preset: PresetItem = {
   key: 'border-box-12',
   name: 'DataV 柔和圆角发光框 12',
   category: 'datav',
-  subCategory: 'DataV 边框 (Border)',
+  subCategory: '边框',
   description: '经典 dv-border-box-12 圆角四角高光科技卡片边框',
   defaultSize: { width: 420, height: 280 },
   defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
