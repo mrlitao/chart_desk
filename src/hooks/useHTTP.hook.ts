@@ -1,5 +1,8 @@
 import { ref, type Ref } from 'vue'
+import type { HttpSessionOptions, HttpSession } from '@/types/comm'
 import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
+
+export type { HttpSessionOptions, HttpSession }
 
 /**
  * 读取本地存储中的身份认证标识，兼容 `CHART-DESK_AUTHORIZATION` 与 `CHART-DESK-AUTHORIZATION`
@@ -11,30 +14,6 @@ function resolveAuthToken(): string {
     window.localStorage.getItem('CHART-DESK-AUTHORIZATION') ||
     ''
   )
-}
-
-/**
- * HTTP 请求与轮询会话配置（参照 useSSE.hook.ts 规范）
- */
-export interface HttpSessionOptions {
-  url: string
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
-  headers?: Record<string, string>
-  /** 非 GET 请求体 */
-  body?: string
-  /** 轮询间隔（毫秒），0 或不传表示仅请求一次 */
-  interval?: number
-  /** 请求时是否激活全屏 Loading 遮罩，默认 false */
-  loading?: boolean
-  onData: (data: unknown) => void
-  onStatus?: (status: CommStatus, message?: string) => void
-}
-
-export interface HttpSession {
-  start: () => void
-  stop: () => void
-  fetchOnce: () => Promise<void>
-  isRunning: () => boolean
 }
 
 /**

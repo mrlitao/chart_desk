@@ -53,11 +53,7 @@ import EChartsOptionEditor from './option-forms/EChartsOptionEditor.vue'
 import ProtocolConfigFields from './datasource-forms/ProtocolConfigFields.vue'
 import ElementStyleEditor from './inspector-forms/ElementStyleEditor.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
-
-export interface RightInspectorProps {
-  engine: ChartDeskEngine
-  width?: number
-}
+import type { RightInspectorProps } from './types'
 
 const props = withDefaults(defineProps<RightInspectorProps>(), {
   width: 390

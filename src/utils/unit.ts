@@ -1,7 +1,5 @@
-import type { SizeUnit } from '@/core/types/schema'
-
 /**
- * 纯函数尺寸与数值边界工具集
+ * 纯函数尺寸与数值边界工具集（SizeUnit 来自全局 src/types/global.d.ts）
  */
 
 /**

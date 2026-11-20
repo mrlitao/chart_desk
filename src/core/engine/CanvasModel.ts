@@ -3,8 +3,7 @@ import type {
   CanvasConfig,
   CanvasLayoutMode,
   DataSourceConfig,
-  EChartsOptionRecord,
-  SizeUnit
+  EChartsOptionRecord
 } from '../types/schema'
 import { createDefaultGlobalOption } from '../option/defaultGlobalOption'
 import { DEFAULT_FONT_FAMILY } from '../presets/fontPresets'

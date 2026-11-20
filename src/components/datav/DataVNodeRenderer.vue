@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import type { DataVElementConfig } from '@/core/types/schema'
-
-export interface DataVNodeRendererProps {
-  config: DataVElementConfig
-}
+import type { DataVNodeRendererProps } from './types'
 
 const props = defineProps<DataVNodeRendererProps>()
 const containerRef = ref<HTMLElement | null>(null)

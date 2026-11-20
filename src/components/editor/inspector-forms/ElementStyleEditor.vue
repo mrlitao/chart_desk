@@ -7,10 +7,7 @@ import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
-
-export interface ElementStyleEditorProps {
-  modelValue: ElementStyle
-}
+import type { ElementStyleEditorProps } from './types'
 
 const props = defineProps<ElementStyleEditorProps>()
 const emit = defineEmits<{

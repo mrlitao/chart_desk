@@ -2,18 +2,7 @@
 import { computed } from 'vue'
 import { X } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
-import type { SelectOption } from '@/libs/options'
-
-export type { SelectOption }
-
-export interface SelectProps {
-  modelValue?: string | number
-  options: SelectOption[]
-  placeholder?: string
-  disabled?: boolean
-  clearable?: boolean
-  class?: string
-}
+import type { SelectProps } from './types'
 
 const props = withDefaults(defineProps<SelectProps>(), {
   modelValue: '',

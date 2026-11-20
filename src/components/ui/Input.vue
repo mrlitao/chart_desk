@@ -2,18 +2,7 @@
 import { computed } from 'vue'
 import { X } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
-
-export interface InputProps {
-  modelValue?: string | number
-  type?: string
-  placeholder?: string
-  disabled?: boolean
-  clearable?: boolean
-  min?: number | string
-  max?: number | string
-  step?: number | string
-  class?: string
-}
+import type { InputProps } from './types'
 
 const props = withDefaults(defineProps<InputProps>(), {
   modelValue: '',

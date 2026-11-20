@@ -24,11 +24,7 @@ import Input from '@/components/ui/Input.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import { useThemeMode } from '@/composables/useThemeMode'
-
-export interface LeftPresetPanelProps {
-  engine: ChartDeskEngine
-  width?: number
-}
+import type { LeftPresetPanelProps } from './types'
 
 const props = withDefaults(defineProps<LeftPresetPanelProps>(), {
   width: 300

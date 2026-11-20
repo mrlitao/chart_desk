@@ -1,10 +1,5 @@
-export interface SelectOption {
-  label: string
-  value: string | number
-}
-
 /**
- * 尺寸单位选项（用于图纸宽高与元素宽高）
+ * 尺寸单位选项（用于图纸宽高与元素宽高），SelectOption 来自全局 src/types/global.d.ts
  */
 export const SIZE_UNIT_OPTIONS: SelectOption[] = [
   { label: 'px', value: 'px' },

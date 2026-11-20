@@ -10,14 +10,7 @@ import { SvgElement } from '@/core/elements/SvgElement'
 import { DataVElement } from '@/core/elements/DataVElement'
 import type { DataSourceManager } from '@/core/datasource/DataSourceManager'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
-
-export interface ElementNodeViewProps {
-  element: AnyElementInstance
-  globalOption: EChartsOptionRecord
-  globalFontFamily?: string
-  dataSources: DataSourceManager
-  interactive?: boolean
-}
+import type { ElementNodeViewProps } from './types'
 
 const props = withDefaults(defineProps<ElementNodeViewProps>(), {
   interactive: false,

@@ -9,11 +9,7 @@ import Select from '@/components/ui/Select.vue'
 import Button from '@/components/ui/Button.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
-
-export interface SeriesItemStyleEditorProps {
-  modelValue?: SeriesItemStyleConfig
-  seriesIndex: number
-}
+import type { SeriesItemStyleEditorProps } from './types'
 
 const props = defineProps<SeriesItemStyleEditorProps>()
 const emit = defineEmits<{

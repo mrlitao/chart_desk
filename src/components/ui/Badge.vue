@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils'
+import type { BadgeProps } from './types'
 
-interface Props {
-  variant?: 'default' | 'secondary' | 'outline' | 'destructive'
-  class?: string
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<BadgeProps>(), {
   variant: 'default',
   class: ''
 })

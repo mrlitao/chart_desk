@@ -1,26 +1,8 @@
 import { ref, type Ref } from 'vue'
 import mqtt, { type MqttClient } from 'mqtt'
+import type { MqttSessionOptions, MqttSession } from '@/types/comm'
 
-/**
- * MQTT 连接会话配置（参照 useSSE.hook.ts 规范）
- */
-export interface MqttSessionOptions {
-  brokerUrl: string
-  topic: string
-  clientId?: string
-  username?: string
-  password?: string
-  qos?: 0 | 1 | 2
-  reconnectPeriod?: number
-  onMessage: (data: string, topic: string) => void
-  onStatus?: (status: CommStatus, message?: string) => void
-}
-
-export interface MqttSession {
-  start: () => void
-  stop: () => void
-  isRunning: () => boolean
-}
+export type { MqttSessionOptions, MqttSession }
 
 /**
  * 创建一条 MQTT 订阅会话（非组件环境也可用）

@@ -12,13 +12,7 @@ import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
-
-export interface AxisConfigEditorProps {
-  axisType: 'xAxis' | 'yAxis'
-  option: Record<string, any>
-  globalOption?: Record<string, any>
-  inheritGlobal?: boolean
-}
+import type { AxisConfigEditorProps } from './types'
 
 const props = withDefaults(defineProps<AxisConfigEditorProps>(), {
   inheritGlobal: true

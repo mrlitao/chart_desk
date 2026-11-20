@@ -1,18 +1,7 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils'
-import { SIZE_UNIT_OPTIONS, type SelectOption } from '@/libs/options'
-
-export interface UnitInputProps {
-  modelValue?: number | string
-  unit?: string
-  unitOptions?: SelectOption[]
-  min?: number | string
-  max?: number | string
-  step?: number | string
-  placeholder?: string
-  disabled?: boolean
-  class?: string
-}
+import { SIZE_UNIT_OPTIONS } from '@/libs/options'
+import type { UnitInputProps } from './types'
 
 const props = withDefaults(defineProps<UnitInputProps>(), {
   modelValue: 0,

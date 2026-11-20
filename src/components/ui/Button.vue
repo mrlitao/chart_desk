@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { cn } from '@/lib/utils'
-
-export interface ButtonProps {
-  variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive'
-  size?: 'default' | 'sm' | 'xs' | 'icon'
-  disabled?: boolean
-  active?: boolean
-  type?: 'button' | 'submit' | 'reset'
-  class?: string
-}
+import type { ButtonProps } from './types'
 
 const props = withDefaults(defineProps<ButtonProps>(), {
   variant: 'default',

@@ -6,13 +6,7 @@ import { CanvasModel } from '@/core/engine/CanvasModel'
 import { SchemaSerializer } from '@/core/engine/SchemaSerializer'
 import { DataSourceManager } from '@/core/datasource/DataSourceManager'
 import ElementNodeView from './ElementNodeView.vue'
-
-export interface ChartRendererProps {
-  /** ChartDeskSchema object or serialized JSON string */
-  schema: ChartDeskSchema | string
-  /** Automatically scale canvas to fit parent container width/height */
-  autoFit?: boolean
-}
+import type { ChartRendererProps } from './types'
 
 const props = withDefaults(defineProps<ChartRendererProps>(), {
   autoFit: true

@@ -32,13 +32,7 @@ import CollapseTransition from '@/components/ui/CollapseTransition.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import SeriesItemEditor from './SeriesItemEditor.vue'
 import AxisConfigEditor from './AxisConfigEditor.vue'
-
-export interface EChartsOptionEditorProps {
-  option: EChartsOptionRecord
-  globalOption?: EChartsOptionRecord
-  mode: 'global' | 'instance'
-  inheritGlobal?: boolean
-}
+import type { EChartsOptionEditorProps } from './types'
 
 const props = withDefaults(defineProps<EChartsOptionEditorProps>(), {
   inheritGlobal: true

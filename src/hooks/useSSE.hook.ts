@@ -3,31 +3,9 @@ import {
   fetchEventSource,
   EventStreamContentType,
 } from "@microsoft/fetch-event-source";
-/**
- * SSE 连接的通用配置。
- * 用 `@microsoft/fetch-event-source` 而不是原生 EventSource：
- * - 支持 POST / 自定义请求头（原生 EventSource 只能 GET）；
- * - 支持断线重连间隔与「页面隐藏时是否保持连接」。
- */
-export interface SseSessionOptions {
-  url: string;
-  method?: "GET" | "POST";
-  headers?: Record<string, string>;
-  /** POST 模式下的请求体，GET 不应传 */
-  body?: string;
-  /** 页面切到后台时是否保持连接，默认 false */
-  openWhenHidden?: boolean;
-  /** 断线重连间隔（毫秒），默认 10000 */
-  retryDelay?: number;
-  onMessage: (data: string, event?: string) => void;
-  onStatus?: (status: CommStatus, message?: string) => void;
-}
+import type { SseSessionOptions, SseSession } from "@/types/comm";
 
-export interface SseSession {
-  start: () => void;
-  stop: () => void;
-  isRunning: () => boolean;
-}
+export type { SseSessionOptions, SseSession };
 
 /** 创建一条 SSE 会话（非组件环境也可用） */
 export function createSseSession(options: SseSessionOptions): SseSession {

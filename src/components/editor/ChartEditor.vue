@@ -30,15 +30,7 @@ import Dialog from '@/components/ui/Dialog.vue'
 import Badge from '@/components/ui/Badge.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import FullscreenLoading from '@/components/ui/FullscreenLoading.vue'
-
-export interface ChartEditorProps {
-  /** Optional external ChartDeskEngine instance */
-  engine?: ChartDeskEngine
-  /** Optional initial JSON schema */
-  initialSchema?: ChartDeskSchema
-  /** Show top navigation link to standalone preview route */
-  showRoutePreviewButton?: boolean
-}
+import type { ChartEditorProps } from './types'
 
 const props = withDefaults(defineProps<ChartEditorProps>(), {
   showRoutePreviewButton: false

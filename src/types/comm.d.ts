@@ -1,0 +1,141 @@
+/**
+ * 多协议数据通信与 Hooks 会话类型声明（HTTP / SSE / MQTT）
+ */
+
+export type DataProtocol = 'http' | 'sse' | 'mqtt'
+
+export type DataBindingMode = 'none' | 'global' | 'custom'
+
+export type DataRequestStatus = CommStatus
+
+export type ConnectorStatus = CommStatus
+
+export type DataListener = (payload: unknown, sourceId: string) => void
+
+export interface HttpProtocolConfig {
+  url: string
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  headers: Record<string, string>
+  body?: string
+  /** 轮询间隔（毫秒），0 或不传表示单次请求 */
+  interval?: number
+}
+
+export interface SseProtocolConfig {
+  url: string
+  method?: 'GET' | 'POST'
+  headers?: Record<string, string>
+  body?: string
+  eventName?: string
+  retryInterval?: number
+}
+
+export interface MqttProtocolConfig {
+  brokerUrl: string
+  topic: string
+  clientId?: string
+  username?: string
+  password?: string
+  qos?: 0 | 1 | 2
+}
+
+export interface DataSourceConfig {
+  id: string
+  name: string
+  protocol: DataProtocol
+  enabled: boolean
+  /** 请求时是否激活全屏 Loading 遮罩，默认 false */
+  loading?: boolean
+  http?: HttpProtocolConfig
+  sse?: SseProtocolConfig
+  mqtt?: MqttProtocolConfig
+  /** 可选离线回退 JSON 负载 */
+  mockDataJson?: string
+}
+
+export interface DataSourceRuntimeStatus {
+  id: string
+  name: string
+  protocol: DataProtocol
+  status: DataRequestStatus
+  requestCount: number
+  successCount: number
+  errorCount: number
+  lastRequestAt?: string
+  lastError?: string | null
+}
+
+export interface GlobalDataRequestStats {
+  /** 已配置的协议总数量 */
+  totalSources: number
+  /** 正在自动运行/正在发送或已连接的协议数量 */
+  runningCount: number
+  /** 请求发送异常的协议数量 */
+  errorCount: number
+  /** 空闲或未启用的协议数量 */
+  idleCount: number
+  sources: DataSourceRuntimeStatus[]
+}
+
+export interface ElementDataBinding {
+  mode: DataBindingMode
+  /** 绑定全局数据源时的协议 ID */
+  globalSourceId?: string
+  /** 独立数据源配置 */
+  customSource?: DataSourceConfig
+  /** 数据填充回调函数体：(data, option) => EChartsOptionRecord | string */
+  callbackCode: string
+}
+
+export interface HttpSessionOptions {
+  url: string
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  headers?: Record<string, string>
+  body?: string
+  interval?: number
+  loading?: boolean
+  onData: (data: unknown) => void
+  onStatus?: (status: CommStatus, message?: string) => void
+}
+
+export interface HttpSession {
+  start: () => void
+  stop: () => void
+  fetchOnce: () => Promise<void>
+  isRunning: () => boolean
+}
+
+export interface SseSessionOptions {
+  url: string
+  method?: 'GET' | 'POST'
+  headers?: Record<string, string>
+  body?: string
+  openWhenHidden?: boolean
+  retryDelay?: number
+  onMessage: (data: string, event?: string) => void
+  onStatus?: (status: CommStatus, message?: string) => void
+}
+
+export interface SseSession {
+  start: () => void
+  stop: () => void
+  isRunning: () => boolean
+}
+
+export interface MqttSessionOptions {
+  brokerUrl: string
+  topic: string
+  clientId?: string
+  username?: string
+  password?: string
+  qos?: 0 | 1 | 2
+  reconnectPeriod?: number
+  onMessage: (data: string, topic: string) => void
+  onStatus?: (status: CommStatus, message?: string) => void
+}
+
+export interface MqttSession {
+  start: () => void
+  stop: () => void
+  isRunning: () => boolean
+}

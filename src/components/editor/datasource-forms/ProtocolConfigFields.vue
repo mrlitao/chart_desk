@@ -7,13 +7,9 @@ import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
+import type { ProtocolConfigFieldsProps } from './types'
 
-interface Props {
-  source: DataSourceConfig
-  showName?: boolean
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<ProtocolConfigFieldsProps>(), {
   showName: true
 })
 

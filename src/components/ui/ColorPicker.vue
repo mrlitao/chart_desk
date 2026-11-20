@@ -3,11 +3,7 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { Palette, X } from 'lucide-vue-next'
 import Input from './Input.vue'
-
-export interface ColorPickerProps {
-  modelValue?: string
-  placeholder?: string
-}
+import type { ColorPickerProps } from './types'
 
 const props = withDefaults(defineProps<ColorPickerProps>(), {
   modelValue: '#3b82f6',

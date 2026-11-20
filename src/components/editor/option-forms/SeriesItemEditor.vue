@@ -13,11 +13,7 @@ import ColorPicker from '@/components/ui/ColorPicker.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import SeriesItemStyleEditor from './SeriesItemStyleEditor.vue'
-
-export interface SeriesItemEditorProps {
-  seriesItem: Record<string, any>
-  index: number
-}
+import type { SeriesItemEditorProps } from './types'
 
 const props = defineProps<SeriesItemEditorProps>()
 const emit = defineEmits<{
