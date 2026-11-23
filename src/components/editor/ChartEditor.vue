@@ -60,7 +60,7 @@ const copied = ref(false)
 
 // Resizable Left & Right Panel Widths (with min/max constraints)
 const leftPanelWidth = ref(300)
-const rightPanelWidth = ref(450)
+const rightPanelWidth = ref(400)
 const isResizingLeft = ref(false)
 const isResizingRight = ref(false)
 
@@ -93,7 +93,7 @@ function startResizeRight(event: MouseEvent) {
 
   const onMouseMove = (moveEvt: MouseEvent) => {
     const nextW = startW - (moveEvt.clientX - startX)
-    rightPanelWidth.value = Math.max(450, Math.min(720, nextW))
+    rightPanelWidth.value = Math.max(400, Math.min(720, nextW))
   }
 
   const onMouseUp = () => {
@@ -353,13 +353,16 @@ defineExpose({
 
     <!-- Main Content Area: Either 3-Column Resizable Editor OR Standalone ChartRenderer -->
     <div v-if="!isPreviewMode" class="flex flex-1 overflow-hidden">
-      <!-- Left Panel (Resizable 240px ~ 480px) -->
-      <LeftPresetPanel
-        v-show="!leftCollapsed"
-        :engine="engineInstance"
-        :width="leftPanelWidth"
-        @change="notifyChange"
-      />
+      <!-- Left Panel (Resizable 240px ~ 480px) with X-axis Slide Transition -->
+      <Transition name="sidebar-left">
+        <LeftPresetPanel
+          v-show="!leftCollapsed"
+          :engine="engineInstance"
+          :width="leftPanelWidth"
+          :style="{ '--sidebar-w': `${leftPanelWidth}px` }"
+          @change="notifyChange"
+        />
+      </Transition>
 
       <!-- Left Collapse/Expand Toggle (Flush against Left Panel when expanded, Left Edge when collapsed) -->
       <div class="relative w-0 shrink-0 z-40">
@@ -390,7 +393,7 @@ defineExpose({
         v-show="!rightCollapsed"
         class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingRight ? 'bg-primary/60' : ''"
-        title="左右拖拽调节右侧面板宽度 (450px ~ 720px)"
+        title="左右拖拽调节右侧面板宽度 (400px ~ 720px)"
         @mousedown="startResizeRight"
       />
 
@@ -406,13 +409,16 @@ defineExpose({
         </button>
       </div>
 
-      <!-- Right Panel (Resizable 320px ~ 620px) -->
-      <RightInspector
-        v-show="!rightCollapsed"
-        :engine="engineInstance"
-        :width="rightPanelWidth"
-        @change="notifyChange"
-      />
+      <!-- Right Panel (Resizable 400px ~ 720px) with X-axis Slide Transition -->
+      <Transition name="sidebar-right">
+        <RightInspector
+          v-show="!rightCollapsed"
+          :engine="engineInstance"
+          :width="rightPanelWidth"
+          :style="{ '--sidebar-w': `${rightPanelWidth}px` }"
+          @change="notifyChange"
+        />
+      </Transition>
     </div>
 
     <div v-else class="flex-1 overflow-hidden">
@@ -472,3 +478,29 @@ defineExpose({
     <FullscreenLoading />
   </div>
 </template>
+
+<style scoped>
+.sidebar-left-enter-active,
+.sidebar-left-leave-active,
+.sidebar-right-enter-active,
+.sidebar-right-leave-active {
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    margin 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-left-enter-from,
+.sidebar-left-leave-to {
+  transform: translateX(-100%);
+  opacity: 0;
+  margin-left: calc(var(--sidebar-w, 300px) * -1);
+}
+
+.sidebar-right-enter-from,
+.sidebar-right-leave-to {
+  transform: translateX(100%);
+  opacity: 0;
+  margin-right: calc(var(--sidebar-w, 400px) * -1);
+}
+</style>

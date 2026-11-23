@@ -8,7 +8,8 @@ import type {
 } from '../types/schema'
 import { CanvasModel, type AnyElementInstance } from './CanvasModel'
 import { SelectionManager } from './SelectionManager'
-import { AlignmentEngine } from './AlignmentEngine'
+import { AlignmentEngine, type UnitResolveContext } from './AlignmentEngine'
+import { pxDeltaToUnit, resolveCanvasPixelSize } from '../../utils/unit'
 import { SchemaSerializer } from './SchemaSerializer'
 import { OptionMerger } from '../option/OptionMerger'
 import { DataSourceManager } from '../datasource/DataSourceManager'
@@ -127,28 +128,47 @@ export class ChartDeskEngine {
     this.selection.selectCanvas()
   }
 
+  public getUnitContext(): UnitResolveContext {
+    const viewportWidthPx = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1920
+    const viewportHeightPx = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 1080
+    const canvasPx = resolveCanvasPixelSize(
+      this.canvas.width,
+      this.canvas.widthUnit,
+      this.canvas.height,
+      this.canvas.heightUnit,
+      viewportWidthPx,
+      viewportHeightPx
+    )
+    return {
+      canvasWidthPx: canvasPx.width,
+      canvasHeightPx: canvasPx.height,
+      viewportWidthPx,
+      viewportHeightPx
+    }
+  }
+
   public alignSelectedToCanvas(direction: AlignDirection): void {
     const targets = this.selectedElements
     if (targets.length === 0) return
-    this.alignment.alignToCanvas(targets, direction, this.canvas.width, this.canvas.height)
+    this.alignment.alignToCanvas(targets, direction, this.getUnitContext())
   }
 
   public alignSelectedElements(direction: AlignDirection): void {
     const targets = this.selectedElements
     if (targets.length < 2) return
-    this.alignment.alignElements(targets, direction)
+    this.alignment.alignElements(targets, direction, this.getUnitContext())
   }
 
   public distributeSelectedElements(direction: DistributeDirection): void {
     const targets = this.selectedElements
     if (targets.length < 3) return
-    this.alignment.distributeElements(targets, direction)
+    this.alignment.distributeElements(targets, direction, this.getUnitContext())
   }
 
   public matchSelectedElementsSize(direction: MatchSizeDirection): void {
     const targets = this.selectedElements
     if (targets.length < 2) return
-    this.alignment.matchSize(targets, direction)
+    this.alignment.matchSize(targets, direction, this.getUnitContext())
   }
 
   public copySelected(): number {
@@ -199,9 +219,27 @@ export class ChartDeskEngine {
   }
 
   public nudgeSelected(dx: number, dy: number): void {
+    const ctx = this.getUnitContext()
     for (const el of this.selectedElements) {
       if (el.frame.locked) continue
-      el.setPosition(el.frame.x + dx, el.frame.y + dy)
+      const deltaX = pxDeltaToUnit(
+        dx,
+        el.frame.xUnit,
+        ctx.canvasWidthPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+      const deltaY = pxDeltaToUnit(
+        dy,
+        el.frame.yUnit,
+        ctx.canvasHeightPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+      el.setPosition(
+        Math.round((el.frame.x + deltaX) * 100) / 100,
+        Math.round((el.frame.y + deltaY) * 100) / 100
+      )
     }
   }
 

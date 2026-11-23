@@ -32,7 +32,7 @@ import {
   Keyboard
 } from 'lucide-vue-next'
 import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
-import { resolveDimensionPx } from '@/utils/unit'
+import { resolveDimensionPx, resolveElementUnitPx, pxDeltaToUnit } from '@/utils/unit'
 import { isLightHexColor } from '@/utils/color'
 import { useThemeMode } from '@/composables/useThemeMode'
 import ElementNodeView from '@/components/renderer/ElementNodeView.vue'
@@ -356,13 +356,40 @@ function handleStageMouseDown(event: MouseEvent) {
       return
     }
 
+    const canvasPx = getCanvasPixelSize()
     const hitIds = props.engine.canvas.elements
       .filter((el) => {
         if (!el.frame.visible) return false
-        const ex1 = el.frame.x
-        const ey1 = el.frame.y
-        const ex2 = ex1 + el.frame.width
-        const ey2 = ey1 + el.frame.height
+        const ex1 = resolveElementUnitPx(
+          el.frame.x,
+          el.frame.xUnit,
+          canvasPx.width,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const ey1 = resolveElementUnitPx(
+          el.frame.y,
+          el.frame.yUnit,
+          canvasPx.height,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const ew = resolveElementUnitPx(
+          el.frame.width,
+          el.frame.widthUnit,
+          canvasPx.width,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const eh = resolveElementUnitPx(
+          el.frame.height,
+          el.frame.heightUnit,
+          canvasPx.height,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const ex2 = ex1 + ew
+        const ey2 = ey1 + eh
         const rx2 = rect.x + rect.width
         const ry2 = rect.y + rect.height
         return ex1 < rx2 && ex2 > rect.x && ey1 < ry2 && ey2 > rect.y
@@ -423,6 +450,8 @@ function handleElementMouseDown(event: MouseEvent, elementId: string) {
     (el) => !props.engine.selection.isSelected(el.id) && el.frame.visible
   )
 
+  const canvasPx = getCanvasPixelSize()
+
   const onMouseMove = (moveEvt: MouseEvent) => {
     const dx = (moveEvt.clientX - startClientX) / scale.value
     const dy = (moveEvt.clientY - startClientY) / scale.value
@@ -431,32 +460,96 @@ function handleElementMouseDown(event: MouseEvent, elementId: string) {
     const hGuides: number[] = []
 
     for (const item of initialPositions) {
-      let nextX = snapValue(item.x + dx)
-      let nextY = snapValue(item.y + dy)
+      const isXPx = !item.el.frame.xUnit || item.el.frame.xUnit === 'px'
+      const isYPx = !item.el.frame.yUnit || item.el.frame.yUnit === 'px'
+      const ux = pxDeltaToUnit(dx, item.el.frame.xUnit, canvasPx.width, window.innerWidth, window.innerHeight)
+      const uy = pxDeltaToUnit(dy, item.el.frame.yUnit, canvasPx.height, window.innerWidth, window.innerHeight)
+      let nextX = isXPx ? snapValue(item.x + ux) : Math.round((item.x + ux) * 100) / 100
+      let nextY = isYPx ? snapValue(item.y + uy) : Math.round((item.y + uy) * 100) / 100
 
       if (selected.length === 1) {
-        const cw = props.engine.canvas.width
-        const ch = props.engine.canvas.height
-        const midX = nextX + item.el.frame.width / 2
-        const midY = nextY + item.el.frame.height / 2
+        const cw = canvasPx.width
+        const ch = canvasPx.height
+        const elW = resolveElementUnitPx(
+          item.el.frame.width,
+          item.el.frame.widthUnit,
+          cw,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const elH = resolveElementUnitPx(
+          item.el.frame.height,
+          item.el.frame.heightUnit,
+          ch,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const elX = resolveElementUnitPx(
+          nextX,
+          item.el.frame.xUnit,
+          cw,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const elY = resolveElementUnitPx(
+          nextY,
+          item.el.frame.yUnit,
+          ch,
+          window.innerWidth,
+          window.innerHeight
+        )
+        const midX = elX + elW / 2
+        const midY = elY + elH / 2
 
         if (Math.abs(midX - cw / 2) < 5) {
-          nextX = Math.round(cw / 2 - item.el.frame.width / 2)
+          const snappedXPx = cw / 2 - elW / 2
+          nextX = isXPx
+            ? Math.round(snappedXPx)
+            : Math.round(
+                pxDeltaToUnit(snappedXPx, item.el.frame.xUnit, cw, window.innerWidth, window.innerHeight) * 100
+              ) / 100
           vGuides.push(cw / 2)
         }
         if (Math.abs(midY - ch / 2) < 5) {
-          nextY = Math.round(ch / 2 - item.el.frame.height / 2)
+          const snappedYPx = ch / 2 - elH / 2
+          nextY = isYPx
+            ? Math.round(snappedYPx)
+            : Math.round(
+                pxDeltaToUnit(snappedYPx, item.el.frame.yUnit, ch, window.innerWidth, window.innerHeight) * 100
+              ) / 100
           hGuides.push(ch / 2)
         }
 
         for (const other of otherElements) {
-          if (Math.abs(nextX - other.frame.x) < 5) {
-            nextX = other.frame.x
-            vGuides.push(other.frame.x)
+          const otherX = resolveElementUnitPx(
+            other.frame.x,
+            other.frame.xUnit,
+            cw,
+            window.innerWidth,
+            window.innerHeight
+          )
+          const otherY = resolveElementUnitPx(
+            other.frame.y,
+            other.frame.yUnit,
+            ch,
+            window.innerWidth,
+            window.innerHeight
+          )
+          if (Math.abs(elX - otherX) < 5) {
+            nextX = isXPx
+              ? Math.round(otherX)
+              : Math.round(
+                  pxDeltaToUnit(otherX, item.el.frame.xUnit, cw, window.innerWidth, window.innerHeight) * 100
+                ) / 100
+            vGuides.push(otherX)
           }
-          if (Math.abs(nextY - other.frame.y) < 5) {
-            nextY = other.frame.y
-            hGuides.push(other.frame.y)
+          if (Math.abs(elY - otherY) < 5) {
+            nextY = isYPx
+              ? Math.round(otherY)
+              : Math.round(
+                  pxDeltaToUnit(otherY, item.el.frame.yUnit, ch, window.innerWidth, window.innerHeight) * 100
+                ) / 100
+            hGuides.push(otherY)
           }
         }
       }
@@ -490,29 +583,54 @@ function handleResizeMouseDown(event: MouseEvent, elementId: string, dir: Resize
   const startX = event.clientX
   const startY = event.clientY
   const orig = { ...el.frame }
+  const canvasPx = getCanvasPixelSize()
+  const isWPx = !orig.widthUnit || orig.widthUnit === 'px'
+  const isHPx = !orig.heightUnit || orig.heightUnit === 'px'
+  const minW = isWPx ? 20 : 1
+  const minH = isHPx ? 20 : 1
 
   const onMouseMove = (moveEvt: MouseEvent) => {
-    const dx = (moveEvt.clientX - startX) / scale.value
-    const dy = (moveEvt.clientY - startY) / scale.value
+    const dxPx = (moveEvt.clientX - startX) / scale.value
+    const dyPx = (moveEvt.clientY - startY) / scale.value
+    const dw = pxDeltaToUnit(dxPx, orig.widthUnit, canvasPx.width, window.innerWidth, window.innerHeight)
+    const dh = pxDeltaToUnit(dyPx, orig.heightUnit, canvasPx.height, window.innerWidth, window.innerHeight)
 
     let nx = orig.x
     let ny = orig.y
     let nw = orig.width
     let nh = orig.height
 
-    if (dir.includes('e')) nw = snapValue(orig.width + dx)
-    if (dir.includes('s')) nh = snapValue(orig.height + dy)
+    if (dir.includes('e')) {
+      nw = isWPx ? snapValue(orig.width + dw) : Math.round((orig.width + dw) * 100) / 100
+    }
+    if (dir.includes('s')) {
+      nh = isHPx ? snapValue(orig.height + dh) : Math.round((orig.height + dh) * 100) / 100
+    }
     if (dir.includes('w')) {
-      const possibleW = snapValue(orig.width - dx)
-      if (possibleW >= 60) {
-        nx = orig.x + (orig.width - possibleW)
+      const possibleW = isWPx ? snapValue(orig.width - dw) : Math.round((orig.width - dw) * 100) / 100
+      if (possibleW >= minW) {
+        const appliedDxPx = resolveElementUnitPx(
+          orig.width - possibleW,
+          orig.widthUnit,
+          canvasPx.width,
+          window.innerWidth,
+          window.innerHeight
+        )
+        nx = orig.x + pxDeltaToUnit(appliedDxPx, orig.xUnit, canvasPx.width, window.innerWidth, window.innerHeight)
         nw = possibleW
       }
     }
     if (dir.includes('n')) {
-      const possibleH = snapValue(orig.height - dy)
-      if (possibleH >= 40) {
-        ny = orig.y + (orig.height - possibleH)
+      const possibleH = isHPx ? snapValue(orig.height - dh) : Math.round((orig.height - dh) * 100) / 100
+      if (possibleH >= minH) {
+        const appliedDyPx = resolveElementUnitPx(
+          orig.height - possibleH,
+          orig.heightUnit,
+          canvasPx.height,
+          window.innerWidth,
+          window.innerHeight
+        )
+        ny = orig.y + pxDeltaToUnit(appliedDyPx, orig.yUnit, canvasPx.height, window.innerWidth, window.innerHeight)
         nh = possibleH
       }
     }

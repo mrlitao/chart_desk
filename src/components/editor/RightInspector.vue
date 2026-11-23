@@ -40,6 +40,7 @@ import { SvgElement } from '@/core/elements/SvgElement'
 import { DataVElement } from '@/core/elements/DataVElement'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
 import { SIZE_UNIT_OPTIONS } from '@/libs/options'
+import { convertUnitValue } from '@/utils/unit'
 import Tabs from '@/components/ui/Tabs.vue'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
@@ -129,6 +130,102 @@ function applyElementSizePreset(w: number, h: number, unit: SizeUnit = '%') {
   el.frame.widthUnit = unit
   el.frame.heightUnit = unit
   el.setSize(w, h)
+  emit('change')
+}
+
+function handleCanvasUnitChange(axis: 'width' | 'height', nextUnit: SizeUnit) {
+  const ctx = props.engine.getUnitContext()
+  if (axis === 'width') {
+    const prevUnit = props.engine.canvas.widthUnit || 'px'
+    props.engine.canvas.width = Math.max(
+      1,
+      convertUnitValue(
+        props.engine.canvas.width,
+        prevUnit,
+        nextUnit,
+        ctx.viewportWidthPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+    )
+    props.engine.canvas.widthUnit = nextUnit
+  } else {
+    const prevUnit = props.engine.canvas.heightUnit || 'px'
+    props.engine.canvas.height = Math.max(
+      1,
+      convertUnitValue(
+        props.engine.canvas.height,
+        prevUnit,
+        nextUnit,
+        ctx.viewportHeightPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+    )
+    props.engine.canvas.heightUnit = nextUnit
+  }
+  emit('change')
+}
+
+function handleElementUnitChange(prop: 'x' | 'y' | 'width' | 'height', nextUnit: SizeUnit) {
+  const el = activeElement.value
+  if (!el) return
+  const ctx = props.engine.getUnitContext()
+  if (prop === 'x') {
+    const prevUnit = el.frame.xUnit || 'px'
+    const nextVal = convertUnitValue(
+      el.frame.x,
+      prevUnit,
+      nextUnit,
+      ctx.canvasWidthPx,
+      ctx.viewportWidthPx,
+      ctx.viewportHeightPx
+    )
+    el.frame.xUnit = nextUnit
+    el.setPosition(nextVal, el.frame.y)
+  } else if (prop === 'y') {
+    const prevUnit = el.frame.yUnit || 'px'
+    const nextVal = convertUnitValue(
+      el.frame.y,
+      prevUnit,
+      nextUnit,
+      ctx.canvasHeightPx,
+      ctx.viewportWidthPx,
+      ctx.viewportHeightPx
+    )
+    el.frame.yUnit = nextUnit
+    el.setPosition(el.frame.x, nextVal)
+  } else if (prop === 'width') {
+    const prevUnit = el.frame.widthUnit || 'px'
+    const nextVal = Math.max(
+      1,
+      convertUnitValue(
+        el.frame.width,
+        prevUnit,
+        nextUnit,
+        ctx.canvasWidthPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+    )
+    el.frame.widthUnit = nextUnit
+    el.setSize(nextVal, el.frame.height)
+  } else {
+    const prevUnit = el.frame.heightUnit || 'px'
+    const nextVal = Math.max(
+      1,
+      convertUnitValue(
+        el.frame.height,
+        prevUnit,
+        nextUnit,
+        ctx.canvasHeightPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+    )
+    el.frame.heightUnit = nextUnit
+    el.setSize(el.frame.width, nextVal)
+  }
   emit('change')
 }
 
@@ -370,7 +467,7 @@ function updateMultiStyle(key: string, val: any) {
                 :unit="props.engine.canvas.widthUnit || 'px'"
                 :min="1"
                 @update:model-value="props.engine.canvas.width = Number($event); emit('change')"
-                @update:unit="props.engine.canvas.widthUnit = $event as any; emit('change')"
+                @update:unit="handleCanvasUnitChange('width', $event as SizeUnit)"
               />
             </div>
             <div class="space-y-1.5">
@@ -380,7 +477,7 @@ function updateMultiStyle(key: string, val: any) {
                 :unit="props.engine.canvas.heightUnit || 'px'"
                 :min="1"
                 @update:model-value="props.engine.canvas.height = Number($event); emit('change')"
-                @update:unit="props.engine.canvas.heightUnit = $event as any; emit('change')"
+                @update:unit="handleCanvasUnitChange('height', $event as SizeUnit)"
               />
             </div>
           </div>
@@ -651,7 +748,7 @@ function updateMultiStyle(key: string, val: any) {
                 :min="activeElement.frame.xUnit && activeElement.frame.xUnit !== 'px' ? -100 : undefined"
                 :max="activeElement.frame.xUnit && activeElement.frame.xUnit !== 'px' ? 100 : undefined"
                 @update:model-value="activeElement.setPosition(Number($event), activeElement.frame.y); emit('change')"
-                @update:unit="activeElement.frame.xUnit = $event as any; activeElement.setPosition(activeElement.frame.x, activeElement.frame.y); emit('change')"
+                @update:unit="handleElementUnitChange('x', $event as SizeUnit)"
               />
             </div>
             <div class="space-y-1.5">
@@ -662,7 +759,7 @@ function updateMultiStyle(key: string, val: any) {
                 :min="activeElement.frame.yUnit && activeElement.frame.yUnit !== 'px' ? -100 : undefined"
                 :max="activeElement.frame.yUnit && activeElement.frame.yUnit !== 'px' ? 100 : undefined"
                 @update:model-value="activeElement.setPosition(activeElement.frame.x, Number($event)); emit('change')"
-                @update:unit="activeElement.frame.yUnit = $event as any; activeElement.setPosition(activeElement.frame.x, activeElement.frame.y); emit('change')"
+                @update:unit="handleElementUnitChange('y', $event as SizeUnit)"
               />
             </div>
             <div class="space-y-1.5">
@@ -672,7 +769,7 @@ function updateMultiStyle(key: string, val: any) {
                 :unit="activeElement.frame.widthUnit || 'px'"
                 :min="1"
                 @update:model-value="activeElement.setSize(Number($event), activeElement.frame.height); emit('change')"
-                @update:unit="activeElement.frame.widthUnit = $event as any; emit('change')"
+                @update:unit="handleElementUnitChange('width', $event as SizeUnit)"
               />
             </div>
             <div class="space-y-1.5">
@@ -682,7 +779,7 @@ function updateMultiStyle(key: string, val: any) {
                 :unit="activeElement.frame.heightUnit || 'px'"
                 :min="1"
                 @update:model-value="activeElement.setSize(activeElement.frame.width, Number($event)); emit('change')"
-                @update:unit="activeElement.frame.heightUnit = $event as any; emit('change')"
+                @update:unit="handleElementUnitChange('height', $event as SizeUnit)"
               />
             </div>
             <div class="space-y-1.5">
