@@ -1,0 +1,230 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Plus, Trash2 } from 'lucide-vue-next'
+import type { SeriesLineStyleConfig } from '@/types/schema'
+import {
+  LINE_TYPE_OPTIONS,
+  LINE_CAP_OPTIONS,
+  LINE_JOIN_OPTIONS,
+  PX_ONLY_UNIT_OPTIONS
+} from '@/libs/options'
+import Input from '@/components/ui/Input.vue'
+import UnitInput from '@/components/ui/UnitInput.vue'
+import Select from '@/components/ui/Select.vue'
+import Button from '@/components/ui/Button.vue'
+import ColorPicker from '@/components/ui/ColorPicker.vue'
+import CollapseTransition from '@/components/ui/CollapseTransition.vue'
+import SvgIcon from '@/components/ui/SvgIcon.vue'
+import type { SeriesLineStyleEditorProps } from './types'
+
+const props = withDefaults(defineProps<SeriesLineStyleEditorProps>(), {
+  showCurveness: false
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: SeriesLineStyleConfig | undefined): void
+  (e: 'change'): void
+}>()
+
+const hasLineStyle = computed(() => {
+  return Boolean(props.modelValue && typeof props.modelValue === 'object')
+})
+
+function updateField<K extends keyof SeriesLineStyleConfig>(
+  key: K,
+  value: SeriesLineStyleConfig[K]
+) {
+  const next: SeriesLineStyleConfig = { ...(props.modelValue || {}), [key]: value }
+  emit('update:modelValue', next)
+  emit('change')
+}
+
+function addLineStyle() {
+  emit('update:modelValue', { width: 2, type: 'solid' })
+  emit('change')
+}
+
+function clearLineStyle() {
+  emit('update:modelValue', undefined)
+  emit('change')
+}
+</script>
+
+<template>
+  <div class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-semibold text-foreground">
+        线条样式 (series[{{ props.seriesIndex }}].lineStyle)
+      </span>
+      <Button
+        v-if="hasLineStyle"
+        variant="ghost"
+        size="xs"
+        class="h-6 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/15"
+        title="清除/删除 series.lineStyle 配置"
+        @click="clearLineStyle"
+      >
+        <SvgIcon :icon="Trash2" class="mr-1 text-xs" />
+        <span>删除线样式</span>
+      </Button>
+      <Button
+        v-else
+        variant="outline"
+        size="xs"
+        class="h-6 px-2 text-xs"
+        title="添加 series.lineStyle 配置"
+        @click="addLineStyle"
+      >
+        <SvgIcon :icon="Plus" class="mr-1 text-xs" />
+        <span>添加线样式</span>
+      </Button>
+    </div>
+
+    <CollapseTransition>
+      <div v-if="hasLineStyle" class="space-y-2.5 pt-1">
+        <!-- Row 1: 线条颜色 + 线宽 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="线条颜色 (lineStyle.color)">
+              线条颜色
+            </label>
+            <ColorPicker
+              :model-value="props.modelValue?.color || ''"
+              placeholder="默认跟随系列色"
+              @update:model-value="updateField('color', $event)"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="线宽 (lineStyle.width)">
+              线条宽度
+            </label>
+            <UnitInput
+              :model-value="props.modelValue?.width ?? 2"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="0"
+              :step="0.5"
+              @update:model-value="updateField('width', Math.max(0, Number($event) || 0))"
+            />
+          </div>
+        </div>
+
+        <!-- Row 2: 线型 + 透明度 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="线型 (lineStyle.type)">
+              线条类型
+            </label>
+            <Select
+              :model-value="String(props.modelValue?.type || 'solid')"
+              :options="LINE_TYPE_OPTIONS"
+              @update:model-value="updateField('type', $event as SeriesLineStyleConfig['type'])"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="不透明度 (lineStyle.opacity 0~1)">
+              不透明度
+            </label>
+            <Input
+              type="number"
+              step="0.05"
+              min="0"
+              max="1"
+              :model-value="props.modelValue?.opacity ?? 1"
+              @update:model-value="updateField('opacity', Math.min(1, Math.max(0, Number($event))))"
+            />
+          </div>
+        </div>
+
+        <!-- Row 3: 端点形状 + 拐点形状 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="线段末端形状 (lineStyle.cap)">
+              端点形状
+            </label>
+            <Select
+              :model-value="String(props.modelValue?.cap || 'butt')"
+              :options="LINE_CAP_OPTIONS"
+              @update:model-value="updateField('cap', $event as SeriesLineStyleConfig['cap'])"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="线段拐点连接 (lineStyle.join)">
+              拐点形状
+            </label>
+            <Select
+              :model-value="String(props.modelValue?.join || 'bevel')"
+              :options="LINE_JOIN_OPTIONS"
+              @update:model-value="updateField('join', $event as SeriesLineStyleConfig['join'])"
+            />
+          </div>
+        </div>
+
+        <!-- Row 4: 阴影颜色 + 阴影模糊 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="阴影颜色 (lineStyle.shadowColor)">
+              阴影颜色
+            </label>
+            <ColorPicker
+              :model-value="props.modelValue?.shadowColor || 'rgba(0,0,0,0)'"
+              @update:model-value="updateField('shadowColor', $event)"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="阴影模糊 (lineStyle.shadowBlur)">
+              阴影模糊
+            </label>
+            <Input
+              type="number"
+              min="0"
+              :model-value="props.modelValue?.shadowBlur ?? 0"
+              @update:model-value="updateField('shadowBlur', Math.max(0, Number($event) || 0))"
+            />
+          </div>
+        </div>
+
+        <!-- Row 5: 阴影 X/Y 偏移 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="阴影 X 偏移 (lineStyle.shadowOffsetX)">
+              阴影 X 偏移
+            </label>
+            <UnitInput
+              :model-value="props.modelValue?.shadowOffsetX ?? 0"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              @update:model-value="updateField('shadowOffsetX', Number($event) || 0)"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-xs text-muted-foreground" title="阴影 Y 偏移 (lineStyle.shadowOffsetY)">
+              阴影 Y 偏移
+            </label>
+            <UnitInput
+              :model-value="props.modelValue?.shadowOffsetY ?? 0"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              @update:model-value="updateField('shadowOffsetY', Number($event) || 0)"
+            />
+          </div>
+        </div>
+
+        <!-- Optional Curveness for edge/path/chord/sankey -->
+        <div v-if="props.showCurveness" class="space-y-1 min-w-0">
+          <label class="block truncate text-xs text-muted-foreground" title="边曲度 (lineStyle.curveness 0~1)">
+            曲度 (curveness)
+          </label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="props.modelValue?.curveness ?? 0"
+            @update:model-value="updateField('curveness', Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+      </div>
+    </CollapseTransition>
+  </div>
+</template>

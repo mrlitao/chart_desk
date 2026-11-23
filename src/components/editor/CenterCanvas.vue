@@ -785,7 +785,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
 </script>
 
 <template>
-  <main class="flex flex-1 min-w-0 flex-col overflow-hidden bg-muted/30 select-none text-sm">
+  <main class="flex flex-1 min-w-0 flex-col overflow-hidden bg-muted/30 select-none text-base">
     <!-- Canvas Sub-toolbar -->
     <div class="flex min-h-11 shrink-0 flex-wrap items-center justify-between border-b border-border bg-card px-3 py-1.5 text-sm gap-2">
       <!-- Left: Pointer Tool Mode Switcher (Select vs Hand) & Selection Status -->

@@ -29,6 +29,40 @@ export type MatchSizeDirection = 'width' | 'height' | 'both'
 
 export type EChartsOptionRecord = Record<string, any>
 
+export interface SeriesLabelConfig {
+  show?: boolean
+  position?: string
+  distance?: number
+  rotate?: number | 'radial' | 'tangential'
+  offset?: [number, number]
+  formatter?: string
+  color?: string
+  fontStyle?: 'normal' | 'italic' | 'oblique'
+  fontWeight?: 'normal' | 'bold' | 'bolder' | 'lighter' | string | number
+  fontSize?: number
+  backgroundColor?: string
+  borderColor?: string
+  borderWidth?: number
+  borderRadius?: number
+  padding?: number | number[]
+  [key: string]: any
+}
+
+export interface SeriesLineStyleConfig {
+  color?: string
+  width?: number
+  type?: 'solid' | 'dashed' | 'dotted'
+  cap?: 'butt' | 'round' | 'square'
+  join?: 'bevel' | 'round' | 'miter'
+  opacity?: number
+  curveness?: number
+  shadowBlur?: number
+  shadowColor?: string
+  shadowOffsetX?: number
+  shadowOffsetY?: number
+  [key: string]: any
+}
+
 export interface SeriesItemStyleConfig {
   color?: string
   borderColor?: string

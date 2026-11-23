@@ -329,7 +329,7 @@ function updateMultiStyle(key: string, val: any) {
 
 <template>
   <aside
-    class="flex h-full shrink-0 flex-col border-l border-border bg-card select-none text-sm"
+    class="flex h-full shrink-0 flex-col border-l border-border bg-card select-none text-base"
     :style="{ width: `${props.width}px` }"
   >
     <!-- ===================================================================== -->

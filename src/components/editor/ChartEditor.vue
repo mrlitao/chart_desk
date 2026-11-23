@@ -60,7 +60,7 @@ const copied = ref(false)
 
 // Resizable Left & Right Panel Widths (with min/max constraints)
 const leftPanelWidth = ref(300)
-const rightPanelWidth = ref(390)
+const rightPanelWidth = ref(450)
 const isResizingLeft = ref(false)
 const isResizingRight = ref(false)
 
@@ -93,7 +93,7 @@ function startResizeRight(event: MouseEvent) {
 
   const onMouseMove = (moveEvt: MouseEvent) => {
     const nextW = startW - (moveEvt.clientX - startX)
-    rightPanelWidth.value = Math.max(320, Math.min(620, nextW))
+    rightPanelWidth.value = Math.max(450, Math.min(720, nextW))
   }
 
   const onMouseUp = () => {
@@ -264,7 +264,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="flex h-screen w-full flex-col overflow-hidden bg-background text-foreground text-sm">
+  <div class="flex h-screen w-full flex-col overflow-hidden bg-background text-foreground text-base">
     <!-- Top Header Bar (shadcn-ui minimal style) -->
     <header class="flex h-12 shrink-0 items-center justify-between border-b border-border bg-card px-4 select-none">
       <!-- Left: Logo & Canvas Info -->
@@ -390,7 +390,7 @@ defineExpose({
         v-show="!rightCollapsed"
         class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingRight ? 'bg-primary/60' : ''"
-        title="左右拖拽调节右侧面板宽度 (320px ~ 620px)"
+        title="左右拖拽调节右侧面板宽度 (450px ~ 720px)"
         @mousedown="startResizeRight"
       />
 

@@ -16,6 +16,7 @@ import type { EChartsOptionRecord } from '@/core/types/schema'
 import { OptionMerger } from '@/core/option/OptionMerger'
 import { ECHARTS_THEME_PRESETS, type EChartsThemeStylePreset } from '@/core/option/echartsThemes'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
+import { ORIENT_OPTIONS } from '@/libs/options'
 import {
   getNestedValue,
   setNestedValue,
@@ -33,6 +34,7 @@ import CollapseTransition from '@/components/ui/CollapseTransition.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import SeriesItemEditor from './SeriesItemEditor.vue'
 import AxisConfigEditor from './AxisConfigEditor.vue'
+import OptionSection from './OptionSection.vue'
 import type { EChartsOptionEditorProps } from './types'
 
 const props = withDefaults(defineProps<EChartsOptionEditorProps>(), {
@@ -407,7 +409,7 @@ async function scrollToOptionGroup(key: string) {
 </script>
 
 <template>
-  <div class="relative flex items-start gap-2 text-sm">
+  <div class="relative flex items-start gap-2 text-base">
     <div ref="groupsContainerRef" class="min-w-0 flex-1 space-y-3">
     <!-- Inheritance Banner for Single Chart -->
     <div
@@ -1146,60 +1148,42 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 7. X-AXIS CONFIGURATION (option.xAxis)                                    -->
     <!-- ========================================================================= -->
-    <div data-option-group="xAxis" class="rounded-md border border-border bg-background overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
-        @click="toggleSection('xAxis')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.xAxis ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>X 轴详细配置 (xAxis)</span>
-        </div>
-        <Badge variant="secondary">option.xAxis</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.xAxis" class="border-t border-border p-3 bg-card/50">
-        <AxisConfigEditor
-          axis-type="xAxis"
-          :option="props.option"
-          :global-option="props.globalOption"
-          :inherit-global="props.inheritGlobal"
-          @change="syncAndEmit"
-        />
-      </div>
-      </CollapseTransition>
-    </div>
+    <OptionSection
+      group-key="xAxis"
+      title="X 轴详细配置 (xAxis)"
+      badge="option.xAxis"
+      :open="openSections.xAxis"
+      body-class="border-t border-border p-3 bg-card/50"
+      @toggle="toggleSection('xAxis')"
+    >
+      <AxisConfigEditor
+        axis-type="xAxis"
+        :option="props.option"
+        :global-option="props.globalOption"
+        :inherit-global="props.inheritGlobal"
+        @change="syncAndEmit"
+      />
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 8. Y-AXIS CONFIGURATION (option.yAxis)                                    -->
     <!-- ========================================================================= -->
-    <div data-option-group="yAxis" class="rounded-md border border-border bg-background overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
-        @click="toggleSection('yAxis')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.yAxis ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>Y 轴详细配置 (yAxis)</span>
-        </div>
-        <Badge variant="secondary">option.yAxis</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.yAxis" class="border-t border-border p-3 bg-card/50">
-        <AxisConfigEditor
-          axis-type="yAxis"
-          :option="props.option"
-          :global-option="props.globalOption"
-          :inherit-global="props.inheritGlobal"
-          @change="syncAndEmit"
-        />
-      </div>
-      </CollapseTransition>
-    </div>
+    <OptionSection
+      group-key="yAxis"
+      title="Y 轴详细配置 (yAxis)"
+      badge="option.yAxis"
+      :open="openSections.yAxis"
+      body-class="border-t border-border p-3 bg-card/50"
+      @toggle="toggleSection('yAxis')"
+    >
+      <AxisConfigEditor
+        axis-type="yAxis"
+        :option="props.option"
+        :global-option="props.globalOption"
+        :inherit-global="props.inheritGlobal"
+        @change="syncAndEmit"
+      />
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 8B. VISUAL MAP SECTION (option.visualMap)                                 -->
@@ -1374,53 +1358,47 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9B. DATA ZOOM (区域缩放)                                                   -->
     <!-- ========================================================================= -->
-    <div data-option-group="dataZoom" v-if="props.mode === 'instance'" class="rounded-md border border-border bg-background overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
-        @click="toggleSection('dataZoom')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.dataZoom ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>区域缩放 (dataZoom)</span>
+    <OptionSection
+      v-if="props.mode === 'instance'"
+      group-key="dataZoom"
+      title="区域缩放 (dataZoom)"
+      :badge="hasDataZoom ? '已启用' : undefined"
+      badge-variant="default"
+      :open="openSections.dataZoom"
+      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
+      @toggle="toggleSection('dataZoom')"
+    >
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground">内置滚轮/拖拽缩放 (inside)</span>
+        <Switch :model-value="hasInsideDataZoom" @update:model-value="toggleDataZoom('inside', $event)" />
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground">底部滑块缩放条 (slider)</span>
+        <Switch :model-value="hasSliderDataZoom" @update:model-value="toggleDataZoom('slider', $event)" />
+      </div>
+      <div v-if="hasDataZoom" class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">起始百分比 (start %)</label>
+          <Input
+            type="number"
+            min="0"
+            max="100"
+            :model-value="props.option.dataZoom?.[0]?.start ?? 0"
+            @update:model-value="updateDataZoomRange('start', Number($event))"
+          />
         </div>
-        <Badge v-if="hasDataZoom" variant="default">已启用</Badge>
-      </button>
-      <CollapseTransition>
-      <div v-if="openSections.dataZoom" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">内置滚轮/拖拽缩放 (inside)</span>
-          <Switch :model-value="hasInsideDataZoom" @update:model-value="toggleDataZoom('inside', $event)" />
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">底部滑块缩放条 (slider)</span>
-          <Switch :model-value="hasSliderDataZoom" @update:model-value="toggleDataZoom('slider', $event)" />
-        </div>
-        <div v-if="hasDataZoom" class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">起始百分比 (start %)</label>
-            <Input
-              type="number"
-              min="0"
-              max="100"
-              :model-value="props.option.dataZoom?.[0]?.start ?? 0"
-              @update:model-value="updateDataZoomRange('start', Number($event))"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">结束百分比 (end %)</label>
-            <Input
-              type="number"
-              min="0"
-              max="100"
-              :model-value="props.option.dataZoom?.[0]?.end ?? 100"
-              @update:model-value="updateDataZoomRange('end', Number($event))"
-            />
-          </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">结束百分比 (end %)</label>
+          <Input
+            type="number"
+            min="0"
+            max="100"
+            :model-value="props.option.dataZoom?.[0]?.end ?? 100"
+            @update:model-value="updateDataZoomRange('end', Number($event))"
+          />
         </div>
       </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9C. RADAR COORDINATE SYSTEM (雷达图坐标系)                                -->
@@ -1666,54 +1644,44 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9F. SINGLE AXIS COORDINATE SYSTEM (单轴坐标系)                            -->
     <!-- ========================================================================= -->
-    <div data-option-group="singleAxis" v-if="props.mode === 'instance' && hasSingleAxisCoord" class="rounded-md border border-border bg-background overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
-        @click="toggleSection('singleAxis')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.singleAxis ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>单轴坐标系 (singleAxis)</span>
-        </div>
-      </button>
-      <CollapseTransition>
-      <div v-if="openSections.singleAxis" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">轴类型 (type)</label>
-            <Select
-              :model-value="getNested(['singleAxis', 'type'], 'time')"
-              :options="[
-                { label: '时间轴 (time)', value: 'time' },
-                { label: '数值轴 (value)', value: 'value' },
-                { label: '类目轴 (category)', value: 'category' }
-              ]"
-              @update:model-value="setNested(['singleAxis', 'type'], $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">朝向 (orient)</label>
-            <Select
-              :model-value="getNested(['singleAxis', 'orient'], 'horizontal')"
-              :options="[
-                { label: '水平 (horizontal)', value: 'horizontal' },
-                { label: '垂直 (vertical)', value: 'vertical' }
-              ]"
-              @update:model-value="setNested(['singleAxis', 'orient'], $event)"
-            />
-          </div>
+    <OptionSection
+      v-if="props.mode === 'instance' && hasSingleAxisCoord"
+      group-key="singleAxis"
+      title="单轴坐标系 (singleAxis)"
+      :open="openSections.singleAxis"
+      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
+      @toggle="toggleSection('singleAxis')"
+    >
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">轴类型 (type)</label>
+          <Select
+            :model-value="getNested(['singleAxis', 'type'], 'time')"
+            :options="[
+              { label: '时间轴 (time)', value: 'time' },
+              { label: '数值轴 (value)', value: 'value' },
+              { label: '类目轴 (category)', value: 'category' }
+            ]"
+            @update:model-value="setNested(['singleAxis', 'type'], $event)"
+          />
         </div>
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">刻度文字色 (axisLabel.color)</label>
-          <ColorPicker
-            :model-value="getNested(['singleAxis', 'axisLabel', 'color'], '#a1a1aa')"
-            @update:model-value="setNested(['singleAxis', 'axisLabel', 'color'], $event)"
+          <label class="text-xs text-muted-foreground">朝向 (orient)</label>
+          <Select
+            :model-value="getNested(['singleAxis', 'orient'], 'horizontal')"
+            :options="ORIENT_OPTIONS"
+            @update:model-value="setNested(['singleAxis', 'orient'], $event)"
           />
         </div>
       </div>
-      </CollapseTransition>
-    </div>
+      <div class="space-y-1">
+        <label class="text-xs text-muted-foreground">刻度文字色 (axisLabel.color)</label>
+        <ColorPicker
+          :model-value="getNested(['singleAxis', 'axisLabel', 'color'], '#a1a1aa')"
+          @update:model-value="setNested(['singleAxis', 'axisLabel', 'color'], $event)"
+        />
+      </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9G. PARALLEL COORDINATE SYSTEM (平行坐标系)                               -->
@@ -1736,10 +1704,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-xs text-muted-foreground">轴排布方向 (layout)</label>
             <Select
               :model-value="getNested(['parallel', 'layout'], 'horizontal')"
-              :options="[
-                { label: '水平 (horizontal)', value: 'horizontal' },
-                { label: '垂直 (vertical)', value: 'vertical' }
-              ]"
+              :options="ORIENT_OPTIONS"
               @update:model-value="setNested(['parallel', 'layout'], $event)"
             />
           </div>

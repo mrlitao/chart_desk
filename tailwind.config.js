@@ -4,12 +4,6 @@ export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      fontSize: {
-        xs: ['13px', { lineHeight: '18px' }],
-        sm: ['15px', { lineHeight: '22px' }],
-        base: ['16px', { lineHeight: '24px' }],
-        lg: ['18px', { lineHeight: '26px' }]
-      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

@@ -108,3 +108,17 @@ export interface UnitInputProps {
   disabled?: boolean
   class?: string
 }
+
+export interface ComboInputProps {
+  modelValue?: number | string
+  options: SelectOption[]
+  /** 值解析模式：auto（数字转 number，其余 string）/ number / string */
+  valueType?: 'auto' | 'number' | 'string'
+  min?: number
+  max?: number
+  step?: number | string
+  placeholder?: string
+  selectPlaceholder?: string
+  disabled?: boolean
+  class?: string
+}

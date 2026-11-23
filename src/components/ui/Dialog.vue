@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { X, Maximize2, Minimize2, GripHorizontal } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
+import SvgIcon from './SvgIcon.vue'
 
 interface Props {
   open: boolean
@@ -105,7 +106,7 @@ function startDrag(event: MouseEvent) {
           @dblclick="toggleScreenFull"
         >
           <div class="flex items-center gap-2 min-w-0">
-            <GripHorizontal v-if="!isScreenFull" class="h-4 w-4 shrink-0 text-[#22C55E]" />
+            <SvgIcon v-if="!isScreenFull" :icon="GripHorizontal" class="text-base text-[#22C55E]" />
             <div class="truncate">
               <h3 class="text-sm font-semibold leading-none tracking-tight text-foreground truncate">
                 {{ props.title }}
@@ -123,8 +124,7 @@ function startDrag(event: MouseEvent) {
               :title="isScreenFull ? '退出 100% 窗口全屏 (还原默认窗口)' : 'ScreenFull (100% 浏览器窗口展示)'"
               @click="toggleScreenFull"
             >
-              <Minimize2 v-if="isScreenFull" class="h-3.5 w-3.5" />
-              <Maximize2 v-else class="h-3.5 w-3.5" />
+              <SvgIcon :icon="isScreenFull ? Minimize2 : Maximize2" class="text-sm" />
             </button>
             <button
               type="button"
@@ -132,7 +132,7 @@ function startDrag(event: MouseEvent) {
               title="关闭窗口"
               @click="emit('update:open', false)"
             >
-              <X class="h-4 w-4" />
+              <SvgIcon :icon="X" class="text-base" />
             </button>
           </div>
         </div>

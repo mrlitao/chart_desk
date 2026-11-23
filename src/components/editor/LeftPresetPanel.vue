@@ -284,7 +284,7 @@ function removeLayer(id: string) {
 
 <template>
   <aside
-    class="flex h-full shrink-0 flex-col border-r border-border bg-card select-none text-sm"
+    class="flex h-full shrink-0 flex-col border-r border-border bg-card select-none text-base"
     :style="{ width: `${props.width}px` }"
   >
     <!-- 5-Tab Category Switcher with #22C55E Active Tech Indicator -->

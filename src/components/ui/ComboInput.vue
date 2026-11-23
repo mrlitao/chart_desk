@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { cn } from '@/lib/utils'
+import type { ComboInputProps } from './types'
+
+const props = withDefaults(defineProps<ComboInputProps>(), {
+  modelValue: '',
+  valueType: 'auto',
+  placeholder: '输入或选择...',
+  selectPlaceholder: '预设',
+  disabled: false,
+  class: ''
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: number | string): void
+  (e: 'change'): void
+}>()
+
+function clampNumber(num: number): number {
+  let res = num
+  if (props.min !== undefined) res = Math.max(props.min, res)
+  if (props.max !== undefined) res = Math.min(props.max, res)
+  return res
+}
+
+function parseValue(raw: string): number | string {
+  const trimmed = raw.trim()
+  if (props.valueType === 'string') return raw
+  if (props.valueType === 'number') {
+    const num = trimmed === '' ? 0 : Number(trimmed)
+    return Number.isNaN(num) ? 0 : clampNumber(num)
+  }
+  if (trimmed !== '' && !Number.isNaN(Number(trimmed))) {
+    return clampNumber(Number(trimmed))
+  }
+  return trimmed
+}
+
+const selectedOptionValue = computed(() => {
+  const cur = String(props.modelValue ?? '')
+  const matched = props.options.find((opt) => String(opt.value) === cur)
+  return matched ? String(matched.value) : ''
+})
+
+function onInput(event: Event) {
+  const target = event.target as HTMLInputElement
+  const raw = target.value
+  // Allow intermediate typing like "-" or "." before full number forms
+  if (raw === '-' || raw === '.' || raw === '-.') return
+  emit('update:modelValue', parseValue(raw))
+  emit('change')
+}
+
+function onBlur(event: Event) {
+  const target = event.target as HTMLInputElement
+  target.value = String(props.modelValue ?? '')
+}
+
+function onSelectChange(event: Event) {
+  const target = event.target as HTMLSelectElement
+  if (target.value === '') return
+  emit('update:modelValue', parseValue(target.value))
+  emit('change')
+}
+</script>
+
+<template>
+  <div
+    :class="
+      cn(
+        'flex h-8 w-full items-center overflow-hidden rounded-md border border-input bg-background shadow-sm transition-colors focus-within:ring-1 focus-within:ring-ring',
+        props.disabled ? 'cursor-not-allowed opacity-50' : '',
+        props.class
+      )
+    "
+  >
+    <input
+      :type="props.valueType === 'number' ? 'number' : 'text'"
+      :value="props.modelValue ?? ''"
+      :min="props.min"
+      :max="props.max"
+      :step="props.step"
+      :placeholder="props.placeholder"
+      :disabled="props.disabled"
+      class="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground"
+      @input="onInput"
+      @blur="onBlur"
+    />
+    <select
+      :value="selectedOptionValue"
+      :disabled="props.disabled || props.options.length === 0"
+      class="h-full max-w-[78px] shrink-0 cursor-pointer border-l border-input bg-muted/40 px-1.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default"
+      @change="onSelectChange"
+    >
+      <option value="" disabled>{{ props.selectPlaceholder }}</option>
+      <option v-for="opt in props.options" :key="String(opt.value)" :value="String(opt.value)">
+        {{ opt.label }}
+      </option>
+    </select>
+  </div>
+</template>

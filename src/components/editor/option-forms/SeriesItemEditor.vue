@@ -3,20 +3,23 @@ import { computed } from 'vue'
 import {
   SERIES_TYPE_OPTIONS,
   SYMBOL_OPTIONS,
-  LABEL_POSITION_OPTIONS,
   COORDINATE_SYSTEM_OPTIONS,
   LAYOUT_DIRECTION_OPTIONS,
-  CHORD_LINE_COLOR_OPTIONS
+  CHORD_LINE_COLOR_OPTIONS,
+  ORIENT_OPTIONS,
+  SHADING_3D_OPTIONS,
+  EMPHASIS_FOCUS_OPTIONS
 } from '@/libs/options'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
-import CollapseTransition from '@/components/ui/CollapseTransition.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import SeriesItemStyleEditor from './SeriesItemStyleEditor.vue'
-import type { SeriesItemStyleConfig } from '@/types/schema'
+import SeriesLabelEditor from './SeriesLabelEditor.vue'
+import SeriesLineStyleEditor from './SeriesLineStyleEditor.vue'
+import type { SeriesItemStyleConfig, SeriesLabelConfig, SeriesLineStyleConfig } from '@/types/schema'
 import type { SeriesItemEditorProps } from './types'
 
 const props = defineProps<SeriesItemEditorProps>()
@@ -26,7 +29,6 @@ const emit = defineEmits<{
 
 const seriesTypeOptions = SERIES_TYPE_OPTIONS
 const symbolOptions = SYMBOL_OPTIONS
-const labelPositionOptions = LABEL_POSITION_OPTIONS
 const coordinateSystemOptions = COORDINATE_SYSTEM_OPTIONS
 const layoutDirectionOptions = LAYOUT_DIRECTION_OPTIONS
 const chordLineColorOptions = CHORD_LINE_COLOR_OPTIONS
@@ -73,6 +75,22 @@ function handleItemStyleUpdate(val: SeriesItemStyleConfig | undefined) {
     delete props.seriesItem.itemStyle
   } else {
     props.seriesItem.itemStyle = val
+  }
+}
+
+function handleLabelUpdate(val: SeriesLabelConfig | undefined) {
+  if (val === undefined) {
+    delete props.seriesItem.label
+  } else {
+    props.seriesItem.label = val
+  }
+}
+
+function handleLineStyleUpdate(val: SeriesLineStyleConfig | undefined) {
+  if (val === undefined) {
+    delete props.seriesItem.lineStyle
+  } else {
+    props.seriesItem.lineStyle = val
   }
 }
 
@@ -164,11 +182,7 @@ const seriesDataJson = computed({
         <label class="text-xs text-muted-foreground">高亮聚焦 (emphasis.focus)</label>
         <Select
           :model-value="getNested(['emphasis', 'focus'], 'none')"
-          :options="[
-            { label: '不淡出其他 (none)', value: 'none' },
-            { label: '聚焦当前系列 (series)', value: 'series' },
-            { label: '聚焦当前图形 (self)', value: 'self' }
-          ]"
+          :options="EMPHASIS_FOCUS_OPTIONS"
           @update:model-value="setNested(['emphasis', 'focus'], $event)"
         />
       </div>
@@ -668,10 +682,7 @@ const seriesDataJson = computed({
           <label class="text-xs text-muted-foreground">方向 (orient)</label>
           <Select
             :model-value="props.seriesItem.orient || 'horizontal'"
-            :options="[
-              { label: '水平 (horizontal)', value: 'horizontal' },
-              { label: '垂直 (vertical)', value: 'vertical' }
-            ]"
+            :options="ORIENT_OPTIONS"
             @update:model-value="props.seriesItem.orient = $event; emit('change')"
           />
         </div>
@@ -1628,11 +1639,7 @@ const seriesDataJson = computed({
           <label class="text-xs text-muted-foreground">着色效果 (shading)</label>
           <Select
             :model-value="props.seriesItem.shading || 'lambert'"
-            :options="[
-              { label: '纯色 (color)', value: 'color' },
-              { label: '兰伯特光照 (lambert)', value: 'lambert' },
-              { label: '真实感材质 (realistic)', value: 'realistic' }
-            ]"
+            :options="SHADING_3D_OPTIONS"
             @update:model-value="props.seriesItem.shading = $event; emit('change')"
           />
         </div>
@@ -1704,11 +1711,7 @@ const seriesDataJson = computed({
           <label class="text-xs text-muted-foreground">着色效果 (shading)</label>
           <Select
             :model-value="props.seriesItem.shading || 'lambert'"
-            :options="[
-              { label: '纯色 (color)', value: 'color' },
-              { label: '兰伯特光照 (lambert)', value: 'lambert' },
-              { label: '真实感材质 (realistic)', value: 'realistic' }
-            ]"
+            :options="SHADING_3D_OPTIONS"
             @update:model-value="props.seriesItem.shading = $event; emit('change')"
           />
         </div>
@@ -1839,44 +1842,21 @@ const seriesDataJson = computed({
       </div>
     </div>
 
-    <div class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold text-foreground">数值标签 (series.label)</span>
-        <Switch
-          :model-value="Boolean(getNested(['label', 'show'], false))"
-          @update:model-value="setNested(['label', 'show'], $event)"
-        />
-      </div>
-      <CollapseTransition>
-        <div v-if="getNested(['label', 'show'], false)" class="space-y-2 pt-1">
-          <div class="grid grid-cols-2 gap-2">
-            <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">位置 (position)</label>
-              <Select
-                :model-value="getNested(['label', 'position'], 'top')"
-                :options="labelPositionOptions"
-                @update:model-value="setNested(['label', 'position'], $event)"
-              />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">字号 (fontSize)</label>
-              <Input
-                type="number"
-                :model-value="getNested(['label', 'fontSize'], 12)"
-                @update:model-value="setNested(['label', 'fontSize'], Number($event))"
-              />
-            </div>
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">标签颜色 (label.color)</label>
-            <ColorPicker
-              :model-value="getNested(['label', 'color'], '#e4e4e7')"
-              @update:model-value="setNested(['label', 'color'], $event)"
-            />
-          </div>
-        </div>
-      </CollapseTransition>
-    </div>
+    <SeriesLabelEditor
+      :model-value="props.seriesItem.label"
+      :series-index="props.index"
+      @update:model-value="handleLabelUpdate"
+      @change="emit('change')"
+    />
+
+    <SeriesLineStyleEditor
+      v-if="['line', 'radar', 'graph', 'sankey', 'chord', 'parallel', 'lines', 'lines3D', 'tree'].includes(props.seriesItem.type)"
+      :model-value="props.seriesItem.lineStyle"
+      :series-index="props.index"
+      :show-curveness="['graph', 'sankey', 'lines', 'chord'].includes(props.seriesItem.type)"
+      @update:model-value="handleLineStyleUpdate"
+      @change="emit('change')"
+    />
 
     <SeriesItemStyleEditor
       :model-value="props.seriesItem.itemStyle"

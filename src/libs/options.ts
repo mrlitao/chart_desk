@@ -60,11 +60,46 @@ export const SYMBOL_OPTIONS: SelectOption[] = [
 export const LABEL_POSITION_OPTIONS: SelectOption[] = [
   { label: '顶部 (top)', value: 'top' },
   { label: '内部居中 (inside)', value: 'inside' },
+  { label: '内部左侧 (insideLeft)', value: 'insideLeft' },
+  { label: '内部右侧 (insideRight)', value: 'insideRight' },
+  { label: '内部顶部 (insideTop)', value: 'insideTop' },
+  { label: '内部底部 (insideBottom)', value: 'insideBottom' },
   { label: '外部 (outside)', value: 'outside' },
   { label: '右侧 (right)', value: 'right' },
   { label: '左侧 (left)', value: 'left' },
   { label: '底部 (bottom)', value: 'bottom' },
   { label: '中心 (center)', value: 'center' }
+]
+
+/**
+ * 线段末端形状选项 (lineStyle.cap)
+ */
+export const LINE_CAP_OPTIONS: SelectOption[] = [
+  { label: '平头 (butt)', value: 'butt' },
+  { label: '圆头 (round)', value: 'round' },
+  { label: '方头 (square)', value: 'square' }
+]
+
+/**
+ * 线段拐点连接形状选项 (lineStyle.join)
+ */
+export const LINE_JOIN_OPTIONS: SelectOption[] = [
+  { label: '斜角 (bevel)', value: 'bevel' },
+  { label: '圆角 (round)', value: 'round' },
+  { label: '尖角 (miter)', value: 'miter' }
+]
+
+/**
+ * 标签旋转备选项 (series.label.rotate: -90~90 / radial / tangential)
+ */
+export const LABEL_ROTATE_OPTIONS: SelectOption[] = [
+  { label: 'radial', value: 'radial' },
+  { label: 'tangential', value: 'tangential' },
+  { label: '0°', value: 0 },
+  { label: '45°', value: 45 },
+  { label: '-45°', value: -45 },
+  { label: '90°', value: 90 },
+  { label: '-90°', value: -90 }
 ]
 
 /**
@@ -248,4 +283,22 @@ export const CHORD_LINE_COLOR_OPTIONS: SelectOption[] = [
   { label: '渐变色 (gradient)', value: 'gradient' },
   { label: '随源节点 (source)', value: 'source' },
   { label: '随目标节点 (target)', value: 'target' }
+]
+
+/**
+ * 3D 系列着色效果选项 (bar3D / map3D)
+ */
+export const SHADING_3D_OPTIONS: SelectOption[] = [
+  { label: '纯色 (color)', value: 'color' },
+  { label: '兰伯特光照 (lambert)', value: 'lambert' },
+  { label: '真实感材质 (realistic)', value: 'realistic' }
+]
+
+/**
+ * 图表高亮聚焦模式选项 (series.emphasis.focus)
+ */
+export const EMPHASIS_FOCUS_OPTIONS: SelectOption[] = [
+  { label: '不淡出其他 (none)', value: 'none' },
+  { label: '聚焦当前系列 (series)', value: 'series' },
+  { label: '聚焦当前图形 (self)', value: 'self' }
 ]
