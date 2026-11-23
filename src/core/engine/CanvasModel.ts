@@ -34,16 +34,16 @@ export class CanvasModel {
 
   constructor(config?: Partial<CanvasConfig>, elements: AnyElementSchema[] = []) {
     this.name = config?.name ?? '数据分析监控大屏'
-    this.width = config?.width ?? 1280
-    this.height = config?.height ?? 760
-    this.widthUnit = config?.widthUnit ?? 'px'
-    this.heightUnit = config?.heightUnit ?? 'px'
+    this.width = config?.width ?? 100
+    this.height = config?.height ?? 100
+    this.widthUnit = config?.widthUnit ?? 'vw'
+    this.heightUnit = config?.heightUnit ?? 'vh'
     this.fontFamily = config?.fontFamily ?? DEFAULT_FONT_FAMILY
     this.backgroundColor = config?.backgroundColor ?? '#09090b'
     this.backgroundImage = config?.backgroundImage ?? ''
     this.backgroundSize = config?.backgroundSize ?? 'cover'
-    this.layoutMode = config?.layoutMode ?? 'free'
-    this.gridSize = config?.gridSize ?? 16
+    this.layoutMode = config?.layoutMode ?? 'grid'
+    this.gridSize = config?.gridSize ?? 30
     this.showGrid = config?.showGrid ?? true
     this.globalOption = config?.globalOption
       ? JSON.parse(JSON.stringify(config.globalOption))

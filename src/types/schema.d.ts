@@ -47,6 +47,8 @@ export interface SeriesItemStyleConfig {
 export interface ElementFrame {
   x: number
   y: number
+  xUnit?: SizeUnit
+  yUnit?: SizeUnit
   width: number
   height: number
   widthUnit?: SizeUnit

@@ -33,6 +33,11 @@ function onUnitChange(event: Event) {
   emit('update:unit', target.value)
   emit('change')
 }
+
+function onBlur(event: Event) {
+  const target = event.target as HTMLInputElement
+  target.value = String(props.modelValue ?? 0)
+}
 </script>
 
 <template>
@@ -55,6 +60,7 @@ function onUnitChange(event: Event) {
       :disabled="props.disabled"
       class="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground"
       @input="onInput"
+      @blur="onBlur"
     />
     <select
       :value="props.unit"

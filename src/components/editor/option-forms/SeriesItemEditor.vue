@@ -3,7 +3,10 @@ import { computed } from 'vue'
 import {
   SERIES_TYPE_OPTIONS,
   SYMBOL_OPTIONS,
-  LABEL_POSITION_OPTIONS
+  LABEL_POSITION_OPTIONS,
+  COORDINATE_SYSTEM_OPTIONS,
+  LAYOUT_DIRECTION_OPTIONS,
+  CHORD_LINE_COLOR_OPTIONS
 } from '@/libs/options'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
 import Input from '@/components/ui/Input.vue'
@@ -24,6 +27,24 @@ const emit = defineEmits<{
 const seriesTypeOptions = SERIES_TYPE_OPTIONS
 const symbolOptions = SYMBOL_OPTIONS
 const labelPositionOptions = LABEL_POSITION_OPTIONS
+const coordinateSystemOptions = COORDINATE_SYSTEM_OPTIONS
+const layoutDirectionOptions = LAYOUT_DIRECTION_OPTIONS
+const chordLineColorOptions = CHORD_LINE_COLOR_OPTIONS
+
+function getTupleField(key: string, idx: 0 | 1, defaults: [string, string]): string {
+  const val = props.seriesItem[key]
+  if (Array.isArray(val)) return String(val[idx] ?? defaults[idx])
+  return defaults[idx]
+}
+
+function setTupleField(key: string, idx: 0 | 1, val: string, defaults: [string, string]) {
+  const current = Array.isArray(props.seriesItem[key])
+    ? [...props.seriesItem[key]]
+    : [...defaults]
+  current[idx] = val
+  props.seriesItem[key] = current
+  emit('change')
+}
 
 function getNested(path: string[], fallback: any = undefined) {
   return getNestedValue(props.seriesItem, path, fallback)
@@ -532,58 +553,409 @@ const seriesDataJson = computed({
     </div>
 
     <!-- ========================================================= -->
-    <!-- 2C-4. GRAPH / SANKEY / TREE / TREEMAP / SUNBURST          -->
+    <!-- 2C-4A. GRAPH (关系图)                                      -->
     <!-- ========================================================= -->
     <div
-      v-else-if="['graph', 'sankey', 'tree', 'treemap', 'sunburst'].includes(props.seriesItem.type)"
+      v-else-if="props.seriesItem.type === 'graph'"
       class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
     >
-      <div class="text-xs font-semibold text-primary">关系/层级图参数 (series-{{ props.seriesItem.type }})</div>
+      <div class="text-xs font-semibold text-primary">关系图专属参数 (series-graph)</div>
       <div class="grid grid-cols-2 gap-2.5">
-        <div v-if="props.seriesItem.type === 'graph' || props.seriesItem.type === 'tree'" class="space-y-1">
+        <div class="space-y-1">
           <label class="text-xs text-muted-foreground">布局方式 (layout)</label>
           <Select
-            :model-value="props.seriesItem.layout || (props.seriesItem.type === 'tree' ? 'orthogonal' : 'none')"
-            :options="
-              props.seriesItem.type === 'tree'
-                ? [
-                    { label: '正交树 (orthogonal)', value: 'orthogonal' },
-                    { label: '径向树 (radial)', value: 'radial' }
-                  ]
-                : [
-                    { label: '自定义坐标 (none)', value: 'none' },
-                    { label: '环形布局 (circular)', value: 'circular' },
-                    { label: '力引导布局 (force)', value: 'force' }
-                  ]
-            "
+            :model-value="props.seriesItem.layout || 'none'"
+            :options="[
+              { label: '自定义坐标 (none)', value: 'none' },
+              { label: '环形布局 (circular)', value: 'circular' },
+              { label: '力引导布局 (force)', value: 'force' }
+            ]"
             @update:model-value="props.seriesItem.layout = $event; emit('change')"
           />
         </div>
-        <div v-if="props.seriesItem.type === 'sankey' || props.seriesItem.type === 'tree'" class="space-y-1">
-          <label class="text-xs text-muted-foreground">方向 (orient)</label>
-          <Select
-            :model-value="props.seriesItem.orient || (props.seriesItem.type === 'sankey' ? 'horizontal' : 'LR')"
-            :options="
-              props.seriesItem.type === 'sankey'
-                ? [
-                    { label: '水平 (horizontal)', value: 'horizontal' },
-                    { label: '垂直 (vertical)', value: 'vertical' }
-                  ]
-                : [
-                    { label: '从左到右 (LR)', value: 'LR' },
-                    { label: '从右到左 (RL)', value: 'RL' },
-                    { label: '从上到下 (TB)', value: 'TB' },
-                    { label: '从下到上 (BT)', value: 'BT' }
-                  ]
-            "
-            @update:model-value="props.seriesItem.orient = $event; emit('change')"
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">节点大小 (symbolSize)</label>
+          <Input
+            type="number"
+            min="4"
+            :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 20"
+            @update:model-value="props.seriesItem.symbolSize = Math.max(4, Number($event) || 20); emit('change')"
           />
         </div>
-        <div class="flex items-center justify-between pt-4">
-          <span class="text-xs text-muted-foreground">允许缩放拖拽 (roam)</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">缩放拖拽 (roam)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.roam)"
             @update:model-value="props.seriesItem.roam = $event; emit('change')"
+          />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">节点可拖拽 (draggable)</span>
+          <Switch
+            :model-value="Boolean(props.seriesItem.draggable)"
+            @update:model-value="props.seriesItem.draggable = $event; emit('change')"
+          />
+        </div>
+      </div>
+      <div v-if="props.seriesItem.layout === 'force'" class="grid grid-cols-3 gap-2 pt-1 border-t border-border/50">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">斥力 (repulsion)</label>
+          <Input
+            type="number"
+            min="0"
+            :model-value="getNested(['force', 'repulsion'], 50)"
+            @update:model-value="setNested(['force', 'repulsion'], Math.max(0, Number($event) || 50))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">边长 (edgeLength)</label>
+          <Input
+            type="number"
+            min="10"
+            :model-value="getNested(['force', 'edgeLength'], 30)"
+            @update:model-value="setNested(['force', 'edgeLength'], Math.max(10, Number($event) || 30))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">向心力 (gravity)</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['force', 'gravity'], 0.1)"
+            @update:model-value="setNested(['force', 'gravity'], Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">边曲度 (curveness)</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['lineStyle', 'curveness'], 0)"
+            @update:model-value="setNested(['lineStyle', 'curveness'], Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">边线宽 (lineStyle.width)</label>
+          <Input
+            type="number"
+            min="0.5"
+            step="0.5"
+            :model-value="getNested(['lineStyle', 'width'], 1)"
+            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0.5, Number($event) || 1))"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2C-4B. SANKEY (桑基图)                                     -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'sankey'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">桑基图专属参数 (series-sankey)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">方向 (orient)</label>
+          <Select
+            :model-value="props.seriesItem.orient || 'horizontal'"
+            :options="[
+              { label: '水平 (horizontal)', value: 'horizontal' },
+              { label: '垂直 (vertical)', value: 'vertical' }
+            ]"
+            @update:model-value="props.seriesItem.orient = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">节点对齐 (nodeAlign)</label>
+          <Select
+            :model-value="props.seriesItem.nodeAlign || 'justify'"
+            :options="[
+              { label: '两端对齐 (justify)', value: 'justify' },
+              { label: '左/上对齐 (left)', value: 'left' },
+              { label: '右/下对齐 (right)', value: 'right' }
+            ]"
+            @update:model-value="props.seriesItem.nodeAlign = $event; emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">节点宽度 (nodeWidth)</label>
+          <Input
+            type="number"
+            min="4"
+            :model-value="props.seriesItem.nodeWidth ?? 20"
+            @update:model-value="props.seriesItem.nodeWidth = Math.max(4, Number($event) || 20); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">节点间距 (nodeGap)</label>
+          <Input
+            type="number"
+            min="0"
+            :model-value="props.seriesItem.nodeGap ?? 8"
+            @update:model-value="props.seriesItem.nodeGap = Math.max(0, Number($event) || 8); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">流向颜色</label>
+          <Select
+            :model-value="String(getNested(['lineStyle', 'color'], 'gradient'))"
+            :options="chordLineColorOptions"
+            @update:model-value="setNested(['lineStyle', 'color'], $event)"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">边曲度</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['lineStyle', 'curveness'], 0.5)"
+            @update:model-value="setNested(['lineStyle', 'curveness'], Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">边透明度</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['lineStyle', 'opacity'], 0.25)"
+            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground">允许节点拖拽 (draggable)</span>
+        <Switch
+          :model-value="props.seriesItem.draggable !== false"
+          @update:model-value="props.seriesItem.draggable = $event; emit('change')"
+        />
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2C-4C. TREE (树图)                                        -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'tree'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">树图专属参数 (series-tree)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">布局方式 (layout)</label>
+          <Select
+            :model-value="props.seriesItem.layout || 'orthogonal'"
+            :options="[
+              { label: '正交树 (orthogonal)', value: 'orthogonal' },
+              { label: '径向树 (radial)', value: 'radial' }
+            ]"
+            @update:model-value="props.seriesItem.layout = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">展开方向 (orient)</label>
+          <Select
+            :model-value="props.seriesItem.orient || 'LR'"
+            :options="[
+              { label: '从左到右 (LR)', value: 'LR' },
+              { label: '从右到左 (RL)', value: 'RL' },
+              { label: '从上到下 (TB)', value: 'TB' },
+              { label: '从下到上 (BT)', value: 'BT' }
+            ]"
+            @update:model-value="props.seriesItem.orient = $event; emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">连线形状 (edgeShape)</label>
+          <Select
+            :model-value="props.seriesItem.edgeShape || 'curve'"
+            :options="[
+              { label: '平滑曲线 (curve)', value: 'curve' },
+              { label: '正交折线 (polyline)', value: 'polyline' }
+            ]"
+            @update:model-value="props.seriesItem.edgeShape = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">初始展开层 (initialTreeDepth)</label>
+          <Input
+            type="number"
+            min="-1"
+            :model-value="props.seriesItem.initialTreeDepth ?? 2"
+            @update:model-value="props.seriesItem.initialTreeDepth = Number($event); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">节点图形 (symbol)</label>
+          <Select
+            :model-value="props.seriesItem.symbol || 'emptyCircle'"
+            :options="symbolOptions"
+            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">节点大小 (symbolSize)</label>
+          <Input
+            type="number"
+            min="2"
+            :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 7"
+            @update:model-value="props.seriesItem.symbolSize = Math.max(2, Number($event) || 7); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">缩放拖拽 (roam)</span>
+          <Switch
+            :model-value="Boolean(props.seriesItem.roam)"
+            @update:model-value="props.seriesItem.roam = $event; emit('change')"
+          />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">点击折叠 (expandAndCollapse)</span>
+          <Switch
+            :model-value="props.seriesItem.expandAndCollapse !== false"
+            @update:model-value="props.seriesItem.expandAndCollapse = $event; emit('change')"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2C-4D. TREEMAP (矩形树图)                                  -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'treemap'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">矩形树图专属参数 (series-treemap)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">点击交互 (nodeClick)</label>
+          <Select
+            :model-value="String(props.seriesItem.nodeClick ?? 'zoomToNode')"
+            :options="[
+              { label: '下钻放大 (zoomToNode)', value: 'zoomToNode' },
+              { label: '跳转链接 (link)', value: 'link' },
+              { label: '无交互 (false)', value: 'false' }
+            ]"
+            @update:model-value="props.seriesItem.nodeClick = $event === 'false' ? false : $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">展示层级 (leafDepth)</label>
+          <Input
+            type="number"
+            min="1"
+            :model-value="props.seriesItem.leafDepth ?? ''"
+            placeholder="全部"
+            @update:model-value="props.seriesItem.leafDepth = $event === '' ? undefined : Math.max(1, Number($event)); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">缩放拖拽 (roam)</span>
+          <Switch
+            :model-value="Boolean(props.seriesItem.roam)"
+            @update:model-value="props.seriesItem.roam = $event; emit('change')"
+          />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">面包屑导航 (breadcrumb)</span>
+          <Switch
+            :model-value="getNested(['breadcrumb', 'show'], true)"
+            @update:model-value="setNested(['breadcrumb', 'show'], $event)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2C-4E. SUNBURST (旭日图)                                  -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'sunburst'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">旭日图专属参数 (series-sunburst)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">内半径 (radius[0])</label>
+          <Input
+            :model-value="getTupleField('radius', 0, ['0%', '90%'])"
+            @update:model-value="setTupleField('radius', 0, String($event), ['0%', '90%'])"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">外半径 (radius[1])</label>
+          <Input
+            :model-value="getTupleField('radius', 1, ['0%', '90%'])"
+            @update:model-value="setTupleField('radius', 1, String($event), ['0%', '90%'])"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">扇区排序 (sort)</label>
+          <Select
+            :model-value="String(props.seriesItem.sort ?? 'desc')"
+            :options="[
+              { label: '降序 (desc)', value: 'desc' },
+              { label: '升序 (asc)', value: 'asc' },
+              { label: '按数据原序 (null)', value: 'null' }
+            ]"
+            @update:model-value="props.seriesItem.sort = $event === 'null' ? null : $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">点击下钻 (nodeClick)</label>
+          <Select
+            :model-value="String(props.seriesItem.nodeClick ?? 'rootToNode')"
+            :options="[
+              { label: '下钻为根 (rootToNode)', value: 'rootToNode' },
+              { label: '跳转链接 (link)', value: 'link' },
+              { label: '无交互 (false)', value: 'false' }
+            ]"
+            @update:model-value="props.seriesItem.nodeClick = $event === 'false' ? false : $event; emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 items-center">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">起始角度 (startAngle)</label>
+          <Input
+            type="number"
+            :model-value="props.seriesItem.startAngle ?? 90"
+            @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
+          />
+        </div>
+        <div class="flex items-center justify-between pt-4">
+          <span class="text-xs text-muted-foreground">顺时针 (clockwise)</span>
+          <Switch
+            :model-value="props.seriesItem.clockwise !== false"
+            @update:model-value="props.seriesItem.clockwise = $event; emit('change')"
           />
         </div>
       </div>
@@ -651,6 +1023,13 @@ const seriesDataJson = computed({
           @update:model-value="props.seriesItem.symbolRepeat = $event; emit('change')"
         />
       </div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground">裁剪图形填充 (symbolClip)</span>
+        <Switch
+          :model-value="Boolean(props.seriesItem.symbolClip)"
+          @update:model-value="props.seriesItem.symbolClip = $event; emit('change')"
+        />
+      </div>
     </div>
 
     <!-- ========================================================= -->
@@ -704,6 +1083,719 @@ const seriesDataJson = computed({
           <Input
             :model-value="getNested(['detail', 'formatter'], '{value}%')"
             @update:model-value="setNested(['detail', 'formatter'], String($event))"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">半径 (radius)</label>
+          <Input
+            :model-value="String(props.seriesItem.radius ?? '75%')"
+            @update:model-value="props.seriesItem.radius = String($event); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">起始角 (startAngle)</label>
+          <Input
+            type="number"
+            :model-value="props.seriesItem.startAngle ?? 225"
+            @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">结束角 (endAngle)</label>
+          <Input
+            type="number"
+            :model-value="props.seriesItem.endAngle ?? -45"
+            @update:model-value="props.seriesItem.endAngle = Number($event); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">显示指针 (pointer)</span>
+          <Switch
+            :model-value="getNested(['pointer', 'show'], true)"
+            @update:model-value="setNested(['pointer', 'show'], $event)"
+          />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">显示进度条 (progress)</span>
+          <Switch
+            :model-value="Boolean(getNested(['progress', 'show'], false))"
+            @update:model-value="setNested(['progress', 'show'], $event)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.9 CANDLESTICK (K线图)                                    -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'candlestick'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">K 线图专属参数 (series-candlestick)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">排布方向 (layout)</label>
+          <Select
+            :model-value="props.seriesItem.layout || 'horizontal'"
+            :options="layoutDirectionOptions"
+            @update:model-value="props.seriesItem.layout = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">柱宽 (barWidth)</label>
+          <Input
+            :model-value="props.seriesItem.barWidth ?? ''"
+            placeholder="自动"
+            @update:model-value="props.seriesItem.barWidth = $event || undefined; emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">阳线填充 (color)</label>
+          <ColorPicker
+            :model-value="getNested(['itemStyle', 'color'], '#ef4444')"
+            @update:model-value="setNested(['itemStyle', 'color'], $event)"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">阴线填充 (color0)</label>
+          <ColorPicker
+            :model-value="getNested(['itemStyle', 'color0'], '#10b981')"
+            @update:model-value="setNested(['itemStyle', 'color0'], $event)"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">阳线描边 (borderColor)</label>
+          <ColorPicker
+            :model-value="getNested(['itemStyle', 'borderColor'], '#ef4444')"
+            @update:model-value="setNested(['itemStyle', 'borderColor'], $event)"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">阴线描边 (borderColor0)</label>
+          <ColorPicker
+            :model-value="getNested(['itemStyle', 'borderColor0'], '#10b981')"
+            @update:model-value="setNested(['itemStyle', 'borderColor0'], $event)"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">最小柱宽 (barMinWidth)</label>
+          <Input
+            type="number"
+            min="1"
+            :model-value="props.seriesItem.barMinWidth ?? ''"
+            placeholder="默认"
+            @update:model-value="props.seriesItem.barMinWidth = $event === '' ? undefined : Number($event); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">最大柱宽 (barMaxWidth)</label>
+          <Input
+            type="number"
+            min="1"
+            :model-value="props.seriesItem.barMaxWidth ?? ''"
+            placeholder="默认"
+            @update:model-value="props.seriesItem.barMaxWidth = $event === '' ? undefined : Number($event); emit('change')"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.10 HEATMAP (热力图)                                     -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'heatmap'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">热力图专属参数 (series-heatmap)</div>
+      <div class="space-y-1">
+        <label class="text-xs text-muted-foreground">坐标系 (coordinateSystem)</label>
+        <Select
+          :model-value="props.seriesItem.coordinateSystem || 'cartesian2d'"
+          :options="coordinateSystemOptions"
+          @update:model-value="props.seriesItem.coordinateSystem = $event; emit('change')"
+        />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">点大小 (pointSize)</label>
+          <Input
+            type="number"
+            min="1"
+            :model-value="props.seriesItem.pointSize ?? 20"
+            @update:model-value="props.seriesItem.pointSize = Math.max(1, Number($event) || 20); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">模糊大小 (blurSize)</label>
+          <Input
+            type="number"
+            min="1"
+            :model-value="props.seriesItem.blurSize ?? 20"
+            @update:model-value="props.seriesItem.blurSize = Math.max(1, Number($event) || 20); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">最小透明度 (minOpacity)</label>
+          <Input
+            type="number"
+            step="0.05"
+            min="0"
+            max="1"
+            :model-value="props.seriesItem.minOpacity ?? 0"
+            @update:model-value="props.seriesItem.minOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">最大透明度 (maxOpacity)</label>
+          <Input
+            type="number"
+            step="0.05"
+            min="0"
+            max="1"
+            :model-value="props.seriesItem.maxOpacity ?? 1"
+            @update:model-value="props.seriesItem.maxOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.11 BOXPLOT (盒须图)                                     -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'boxplot'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">盒须图专属参数 (series-boxplot)</div>
+      <div class="space-y-1">
+        <label class="text-xs text-muted-foreground">排布方向 (layout)</label>
+        <Select
+          :model-value="props.seriesItem.layout || 'horizontal'"
+          :options="layoutDirectionOptions"
+          @update:model-value="props.seriesItem.layout = $event; emit('change')"
+        />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">最小盒宽 (boxWidth[0])</label>
+          <Input
+            :model-value="getTupleField('boxWidth', 0, ['7', '50'])"
+            placeholder="7 或 20%"
+            @update:model-value="setTupleField('boxWidth', 0, String($event), ['7', '50'])"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">最大盒宽 (boxWidth[1])</label>
+          <Input
+            :model-value="getTupleField('boxWidth', 1, ['7', '50'])"
+            placeholder="50 或 60%"
+            @update:model-value="setTupleField('boxWidth', 1, String($event), ['7', '50'])"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.12 LINES (路径图)                                       -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'lines'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">路径图专属参数 (series-lines)</div>
+      <div class="grid grid-cols-2 gap-2.5 items-center">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">坐标系 (coordinateSystem)</label>
+          <Select
+            :model-value="props.seriesItem.coordinateSystem || 'cartesian2d'"
+            :options="coordinateSystemOptions"
+            @update:model-value="props.seriesItem.coordinateSystem = $event; emit('change')"
+          />
+        </div>
+        <div class="flex items-center justify-between pt-4">
+          <span class="text-xs text-muted-foreground">多段线 (polyline)</span>
+          <Switch
+            :model-value="Boolean(props.seriesItem.polyline)"
+            @update:model-value="props.seriesItem.polyline = $event; emit('change')"
+          />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1 border-t border-border/50">
+        <span class="text-xs font-medium text-foreground">线特效 (effect.show)</span>
+        <Switch
+          :model-value="Boolean(getNested(['effect', 'show'], false))"
+          @update:model-value="setNested(['effect', 'show'], $event)"
+        />
+      </div>
+      <div v-if="getNested(['effect', 'show'], false)" class="space-y-2">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">动画周期 (period s)</label>
+            <Input
+              type="number"
+              min="0.5"
+              step="0.5"
+              :model-value="getNested(['effect', 'period'], 4)"
+              @update:model-value="setNested(['effect', 'period'], Math.max(0.1, Number($event) || 4))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">拖尾长度 (trailLength)</label>
+            <Input
+              type="number"
+              min="0"
+              max="1"
+              step="0.05"
+              :model-value="getNested(['effect', 'trailLength'], 0.2)"
+              @update:model-value="setNested(['effect', 'trailLength'], Math.min(1, Math.max(0, Number($event))))"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">特效图形 (effect.symbol)</label>
+            <Select
+              :model-value="getNested(['effect', 'symbol'], 'circle')"
+              :options="symbolOptions"
+              @update:model-value="setNested(['effect', 'symbol'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">特效大小 (symbolSize)</label>
+            <Input
+              type="number"
+              min="1"
+              :model-value="getNested(['effect', 'symbolSize'], 6)"
+              @update:model-value="setNested(['effect', 'symbolSize'], Math.max(1, Number($event) || 6))"
+            />
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">特效颜色 (effect.color)</label>
+          <ColorPicker
+            :model-value="getNested(['effect', 'color'], '#3b82f6')"
+            @update:model-value="setNested(['effect', 'color'], $event)"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 pt-1 border-t border-border/50">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">线宽</label>
+          <Input
+            type="number"
+            min="0"
+            step="0.5"
+            :model-value="getNested(['lineStyle', 'width'], 1)"
+            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0, Number($event) || 1))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">透明度</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['lineStyle', 'opacity'], 0.6)"
+            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">曲度</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['lineStyle', 'curveness'], 0)"
+            @update:model-value="setNested(['lineStyle', 'curveness'], Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.13 PARALLEL (平行坐标系)                                -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'parallel'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">平行坐标专属参数 (series-parallel)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">未选中透明度 (inactiveOpacity)</label>
+          <Input
+            type="number"
+            step="0.05"
+            min="0"
+            max="1"
+            :model-value="props.seriesItem.inactiveOpacity ?? 0.05"
+            @update:model-value="props.seriesItem.inactiveOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">选中透明度 (activeOpacity)</label>
+          <Input
+            type="number"
+            step="0.05"
+            min="0"
+            max="1"
+            :model-value="props.seriesItem.activeOpacity ?? 1"
+            @update:model-value="props.seriesItem.activeOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 items-center">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">线宽 (lineStyle.width)</label>
+          <Input
+            type="number"
+            min="0.5"
+            step="0.5"
+            :model-value="getNested(['lineStyle', 'width'], 2)"
+            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0.5, Number($event) || 2))"
+          />
+        </div>
+        <div class="flex items-center justify-between pt-4">
+          <span class="text-xs text-muted-foreground">平滑曲线 (smooth)</span>
+          <Switch
+            :model-value="Boolean(props.seriesItem.smooth)"
+            @update:model-value="props.seriesItem.smooth = $event; emit('change')"
+          />
+        </div>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground">实时刷新框选 (realtime)</span>
+        <Switch
+          :model-value="props.seriesItem.realtime !== false"
+          @update:model-value="props.seriesItem.realtime = $event; emit('change')"
+        />
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.14 THEMERIVER (主题河流图)                              -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'themeRiver'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">主题河流专属参数 (series-themeRiver)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">上留白 (boundaryGap[0])</label>
+          <Input
+            :model-value="getTupleField('boundaryGap', 0, ['10%', '10%'])"
+            placeholder="10%"
+            @update:model-value="setTupleField('boundaryGap', 0, String($event), ['10%', '10%'])"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">下留白 (boundaryGap[1])</label>
+          <Input
+            :model-value="getTupleField('boundaryGap', 1, ['10%', '10%'])"
+            placeholder="10%"
+            @update:model-value="setTupleField('boundaryGap', 1, String($event), ['10%', '10%'])"
+          />
+        </div>
+      </div>
+      <div class="space-y-1">
+        <label class="text-xs text-muted-foreground">单轴索引 (singleAxisIndex)</label>
+        <Input
+          type="number"
+          min="0"
+          :model-value="props.seriesItem.singleAxisIndex ?? 0"
+          @update:model-value="props.seriesItem.singleAxisIndex = Math.max(0, Number($event) || 0); emit('change')"
+        />
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.15 CHORD (和弦图)                                       -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'chord'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">和弦图专属参数 (series-chord)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">中心 X (center[0])</label>
+          <Input
+            :model-value="getTupleField('center', 0, ['50%', '50%'])"
+            @update:model-value="setTupleField('center', 0, String($event), ['50%', '50%'])"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">中心 Y (center[1])</label>
+          <Input
+            :model-value="getTupleField('center', 1, ['50%', '50%'])"
+            @update:model-value="setTupleField('center', 1, String($event), ['50%', '50%'])"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">内半径 (radius[0])</label>
+          <Input
+            :model-value="getTupleField('radius', 0, ['55%', '70%'])"
+            @update:model-value="setTupleField('radius', 0, String($event), ['55%', '70%'])"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">外半径 (radius[1])</label>
+          <Input
+            :model-value="getTupleField('radius', 1, ['55%', '70%'])"
+            @update:model-value="setTupleField('radius', 1, String($event), ['55%', '70%'])"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">起始角度 (startAngle)</label>
+          <Input
+            type="number"
+            :model-value="props.seriesItem.startAngle ?? 90"
+            @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">扇区间距 (padAngle)</label>
+          <Input
+            type="number"
+            min="0"
+            step="0.5"
+            :model-value="props.seriesItem.padAngle ?? 2"
+            @update:model-value="props.seriesItem.padAngle = Math.max(0, Number($event) || 0); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">弦线颜色 (lineStyle.color)</label>
+          <Select
+            :model-value="String(getNested(['lineStyle', 'color'], 'gradient'))"
+            :options="chordLineColorOptions"
+            @update:model-value="setNested(['lineStyle', 'color'], $event)"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">弦线透明度 (opacity)</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['lineStyle', 'opacity'], 0.5)"
+            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+          />
+        </div>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground">顺时针排布 (clockwise)</span>
+        <Switch
+          :model-value="props.seriesItem.clockwise !== false"
+          @update:model-value="props.seriesItem.clockwise = $event; emit('change')"
+        />
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2.16 3D SERIES (bar3D / scatter3D / map3D / lines3D)      -->
+    <!-- ========================================================= -->
+    <div
+      v-else-if="props.seriesItem.type === 'bar3D'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">3D 柱状图专属参数 (series-bar3D)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">着色效果 (shading)</label>
+          <Select
+            :model-value="props.seriesItem.shading || 'lambert'"
+            :options="[
+              { label: '纯色 (color)', value: 'color' },
+              { label: '兰伯特光照 (lambert)', value: 'lambert' },
+              { label: '真实感材质 (realistic)', value: 'realistic' }
+            ]"
+            @update:model-value="props.seriesItem.shading = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">堆叠分组 (stack)</label>
+          <Input
+            :model-value="props.seriesItem.stack ?? ''"
+            placeholder="留空不堆叠"
+            @update:model-value="props.seriesItem.stack = String($event) || undefined; emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">倒角尺寸 (bevelSize)</label>
+          <Input
+            type="number"
+            min="0"
+            step="0.1"
+            :model-value="props.seriesItem.bevelSize ?? 0"
+            @update:model-value="props.seriesItem.bevelSize = Math.max(0, Number($event) || 0); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">倒角光滑度 (bevelSmoothness)</label>
+          <Input
+            type="number"
+            min="0"
+            :model-value="props.seriesItem.bevelSmoothness ?? 2"
+            @update:model-value="props.seriesItem.bevelSmoothness = Math.max(0, Number($event) || 2); emit('change')"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="props.seriesItem.type === 'scatter3D'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">3D 散点图专属参数 (series-scatter3D)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">点形状 (symbol)</label>
+          <Select
+            :model-value="props.seriesItem.symbol || 'circle'"
+            :options="symbolOptions"
+            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">点大小 (symbolSize)</label>
+          <Input
+            type="number"
+            min="1"
+            :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 10"
+            @update:model-value="props.seriesItem.symbolSize = Math.max(1, Number($event) || 10); emit('change')"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="props.seriesItem.type === 'map3D'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">3D 地图专属参数 (series-map3D)</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">着色效果 (shading)</label>
+          <Select
+            :model-value="props.seriesItem.shading || 'lambert'"
+            :options="[
+              { label: '纯色 (color)', value: 'color' },
+              { label: '兰伯特光照 (lambert)', value: 'lambert' },
+              { label: '真实感材质 (realistic)', value: 'realistic' }
+            ]"
+            @update:model-value="props.seriesItem.shading = $event; emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">区域高度 (regionHeight)</label>
+          <Input
+            type="number"
+            min="0.5"
+            step="0.5"
+            :model-value="props.seriesItem.regionHeight ?? 3"
+            @update:model-value="props.seriesItem.regionHeight = Math.max(0.5, Number($event) || 3); emit('change')"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 items-center">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">视角距离 (distance)</label>
+          <Input
+            type="number"
+            min="20"
+            :model-value="getNested(['viewControl', 'distance'], 100)"
+            @update:model-value="setNested(['viewControl', 'distance'], Math.max(20, Number($event) || 100))"
+          />
+        </div>
+        <div class="flex items-center justify-between pt-4">
+          <span class="text-xs text-muted-foreground">自动旋转 (autoRotate)</span>
+          <Switch
+            :model-value="Boolean(getNested(['viewControl', 'autoRotate'], false))"
+            @update:model-value="setNested(['viewControl', 'autoRotate'], $event)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="props.seriesItem.type === 'lines3D'"
+      class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
+    >
+      <div class="text-xs font-semibold text-primary">3D 航线专属参数 (series-lines3D)</div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted-foreground">飞线尾迹特效 (effect.show)</span>
+        <Switch
+          :model-value="Boolean(getNested(['effect', 'show'], false))"
+          @update:model-value="setNested(['effect', 'show'], $event)"
+        />
+      </div>
+      <div v-if="getNested(['effect', 'show'], false)" class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">动画周期 (period)</label>
+          <Input
+            type="number"
+            min="0.5"
+            step="0.5"
+            :model-value="getNested(['effect', 'period'], 4)"
+            @update:model-value="setNested(['effect', 'period'], Math.max(0.5, Number($event) || 4))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">尾迹宽度 (trailWidth)</label>
+          <Input
+            type="number"
+            min="1"
+            :model-value="getNested(['effect', 'trailWidth'], 2)"
+            @update:model-value="setNested(['effect', 'trailWidth'], Math.max(1, Number($event) || 2))"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">航线宽度 (lineStyle.width)</label>
+          <Input
+            type="number"
+            min="0.5"
+            step="0.5"
+            :model-value="getNested(['lineStyle', 'width'], 1)"
+            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0.5, Number($event) || 1))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">透明度 (lineStyle.opacity)</label>
+          <Input
+            type="number"
+            min="0"
+            max="1"
+            step="0.05"
+            :model-value="getNested(['lineStyle', 'opacity'], 0.4)"
+            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
           />
         </div>
       </div>

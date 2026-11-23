@@ -12,7 +12,8 @@ import {
   Lock,
   Unlock,
   Trash2,
-  FolderTree
+  FolderTree,
+  Plus
 } from 'lucide-vue-next'
 import type { ElementType } from '@/core/types/schema'
 import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
@@ -23,6 +24,7 @@ import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import Input from '@/components/ui/Input.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
+import SvgIcon from '@/components/ui/SvgIcon.vue'
 import { useThemeMode } from '@/composables/useThemeMode'
 import type { LeftPresetPanelProps } from './types'
 
@@ -299,7 +301,7 @@ function removeLayer(id: string) {
         "
         @click="activeCategory = cat.key"
       >
-        <component :is="cat.icon" class="h-4 w-4" />
+        <SvgIcon :icon="cat.icon" class="text-base" />
         <span>{{ cat.label }}</span>
       </button>
     </div>
@@ -330,8 +332,8 @@ function removeLayer(id: string) {
     <!-- Visual Thumbnail Grid List + Floating Category Filter Rail -->
     <div v-if="activeCategory !== 'layers'" class="relative flex flex-1 overflow-hidden">
       <div
-        class="flex-1 overflow-y-auto p-2.5 space-y-3.5"
-        :class="availableSubCategories.length > 1 ? 'pl-[60px]' : ''"
+        class="flex-1 overflow-y-auto p-1 space-y-3.5"
+        :class="availableSubCategories.length > 1 ? 'pl-[56px]' : ''"
       >
         <div v-for="[groupName, items] in groupedPresets" :key="groupName" class="space-y-2">
           <!-- High-Recognition Tech Group Header -->
@@ -364,10 +366,17 @@ function removeLayer(id: string) {
 
               <div
                 draggable="true"
-                class="group tech-thumb-card w-full min-w-[100px] max-w-[240px]"
+                class="group relative tech-thumb-card w-full min-w-[100px] max-w-[240px]"
                 @dragstart="handleDragStart($event, item.key)"
-                @click="handleAddPreset(item.key)"
               >
+                <button
+                  type="button"
+                  title="添加到绘制区"
+                  class="absolute right-1.5 top-1.5 z-20 inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#22C55E]/90 text-white shadow-sm opacity-0 transition-all duration-150 group-hover:opacity-100 focus:opacity-100 hover:bg-[#16a34a] active:scale-90"
+                  @click.stop="handleAddPreset(item.key)"
+                >
+                  <Plus class="h-3.5 w-3.5" />
+                </button>
                 <!-- Visual Preview Viewport (theme-aware for all categories) -->
                 <div
                   class="relative flex aspect-[8/5] w-full items-center justify-center overflow-hidden p-1.5 transition-colors"
@@ -412,14 +421,14 @@ function removeLayer(id: string) {
                     />
                   </template>
 
-                  <!-- 4. DataV Direct Visual Preview (buttons rendered at actual size) -->
+                  <!-- 4. DataV Direct Visual Preview (buttons & decorations rendered at compact button-like size) -->
                   <template v-else-if="item.category === 'datav' && item.datavConfig">
                     <div
-                      v-if="item.datavConfig.datavType === 'button'"
+                      v-if="item.datavConfig.datavType === 'button' || item.datavConfig.datavType === 'decoration'"
                       class="pointer-events-none flex items-center justify-center max-w-full"
                       :style="{
-                        width: `${item.defaultSize.width}px`,
-                        height: `${item.defaultSize.height}px`
+                        width: `${Math.min(item.defaultSize.width, 168)}px`,
+                        height: `${Math.min(item.defaultSize.height, 48)}px`
                       }"
                     >
                       <DataVNodeRenderer :config="getDataVPreviewConfig(item)" />
@@ -486,7 +495,7 @@ function removeLayer(id: string) {
     </div>
 
     <!-- Layers Panel -->
-    <div v-else class="flex-1 overflow-y-auto p-2.5 space-y-2">
+    <div v-else class="flex-1 overflow-y-auto p-1 space-y-2">
       <div class="tech-group-header">
         <span>画布图层 (Shift/Ctrl 多选)</span>
         <Badge variant="outline">{{ props.engine.canvas.elements.length }}</Badge>

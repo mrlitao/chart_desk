@@ -43,6 +43,7 @@ import ElementNodeView from './components/renderer/ElementNodeView.vue'
 import DataVNodeRenderer from './components/datav/DataVNodeRenderer.vue'
 import MonacoCodeEditor from './components/code-editor/MonacoCodeEditor.vue'
 import ColorPicker from './components/ui/ColorPicker.vue'
+import SvgIcon from './components/ui/SvgIcon.vue'
 
 export {
   ChartEditor,
@@ -50,7 +51,8 @@ export {
   ElementNodeView,
   DataVNodeRenderer,
   MonacoCodeEditor,
-  ColorPicker
+  ColorPicker,
+  SvgIcon
 }
 
 // 7. Vue 3 Plugin Installer for global registration

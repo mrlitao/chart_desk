@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import {
   ChevronDown,
   ChevronRight,
@@ -22,6 +22,7 @@ import {
   getSeriesTypeBadgeClass
 } from '@/utils/objectPath'
 import Input from '@/components/ui/Input.vue'
+import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
@@ -57,6 +58,13 @@ const openSections = ref<Record<string, boolean>>({
   yAxis: false,
   visualMap: false,
   toolbox: false,
+  dataZoom: false,
+  radar: false,
+  coord3D: false,
+  calendar: false,
+  singleAxis: false,
+  parallel: false,
+  polar: false,
   code: true
 })
 
@@ -126,6 +134,81 @@ function handleCodeChange(val: string) {
   } catch (err) {
     jsonError.value = err instanceof Error ? err.message : 'JSON 语法错误'
   }
+}
+
+// DataZoom (区域缩放)
+const hasDataZoom = computed(() => {
+  return Array.isArray(props.option.dataZoom) && props.option.dataZoom.length > 0
+})
+
+function updateDataZoomRange(key: 'start' | 'end', val: number) {
+  if (!Array.isArray(props.option.dataZoom)) return
+  const clamped = Math.min(100, Math.max(0, Number(val) || 0))
+  for (const dz of props.option.dataZoom) {
+    if (dz && typeof dz === 'object') {
+      dz[key] = clamped
+    }
+  }
+  syncAndEmit()
+}
+
+const hasRadarCoord = computed(() => {
+  return Boolean(
+    props.option.radar ||
+      (Array.isArray(props.option.series) && props.option.series.some((s: any) => s?.type === 'radar'))
+  )
+})
+
+const has3DCoord = computed(() => {
+  return Boolean(props.option.grid3D || props.option.globe)
+})
+
+const hasCalendarCoord = computed(() => Boolean(props.option.calendar))
+const hasSingleAxisCoord = computed(() => Boolean(props.option.singleAxis))
+const hasParallelCoord = computed(() => Boolean(props.option.parallel || props.option.parallelAxis))
+const hasPolarCoord = computed(() => Boolean(props.option.polar || props.option.angleAxis || props.option.radiusAxis))
+
+function updateCalendarCellSize(raw: string | number) {
+  const str = String(raw)
+  const parts = str.split(',').map((s) => s.trim()).filter(Boolean)
+  if (parts.length > 1) {
+    setNested(
+      ['calendar', 'cellSize'],
+      parts.map((p) => (p === 'auto' || Number.isNaN(Number(p)) ? p : Number(p)))
+    )
+    return
+  }
+  setNested(['calendar', 'cellSize'], str === '' || Number.isNaN(Number(str)) ? str : Number(str))
+}
+
+const gridUnitOptions: SelectOption[] = [
+  { label: 'px', value: 'px' },
+  { label: '%', value: '%' }
+]
+
+function getGridNumeric(side: 'top' | 'right' | 'bottom' | 'left', fallback: number): number {
+  const raw = getNested(['grid', side], fallback)
+  if (typeof raw === 'number') return raw
+  if (typeof raw === 'string') {
+    const num = parseFloat(raw)
+    return Number.isNaN(num) ? fallback : num
+  }
+  return fallback
+}
+
+function getGridUnit(side: 'top' | 'right' | 'bottom' | 'left'): 'px' | '%' {
+  const raw = getNested(['grid', side], '')
+  return typeof raw === 'string' && raw.trim().endsWith('%') ? '%' : 'px'
+}
+
+function updateGridSide(side: 'top' | 'right' | 'bottom' | 'left', num: number, unit: 'px' | '%') {
+  const clean = Number.isNaN(num) ? 0 : num
+  if (unit === '%') {
+    const clamped = Math.min(100, Math.max(-100, clean))
+    setNested(['grid', side], `${clamped}%`)
+    return
+  }
+  setNested(['grid', side], clean)
 }
 
 // Theme & Palette Management
@@ -268,10 +351,64 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
   }
   syncAndEmit()
 }
+
+const groupsContainerRef = ref<HTMLElement | null>(null)
+const activeQuickGroup = ref<string>(props.mode === 'instance' ? 'series' : 'palette')
+
+interface OptionGroupNavItem {
+  key: string
+  label: string
+  title: string
+}
+
+const optionGroupNavItems = computed<OptionGroupNavItem[]>(() => {
+  const items: OptionGroupNavItem[] = []
+  if (props.mode === 'instance') {
+    items.push({ key: 'series', label: '系列', title: '数据系列配置 (series 数组)' })
+  }
+  items.push(
+    { key: 'palette', label: '主题', title: '调色板、主题风格与动画' },
+    { key: 'textStyle', label: '字体', title: '全局字体与基础文本' },
+    { key: 'title', label: '标题', title: '图表主副标题 (title)' },
+    { key: 'legend', label: '图例', title: '图例配置 (legend)' },
+    { key: 'tooltip', label: '提示', title: '提示框与指示器 (tooltip)' },
+    { key: 'grid', label: '网格', title: '直角坐标系网格与边距 (grid)' },
+    { key: 'xAxis', label: 'X轴', title: 'X 轴详细配置 (xAxis)' },
+    { key: 'yAxis', label: 'Y轴', title: 'Y 轴详细配置 (yAxis)' },
+    { key: 'visualMap', label: '映射', title: '视觉映射与热力色阶 (visualMap)' },
+    { key: 'toolbox', label: '工具', title: '工具栏与导出控件 (toolbox)' }
+  )
+  if (props.mode === 'instance') {
+    items.push({ key: 'dataZoom', label: '缩放', title: '区域缩放 (dataZoom)' })
+    if (hasRadarCoord.value) items.push({ key: 'radar', label: '雷达', title: '雷达坐标系 (radar)' })
+    if (has3DCoord.value) items.push({ key: 'coord3D', label: '3D', title: '3D 坐标系与视角' })
+    if (hasCalendarCoord.value) items.push({ key: 'calendar', label: '日历', title: '日历坐标系 (calendar)' })
+    if (hasSingleAxisCoord.value) items.push({ key: 'singleAxis', label: '单轴', title: '单轴坐标系 (singleAxis)' })
+    if (hasParallelCoord.value) items.push({ key: 'parallel', label: '平行', title: '平行坐标系 (parallel)' })
+    if (hasPolarCoord.value) items.push({ key: 'polar', label: '极坐', title: '极坐标系 (polar / angleAxis)' })
+  }
+  items.push({ key: 'code', label: 'JSON', title: 'Option JSON 结构编辑' })
+  return items
+})
+
+async function scrollToOptionGroup(key: string) {
+  activeQuickGroup.value = key
+  if (key !== 'code') {
+    openSections.value[key] = true
+  }
+  await nextTick()
+  const target = groupsContainerRef.value?.querySelector<HTMLElement>(
+    `[data-option-group="${key}"]`
+  )
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
 </script>
 
 <template>
-  <div class="space-y-3 text-sm">
+  <div class="relative flex items-start gap-2 text-sm">
+    <div ref="groupsContainerRef" class="min-w-0 flex-1 space-y-3">
     <!-- Inheritance Banner for Single Chart -->
     <div
       v-if="props.mode === 'instance'"
@@ -296,7 +433,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 1. SERIES ARRAY CONFIGURATION (option.series) — Core for Single Charts    -->
     <!-- ========================================================================= -->
-    <div
+    <div data-option-group="series"
       v-if="props.mode === 'instance'"
       class="rounded-md border border-border bg-background overflow-hidden"
     >
@@ -388,7 +525,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 2. THEME STYLES, COLOR PALETTE & ANIMATION (ECharts Style Handbook)       -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="palette" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -528,7 +665,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 2B. GLOBAL TEXT STYLE (option.textStyle)                                  -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="textStyle" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -606,7 +743,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 3. TITLE SECTION (option.title)                                           -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="title" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -717,7 +854,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 4. LEGEND SECTION (option.legend)                                         -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="legend" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -799,7 +936,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 5. TOOLTIP & AXIS POINTER SECTION (option.tooltip)                        -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="tooltip" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -930,7 +1067,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 6. GRID COORDINATE SYSTEM (option.grid)                                   -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="grid" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -945,37 +1082,53 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
 
       <CollapseTransition>
       <div v-if="openSections.grid" class="border-t border-border p-3 space-y-2.5 bg-card/50">
-        <div class="grid grid-cols-4 gap-2">
+        <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-xs text-muted-foreground">上 (top)</label>
-            <Input
-              type="number"
-              :model-value="getNested(['grid', 'top'], 44)"
-              @update:model-value="setNested(['grid', 'top'], Number($event))"
+            <UnitInput
+              :model-value="getGridNumeric('top', 44)"
+              :unit="getGridUnit('top')"
+              :unit-options="gridUnitOptions"
+              :min="getGridUnit('top') !== 'px' ? -100 : undefined"
+              :max="getGridUnit('top') !== 'px' ? 100 : undefined"
+              @update:model-value="updateGridSide('top', Number($event), getGridUnit('top'))"
+              @update:unit="updateGridSide('top', getGridNumeric('top', 44), $event as 'px' | '%')"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs text-muted-foreground">右 (right)</label>
-            <Input
-              type="number"
-              :model-value="getNested(['grid', 'right'], 16)"
-              @update:model-value="setNested(['grid', 'right'], Number($event))"
+            <UnitInput
+              :model-value="getGridNumeric('right', 16)"
+              :unit="getGridUnit('right')"
+              :unit-options="gridUnitOptions"
+              :min="getGridUnit('right') !== 'px' ? -100 : undefined"
+              :max="getGridUnit('right') !== 'px' ? 100 : undefined"
+              @update:model-value="updateGridSide('right', Number($event), getGridUnit('right'))"
+              @update:unit="updateGridSide('right', getGridNumeric('right', 16), $event as 'px' | '%')"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs text-muted-foreground">下 (bottom)</label>
-            <Input
-              type="number"
-              :model-value="getNested(['grid', 'bottom'], 16)"
-              @update:model-value="setNested(['grid', 'bottom'], Number($event))"
+            <UnitInput
+              :model-value="getGridNumeric('bottom', 16)"
+              :unit="getGridUnit('bottom')"
+              :unit-options="gridUnitOptions"
+              :min="getGridUnit('bottom') !== 'px' ? -100 : undefined"
+              :max="getGridUnit('bottom') !== 'px' ? 100 : undefined"
+              @update:model-value="updateGridSide('bottom', Number($event), getGridUnit('bottom'))"
+              @update:unit="updateGridSide('bottom', getGridNumeric('bottom', 16), $event as 'px' | '%')"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs text-muted-foreground">左 (left)</label>
-            <Input
-              type="number"
-              :model-value="getNested(['grid', 'left'], 16)"
-              @update:model-value="setNested(['grid', 'left'], Number($event))"
+            <UnitInput
+              :model-value="getGridNumeric('left', 16)"
+              :unit="getGridUnit('left')"
+              :unit-options="gridUnitOptions"
+              :min="getGridUnit('left') !== 'px' ? -100 : undefined"
+              :max="getGridUnit('left') !== 'px' ? 100 : undefined"
+              @update:model-value="updateGridSide('left', Number($event), getGridUnit('left'))"
+              @update:unit="updateGridSide('left', getGridNumeric('left', 16), $event as 'px' | '%')"
             />
           </div>
         </div>
@@ -993,7 +1146,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 7. X-AXIS CONFIGURATION (option.xAxis)                                    -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="xAxis" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -1022,7 +1175,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 8. Y-AXIS CONFIGURATION (option.yAxis)                                    -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="yAxis" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -1051,7 +1204,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 8B. VISUAL MAP SECTION (option.visualMap)                                 -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="visualMap" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -1143,7 +1296,7 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     <!-- ========================================================================= -->
     <!-- 9. TOOLBOX & DATAZOOM SECTION (option.toolbox & option.dataZoom)          -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="toolbox" class="rounded-md border border-border bg-background overflow-hidden">
       <button
         type="button"
         class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
@@ -1219,9 +1372,446 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 10. VS CODE MONACO STRUCTURE PREVIEW (Hover Mask -> Click Modal)          -->
+    <!-- 9B. DATA ZOOM (区域缩放)                                                   -->
     <!-- ========================================================================= -->
-    <div class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="dataZoom" v-if="props.mode === 'instance'" class="rounded-md border border-border bg-background overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        @click="toggleSection('dataZoom')"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.dataZoom ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
+          <span>区域缩放 (dataZoom)</span>
+        </div>
+        <Badge v-if="hasDataZoom" variant="default">已启用</Badge>
+      </button>
+      <CollapseTransition>
+      <div v-if="openSections.dataZoom" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">内置滚轮/拖拽缩放 (inside)</span>
+          <Switch :model-value="hasInsideDataZoom" @update:model-value="toggleDataZoom('inside', $event)" />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">底部滑块缩放条 (slider)</span>
+          <Switch :model-value="hasSliderDataZoom" @update:model-value="toggleDataZoom('slider', $event)" />
+        </div>
+        <div v-if="hasDataZoom" class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">起始百分比 (start %)</label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              :model-value="props.option.dataZoom?.[0]?.start ?? 0"
+              @update:model-value="updateDataZoomRange('start', Number($event))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">结束百分比 (end %)</label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              :model-value="props.option.dataZoom?.[0]?.end ?? 100"
+              @update:model-value="updateDataZoomRange('end', Number($event))"
+            />
+          </div>
+        </div>
+      </div>
+      </CollapseTransition>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 9C. RADAR COORDINATE SYSTEM (雷达图坐标系)                                -->
+    <!-- ========================================================================= -->
+    <div data-option-group="radar" v-if="props.mode === 'instance' && hasRadarCoord" class="rounded-md border border-border bg-background overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        @click="toggleSection('radar')"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.radar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
+          <span>雷达坐标系 (radar)</span>
+        </div>
+      </button>
+      <CollapseTransition>
+      <div v-if="openSections.radar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">雷达形状 (shape)</label>
+            <Select
+              :model-value="getNested(['radar', 'shape'], 'polygon')"
+              :options="[
+                { label: '多边形 (polygon)', value: 'polygon' },
+                { label: '圆形 (circle)', value: 'circle' }
+              ]"
+              @update:model-value="setNested(['radar', 'shape'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">分割段数 (splitNumber)</label>
+            <Input
+              type="number"
+              min="1"
+              :model-value="getNested(['radar', 'splitNumber'], 5)"
+              @update:model-value="setNested(['radar', 'splitNumber'], Math.max(1, Number($event) || 5))"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">半径 (radar.radius)</label>
+            <Input
+              :model-value="String(getNested(['radar', 'radius'], '65%'))"
+              @update:model-value="setNested(['radar', 'radius'], String($event))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">指示器文字色</label>
+            <ColorPicker
+              :model-value="getNested(['radar', 'axisName', 'color'], '#a1a1aa')"
+              @update:model-value="setNested(['radar', 'axisName', 'color'], $event)"
+            />
+          </div>
+        </div>
+      </div>
+      </CollapseTransition>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 9D. 3D GRID / GLOBE VIEW CONTROL (3D 坐标系与视角控制)                     -->
+    <!-- ========================================================================= -->
+    <div data-option-group="coord3D" v-if="props.mode === 'instance' && has3DCoord" class="rounded-md border border-border bg-background overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        @click="toggleSection('coord3D')"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.coord3D ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
+          <span>3D 坐标系与视角 ({{ props.option.globe ? 'globe' : 'grid3D' }})</span>
+        </div>
+      </button>
+      <CollapseTransition>
+      <div v-if="openSections.coord3D" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+        <template v-if="props.option.grid3D">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="space-y-1">
+              <label class="text-xs text-muted-foreground">宽度 (boxWidth)</label>
+              <Input
+                type="number"
+                min="20"
+                :model-value="getNested(['grid3D', 'boxWidth'], 100)"
+                @update:model-value="setNested(['grid3D', 'boxWidth'], Math.max(20, Number($event) || 100))"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs text-muted-foreground">深度 (boxDepth)</label>
+              <Input
+                type="number"
+                min="20"
+                :model-value="getNested(['grid3D', 'boxDepth'], 80)"
+                @update:model-value="setNested(['grid3D', 'boxDepth'], Math.max(20, Number($event) || 80))"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs text-muted-foreground">高度 (boxHeight)</label>
+              <Input
+                type="number"
+                min="20"
+                :model-value="getNested(['grid3D', 'boxHeight'], 80)"
+                @update:model-value="setNested(['grid3D', 'boxHeight'], Math.max(20, Number($event) || 80))"
+              />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 items-center">
+            <div class="space-y-1">
+              <label class="text-xs text-muted-foreground">视角距离 (distance)</label>
+              <Input
+                type="number"
+                min="40"
+                :model-value="getNested(['grid3D', 'viewControl', 'distance'], 200)"
+                @update:model-value="setNested(['grid3D', 'viewControl', 'distance'], Math.max(40, Number($event) || 200))"
+              />
+            </div>
+            <div class="flex items-center justify-between pt-4">
+              <span class="text-xs text-muted-foreground">自动旋转</span>
+              <Switch
+                :model-value="Boolean(getNested(['grid3D', 'viewControl', 'autoRotate'], false))"
+                @update:model-value="setNested(['grid3D', 'viewControl', 'autoRotate'], $event)"
+              />
+            </div>
+          </div>
+        </template>
+        <template v-else-if="props.option.globe">
+          <div class="grid grid-cols-2 gap-2.5 items-center">
+            <div class="space-y-1">
+              <label class="text-xs text-muted-foreground">球体半径 (globeRadius)</label>
+              <Input
+                type="number"
+                min="20"
+                :model-value="getNested(['globe', 'globeRadius'], 80)"
+                @update:model-value="setNested(['globe', 'globeRadius'], Math.max(20, Number($event) || 80))"
+              />
+            </div>
+            <div class="flex items-center justify-between pt-4">
+              <span class="text-xs text-muted-foreground">自动旋转</span>
+              <Switch
+                :model-value="Boolean(getNested(['globe', 'viewControl', 'autoRotate'], true))"
+                @update:model-value="setNested(['globe', 'viewControl', 'autoRotate'], $event)"
+              />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <label class="text-xs text-muted-foreground">旋转速度 (autoRotateSpeed)</label>
+              <Input
+                type="number"
+                min="1"
+                :model-value="getNested(['globe', 'viewControl', 'autoRotateSpeed'], 10)"
+                @update:model-value="setNested(['globe', 'viewControl', 'autoRotateSpeed'], Math.max(1, Number($event) || 10))"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs text-muted-foreground">视角距离 (distance)</label>
+              <Input
+                type="number"
+                min="50"
+                :model-value="getNested(['globe', 'viewControl', 'distance'], 150)"
+                @update:model-value="setNested(['globe', 'viewControl', 'distance'], Math.max(50, Number($event) || 150))"
+              />
+            </div>
+          </div>
+        </template>
+      </div>
+      </CollapseTransition>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 9E. CALENDAR COORDINATE SYSTEM (日历坐标系)                               -->
+    <!-- ========================================================================= -->
+    <div data-option-group="calendar" v-if="props.mode === 'instance' && hasCalendarCoord" class="rounded-md border border-border bg-background overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        @click="toggleSection('calendar')"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.calendar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
+          <span>日历坐标系 (calendar)</span>
+        </div>
+      </button>
+      <CollapseTransition>
+      <div v-if="openSections.calendar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">排布方向 (orient)</label>
+            <Select
+              :model-value="getNested(['calendar', 'orient'], 'horizontal')"
+              :options="[
+                { label: '水平 (horizontal)', value: 'horizontal' },
+                { label: '垂直 (vertical)', value: 'vertical' }
+              ]"
+              @update:model-value="setNested(['calendar', 'orient'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">日期范围 (range)</label>
+            <Input
+              :model-value="String(getNested(['calendar', 'range'], '2025'))"
+              placeholder="如 2025 或 2025-03"
+              @update:model-value="setNested(['calendar', 'range'], String($event))"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 items-center">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">单元格尺寸 (cellSize)</label>
+            <Input
+              :model-value="Array.isArray(getNested(['calendar', 'cellSize'], undefined)) ? getNested(['calendar', 'cellSize'], ['auto', 14]).join(',') : String(getNested(['calendar', 'cellSize'], 20))"
+              placeholder="auto,14 或 20"
+              @update:model-value="updateCalendarCellSize($event)"
+            />
+          </div>
+          <div class="flex items-center justify-between pt-4">
+            <span class="text-xs text-muted-foreground">显示年份 (yearLabel)</span>
+            <Switch
+              :model-value="Boolean(getNested(['calendar', 'yearLabel', 'show'], true))"
+              @update:model-value="setNested(['calendar', 'yearLabel', 'show'], $event)"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">星期文字色 (dayLabel)</label>
+            <ColorPicker
+              :model-value="getNested(['calendar', 'dayLabel', 'color'], '#a1a1aa')"
+              @update:model-value="setNested(['calendar', 'dayLabel', 'color'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">月份文字色 (monthLabel)</label>
+            <ColorPicker
+              :model-value="getNested(['calendar', 'monthLabel', 'color'], '#a1a1aa')"
+              @update:model-value="setNested(['calendar', 'monthLabel', 'color'], $event)"
+            />
+          </div>
+        </div>
+      </div>
+      </CollapseTransition>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 9F. SINGLE AXIS COORDINATE SYSTEM (单轴坐标系)                            -->
+    <!-- ========================================================================= -->
+    <div data-option-group="singleAxis" v-if="props.mode === 'instance' && hasSingleAxisCoord" class="rounded-md border border-border bg-background overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        @click="toggleSection('singleAxis')"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.singleAxis ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
+          <span>单轴坐标系 (singleAxis)</span>
+        </div>
+      </button>
+      <CollapseTransition>
+      <div v-if="openSections.singleAxis" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">轴类型 (type)</label>
+            <Select
+              :model-value="getNested(['singleAxis', 'type'], 'time')"
+              :options="[
+                { label: '时间轴 (time)', value: 'time' },
+                { label: '数值轴 (value)', value: 'value' },
+                { label: '类目轴 (category)', value: 'category' }
+              ]"
+              @update:model-value="setNested(['singleAxis', 'type'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">朝向 (orient)</label>
+            <Select
+              :model-value="getNested(['singleAxis', 'orient'], 'horizontal')"
+              :options="[
+                { label: '水平 (horizontal)', value: 'horizontal' },
+                { label: '垂直 (vertical)', value: 'vertical' }
+              ]"
+              @update:model-value="setNested(['singleAxis', 'orient'], $event)"
+            />
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">刻度文字色 (axisLabel.color)</label>
+          <ColorPicker
+            :model-value="getNested(['singleAxis', 'axisLabel', 'color'], '#a1a1aa')"
+            @update:model-value="setNested(['singleAxis', 'axisLabel', 'color'], $event)"
+          />
+        </div>
+      </div>
+      </CollapseTransition>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 9G. PARALLEL COORDINATE SYSTEM (平行坐标系)                               -->
+    <!-- ========================================================================= -->
+    <div data-option-group="parallel" v-if="props.mode === 'instance' && hasParallelCoord" class="rounded-md border border-border bg-background overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        @click="toggleSection('parallel')"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.parallel ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
+          <span>平行坐标系 (parallel)</span>
+        </div>
+      </button>
+      <CollapseTransition>
+      <div v-if="openSections.parallel" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">轴排布方向 (layout)</label>
+            <Select
+              :model-value="getNested(['parallel', 'layout'], 'horizontal')"
+              :options="[
+                { label: '水平 (horizontal)', value: 'horizontal' },
+                { label: '垂直 (vertical)', value: 'vertical' }
+              ]"
+              @update:model-value="setNested(['parallel', 'layout'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">轴扩展交互 (axisExpandable)</label>
+            <div class="pt-1">
+              <Switch
+                :model-value="Boolean(getNested(['parallel', 'axisExpandable'], false))"
+                @update:model-value="setNested(['parallel', 'axisExpandable'], $event)"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-muted-foreground">默认轴标签色 (parallelAxisDefault)</label>
+          <ColorPicker
+            :model-value="getNested(['parallel', 'parallelAxisDefault', 'axisLabel', 'color'], '#a1a1aa')"
+            @update:model-value="setNested(['parallel', 'parallelAxisDefault', 'axisLabel', 'color'], $event)"
+          />
+        </div>
+      </div>
+      </CollapseTransition>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 9H. POLAR COORDINATE SYSTEM (极坐标系)                                    -->
+    <!-- ========================================================================= -->
+    <div data-option-group="polar" v-if="props.mode === 'instance' && hasPolarCoord" class="rounded-md border border-border bg-background overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        @click="toggleSection('polar')"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.polar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
+          <span>极坐标系 (polar / angleAxis)</span>
+        </div>
+      </button>
+      <CollapseTransition>
+      <div v-if="openSections.polar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">极坐标半径 (polar.radius)</label>
+            <Input
+              :model-value="String(getNested(['polar', 'radius'], '75%'))"
+              @update:model-value="setNested(['polar', 'radius'], String($event))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground">起始角度 (angleAxis.startAngle)</label>
+            <Input
+              type="number"
+              :model-value="getNested(['angleAxis', 'startAngle'], 90)"
+              @update:model-value="setNested(['angleAxis', 'startAngle'], Number($event))"
+            />
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-muted-foreground">顺时针刻度 (angleAxis.clockwise)</span>
+          <Switch
+            :model-value="getNested(['angleAxis', 'clockwise'], true) !== false"
+            @update:model-value="setNested(['angleAxis', 'clockwise'], $event)"
+          />
+        </div>
+      </div>
+      </CollapseTransition>
+    </div>
+
+    <div
+      data-option-group="code"
+      class="rounded-md border border-border bg-background overflow-hidden"
+    >
       <div class="flex items-center justify-between border-b border-border px-3 py-2 bg-muted/30">
         <div class="flex items-center gap-1.5 font-medium">
           <Code2 class="h-4 w-4 text-primary" />
@@ -1259,6 +1849,28 @@ function toggleDataZoom(type: 'inside' | 'slider', enabled: boolean) {
           {{ jsonError }}
         </p>
       </div>
+    </div>
+    </div>
+
+    <!-- Floating Vertical Option Group Filter Rail (Top-Right, 50px wide, max-h 640px) -->
+    <div
+      class="floating-filter-rail sticky top-2 z-10 flex w-[50px] max-h-[640px] shrink-0 flex-col gap-1 overflow-y-auto rounded-lg border border-border/80 bg-card/90 p-1 shadow-md backdrop-blur-md"
+    >
+      <button
+        v-for="nav in optionGroupNavItems"
+        :key="nav.key"
+        type="button"
+        class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-all active:scale-95 cursor-pointer"
+        :class="
+          activeQuickGroup === nav.key
+            ? 'bg-[#22C55E] text-white font-semibold shadow-sm'
+            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+        "
+        :title="nav.title"
+        @click="scrollToOptionGroup(nav.key)"
+      >
+        {{ nav.label }}
+      </button>
     </div>
   </div>
 </template>

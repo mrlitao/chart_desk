@@ -279,6 +279,7 @@ onBeforeUnmount(() => {
       v-model:open="isModalOpen"
       :title="props.title"
       max-width-class="max-w-4xl"
+      :close-on-backdrop="false"
     >
       <template #default="{ isScreenFull }">
         <div class="space-y-3" :class="isScreenFull ? 'flex-1 flex flex-col h-full overflow-hidden' : ''">

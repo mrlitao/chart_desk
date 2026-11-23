@@ -16,7 +16,9 @@ import {
   Moon,
   Monitor,
   Save,
-  ExternalLink
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-vue-next'
 import type { ChartDeskSchema, ChartDeskSavePayload } from '@/core/types/schema'
 import { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
@@ -29,6 +31,7 @@ import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import Badge from '@/components/ui/Badge.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import SvgIcon from '@/components/ui/SvgIcon.vue'
 import FullscreenLoading from '@/components/ui/FullscreenLoading.vue'
 import type { ChartEditorProps } from './types'
 
@@ -48,6 +51,8 @@ const engineInstance = reactive(
 ) as unknown as ChartDeskEngine
 
 const isPreviewMode = ref(false)
+const leftCollapsed = ref(false)
+const rightCollapsed = ref(false)
 const jsonModalOpen = ref(false)
 const jsonEditorContent = ref('')
 const jsonModalError = ref<string | null>(null)
@@ -289,7 +294,7 @@ defineExpose({
           "
           @click="isPreviewMode = false"
         >
-          <Pencil class="h-3.5 w-3.5" />
+          <SvgIcon :icon="Pencil" class="text-sm" />
           <span>编辑组件 (ChartEditor)</span>
         </button>
         <button
@@ -302,7 +307,7 @@ defineExpose({
           "
           @click="isPreviewMode = true"
         >
-          <Eye class="h-3.5 w-3.5" />
+          <SvgIcon :icon="Eye" class="text-sm" />
           <span>预览组件 (ChartRenderer)</span>
         </button>
       </div>
@@ -324,7 +329,7 @@ defineExpose({
             :title="opt.label"
             @click="setThemeMode(opt.key)"
           >
-            <component :is="opt.icon" class="h-4 w-4" />
+            <SvgIcon :icon="opt.icon" class="text-base" />
           </button>
         </div>
 
@@ -338,7 +343,7 @@ defineExpose({
             title="保存：向外部抛出最终 JSON 与绘制区缩略图 (PNG)"
             @click="handleSave"
           >
-            <Save class="h-4 w-4" />
+            <SvgIcon :icon="Save" class="text-base" />
             <span>{{ isSaving ? '保存中…' : '保存' }}</span>
           </Button>
           <DropdownMenu :items="saveMenuItems" label="更多操作" @select="onSaveMenuSelect" />
@@ -350,13 +355,27 @@ defineExpose({
     <div v-if="!isPreviewMode" class="flex flex-1 overflow-hidden">
       <!-- Left Panel (Resizable 240px ~ 480px) -->
       <LeftPresetPanel
+        v-show="!leftCollapsed"
         :engine="engineInstance"
         :width="leftPanelWidth"
         @change="notifyChange"
       />
 
+      <!-- Left Collapse/Expand Toggle (Flush against Left Panel when expanded, Left Edge when collapsed) -->
+      <div class="relative w-0 shrink-0 z-40">
+        <button
+          type="button"
+          :title="leftCollapsed ? '展开左侧组件栏' : '收起左侧组件栏'"
+          class="absolute left-0 top-1/2 -translate-y-1/2 flex w-[18px] h-[80px] text-[20px] items-center justify-center rounded-r-md border border-l-0 border-border bg-card/90 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-accent hover:text-[#22C55E] active:scale-95"
+          @click="leftCollapsed = !leftCollapsed"
+        >
+          <SvgIcon :icon="leftCollapsed ? ChevronRight : ChevronLeft" />
+        </button>
+      </div>
+
       <!-- Left Resize Splitter Handle -->
       <div
+        v-show="!leftCollapsed"
         class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingLeft ? 'bg-primary/60' : ''"
         title="左右拖拽调节左侧面板宽度 (240px ~ 480px)"
@@ -368,14 +387,28 @@ defineExpose({
 
       <!-- Right Resize Splitter Handle -->
       <div
+        v-show="!rightCollapsed"
         class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingRight ? 'bg-primary/60' : ''"
         title="左右拖拽调节右侧面板宽度 (320px ~ 620px)"
         @mousedown="startResizeRight"
       />
 
+      <!-- Right Collapse/Expand Toggle (Flush against Right Panel when expanded, Right Edge when collapsed) -->
+      <div class="relative w-0 shrink-0 z-40">
+        <button
+          type="button"
+          :title="rightCollapsed ? '展开右侧属性栏' : '收起右侧属性栏'"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex w-[18px] h-[80px] text-[20px] items-center justify-center rounded-l-md border border-r-0 border-border bg-card/90 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-accent hover:text-[#22C55E] active:scale-95"
+          @click="rightCollapsed = !rightCollapsed"
+        >
+          <SvgIcon :icon="rightCollapsed ? ChevronLeft : ChevronRight" />
+        </button>
+      </div>
+
       <!-- Right Panel (Resizable 320px ~ 620px) -->
       <RightInspector
+        v-show="!rightCollapsed"
         :engine="engineInstance"
         :width="rightPanelWidth"
         @change="notifyChange"
@@ -391,6 +424,7 @@ defineExpose({
       v-model:open="jsonModalOpen"
       title="JSON 描述文件 — 导出与加载渲染"
       max-width-class="max-w-4xl"
+      :close-on-backdrop="false"
     >
       <template #default="{ isScreenFull }">
         <div class="space-y-3 text-sm" :class="isScreenFull ? 'flex-1 flex flex-col h-full overflow-hidden' : ''">

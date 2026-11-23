@@ -8,11 +8,13 @@ interface Props {
   title: string
   description?: string
   maxWidthClass?: string
+  closeOnBackdrop?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   description: '',
-  maxWidthClass: 'max-w-3xl'
+  maxWidthClass: 'max-w-3xl',
+  closeOnBackdrop: true
 })
 
 const emit = defineEmits<{
@@ -77,7 +79,7 @@ function startDrag(event: MouseEvent) {
       v-if="props.open"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px]"
       :class="isScreenFull ? 'p-0' : 'p-4'"
-      @mousedown.self="emit('update:open', false)"
+      @mousedown.self="props.closeOnBackdrop && emit('update:open', false)"
     >
       <div
         :class="

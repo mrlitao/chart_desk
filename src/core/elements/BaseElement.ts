@@ -20,7 +20,13 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
     this.id = schema.id
     this.name = schema.name
     this.presetKey = schema.presetKey
-    this.frame = { ...schema.frame }
+    this.frame = {
+      xUnit: 'px',
+      yUnit: 'px',
+      widthUnit: 'px',
+      heightUnit: 'px',
+      ...schema.frame
+    }
     this.style = { ...schema.style }
     this.dataBinding = {
       mode: schema.dataBinding.mode,
@@ -34,14 +40,25 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
 
   public setPosition(x: number, y: number): void {
     if (this.frame.locked) return
-    this.frame.x = Math.round(x)
-    this.frame.y = Math.round(y)
+    const formatPos = (v: number, unit?: string) => {
+      if (!unit || unit === 'px') return Math.round(v)
+      const clamped = Math.min(100, Math.max(-100, v))
+      return Math.round(clamped * 100) / 100
+    }
+    this.frame.x = formatPos(x, this.frame.xUnit)
+    this.frame.y = formatPos(y, this.frame.yUnit)
   }
 
   public setSize(width: number, height: number): void {
     if (this.frame.locked) return
-    this.frame.width = Math.max(40, Math.round(width))
-    this.frame.height = Math.max(30, Math.round(height))
+    const isWidthPx = !this.frame.widthUnit || this.frame.widthUnit === 'px'
+    const isHeightPx = !this.frame.heightUnit || this.frame.heightUnit === 'px'
+    const minW = isWidthPx ? 20 : 1
+    const minH = isHeightPx ? 20 : 1
+    const roundSize = (v: number, isPx: boolean) =>
+      isPx ? Math.round(v) : Math.round(v * 100) / 100
+    this.frame.width = Math.max(minW, roundSize(width, isWidthPx))
+    this.frame.height = Math.max(minH, roundSize(height, isHeightPx))
   }
 
   public updateFrame(partial: Partial<ElementFrame>): void {

@@ -110,11 +110,25 @@ const singleTabs = computed(() => {
 
 const sizeUnitOptions = SIZE_UNIT_OPTIONS
 
-function applyCanvasSizePreset(w: number, h: number) {
+function applyCanvasSizePreset(
+  w: number,
+  h: number,
+  wUnit: SizeUnit = 'px',
+  hUnit: SizeUnit = 'px'
+) {
   props.engine.canvas.width = w
   props.engine.canvas.height = h
-  props.engine.canvas.widthUnit = 'px'
-  props.engine.canvas.heightUnit = 'px'
+  props.engine.canvas.widthUnit = wUnit
+  props.engine.canvas.heightUnit = hUnit
+  emit('change')
+}
+
+function applyElementSizePreset(w: number, h: number, unit: SizeUnit = '%') {
+  const el = activeElement.value
+  if (!el || el.frame.locked) return
+  el.frame.widthUnit = unit
+  el.frame.heightUnit = unit
+  el.setSize(w, h)
   emit('change')
 }
 
@@ -334,7 +348,7 @@ function updateMultiStyle(key: string, val: any) {
       </div>
 
       <!-- Canvas Tab 1: Basic Canvas Settings + Global Font + Global ECharts Option -->
-      <div v-if="canvasTab === 'basic'" class="flex-1 overflow-y-auto p-3.5 space-y-4 text-sm">
+      <div v-if="canvasTab === 'basic'" class="flex-1 overflow-y-auto p-1 space-y-4 text-sm">
         <div class="space-y-3 rounded-md border border-border bg-background p-3">
           <div class="tech-group-header">
             <span>图纸尺寸与背景</span>
@@ -372,14 +386,14 @@ function updateMultiStyle(key: string, val: any) {
           </div>
 
           <div class="flex items-center gap-1.5 pt-0.5">
+            <Button variant="outline" size="xs" class="flex-1" @click="applyCanvasSizePreset(100, 100, 'vw', 'vh')">
+              100vw×100vh
+            </Button>
             <Button variant="outline" size="xs" class="flex-1" @click="applyCanvasSizePreset(1920, 1080)">
               1920×1080
             </Button>
             <Button variant="outline" size="xs" class="flex-1" @click="applyCanvasSizePreset(1440, 900)">
               1440×900
-            </Button>
-            <Button variant="outline" size="xs" class="flex-1" @click="applyCanvasSizePreset(1280, 760)">
-              1280×760
             </Button>
           </div>
 
@@ -458,7 +472,7 @@ function updateMultiStyle(key: string, val: any) {
       </div>
 
       <!-- Canvas Tab 2: Global Multi-Protocol Data Sources (Array<HTTP | SSE | MQTT>) -->
-      <div v-else class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-sm">
+      <div v-else class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
         <!-- Global Protocol Stats Summary at Top (Protocol Counts, not Request Counts) -->
         <div class="grid grid-cols-4 gap-1.5 rounded-md border border-border/70 bg-background px-2.5 py-2 text-center text-xs">
           <div>
@@ -573,7 +587,7 @@ function updateMultiStyle(key: string, val: any) {
       </div>
 
       <!-- Single Tab 1: Position, Alignment to Canvas, Layout Mode, Background -->
-      <div v-if="singleTab === 'layout'" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-sm">
+      <div v-if="singleTab === 'layout'" class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
         <div class="rounded-md border border-border bg-background p-3 space-y-2.5">
           <div class="font-semibold">相对图纸快捷对齐与层级</div>
           <div class="grid grid-cols-6 gap-1.5">
@@ -633,18 +647,22 @@ function updateMultiStyle(key: string, val: any) {
               <label class="text-sm text-muted-foreground">X 坐标</label>
               <UnitInput
                 :model-value="activeElement.frame.x"
-                unit="px"
-                :unit-options="[{ label: 'px', value: 'px' }]"
+                :unit="activeElement.frame.xUnit || 'px'"
+                :min="activeElement.frame.xUnit && activeElement.frame.xUnit !== 'px' ? -100 : undefined"
+                :max="activeElement.frame.xUnit && activeElement.frame.xUnit !== 'px' ? 100 : undefined"
                 @update:model-value="activeElement.setPosition(Number($event), activeElement.frame.y); emit('change')"
+                @update:unit="activeElement.frame.xUnit = $event as any; activeElement.setPosition(activeElement.frame.x, activeElement.frame.y); emit('change')"
               />
             </div>
             <div class="space-y-1.5">
               <label class="text-sm text-muted-foreground">Y 坐标</label>
               <UnitInput
                 :model-value="activeElement.frame.y"
-                unit="px"
-                :unit-options="[{ label: 'px', value: 'px' }]"
+                :unit="activeElement.frame.yUnit || 'px'"
+                :min="activeElement.frame.yUnit && activeElement.frame.yUnit !== 'px' ? -100 : undefined"
+                :max="activeElement.frame.yUnit && activeElement.frame.yUnit !== 'px' ? 100 : undefined"
                 @update:model-value="activeElement.setPosition(activeElement.frame.x, Number($event)); emit('change')"
+                @update:unit="activeElement.frame.yUnit = $event as any; activeElement.setPosition(activeElement.frame.x, activeElement.frame.y); emit('change')"
               />
             </div>
             <div class="space-y-1.5">
@@ -684,6 +702,17 @@ function updateMultiStyle(key: string, val: any) {
               />
             </div>
           </div>
+          <div class="flex items-center gap-1.5 pt-0.5">
+            <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(33.33, 50, '%')">
+              33%×50%
+            </Button>
+            <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(50, 50, '%')">
+              50%×50%
+            </Button>
+            <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(100, 50, '%')">
+              100%×50%
+            </Button>
+          </div>
           <div class="flex items-center justify-between pt-1">
             <span class="text-muted-foreground">锁定组件位置与尺寸</span>
             <Switch
@@ -701,7 +730,7 @@ function updateMultiStyle(key: string, val: any) {
       </div>
 
       <!-- Single Tab 2: ECharts Option / Text & Gradient & DateTime / DataV Config / SVG Config -->
-      <div v-else-if="singleTab === 'option'" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-sm">
+      <div v-else-if="singleTab === 'option'" class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
         <!-- 1. ECharts Option Editor -->
         <template v-if="activeElement instanceof ChartElement">
           <EChartsOptionEditor
@@ -1134,7 +1163,7 @@ function updateMultiStyle(key: string, val: any) {
       </div>
 
       <!-- Single Tab 3: Data Protocol Binding & Monaco Callback -->
-      <div v-else-if="singleTab === 'data'" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-sm">
+      <div v-else-if="singleTab === 'data'" class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
         <div class="rounded-md border border-border bg-background p-3 space-y-3">
           <div class="font-semibold">数据获取方式</div>
           <Select
@@ -1219,7 +1248,7 @@ function updateMultiStyle(key: string, val: any) {
         <Badge variant="default">已选 {{ selectedElements.length }} 项</Badge>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-3.5 space-y-4 text-sm">
+      <div class="flex-1 overflow-y-auto p-1 space-y-4 text-sm">
         <div class="rounded-md border border-border bg-background p-3 space-y-2.5">
           <div class="font-semibold">多图形相对对齐 (Relative to Selection)</div>
           <div class="grid grid-cols-3 gap-2">

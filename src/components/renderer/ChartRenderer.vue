@@ -112,8 +112,8 @@ defineExpose({
             v-if="el.frame.visible"
             class="absolute"
             :style="{
-              left: `${el.frame.x}px`,
-              top: `${el.frame.y}px`,
+              left: `${el.frame.x}${el.frame.xUnit || 'px'}`,
+              top: `${el.frame.y}${el.frame.yUnit || 'px'}`,
               width: `${el.frame.width}${el.frame.widthUnit || 'px'}`,
               height: `${el.frame.height}${el.frame.heightUnit || 'px'}`,
               zIndex: el.frame.zIndex,

@@ -33,6 +33,8 @@ import {
 } from 'lucide-vue-next'
 import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
 import { resolveDimensionPx } from '@/utils/unit'
+import { isLightHexColor } from '@/utils/color'
+import { useThemeMode } from '@/composables/useThemeMode'
 import ElementNodeView from '@/components/renderer/ElementNodeView.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -43,6 +45,12 @@ export interface CenterCanvasProps {
 }
 
 const props = defineProps<CenterCanvasProps>()
+const { isDark } = useThemeMode()
+const gridDotColor = computed(() => {
+  const bg = props.engine.canvas.backgroundColor?.trim()
+  const isLight = bg && bg !== 'transparent' ? isLightHexColor(bg) : !isDark.value
+  return isLight ? 'rgba(15, 23, 42, 0.35)' : 'rgba(255, 255, 255, 0.45)'
+})
 const emit = defineEmits<{
   (e: 'change'): void
 }>()
@@ -230,7 +238,7 @@ function handleWheel(event: WheelEvent) {
 
 function snapValue(val: number): number {
   if (props.engine.canvas.layoutMode !== 'grid') return Math.round(val)
-  const step = Math.max(4, props.engine.canvas.gridSize || 16)
+  const step = Math.max(4, props.engine.canvas.gridSize || 30)
   return Math.round(val / step) * step
 }
 
@@ -1000,10 +1008,9 @@ function getHandlePositionClass(dir: ResizeDir): string {
         <div
           v-if="props.engine.canvas.showGrid"
           data-export-ignore
-          class="pointer-events-none absolute inset-0 opacity-20"
+          class="pointer-events-none absolute inset-0 opacity-40"
           :style="{
-            backgroundImage:
-              'radial-gradient(rgba(255,255,255,0.65) 1px, transparent 1px)',
+            backgroundImage: `radial-gradient(${gridDotColor} 1px, transparent 1px)`,
             backgroundSize: `${props.engine.canvas.gridSize}px ${props.engine.canvas.gridSize}px`
           }"
         />
@@ -1042,8 +1049,8 @@ function getHandlePositionClass(dir: ResizeDir): string {
                   : 'cursor-move'
             ]"
             :style="{
-              left: `${el.frame.x}px`,
-              top: `${el.frame.y}px`,
+              left: `${el.frame.x}${el.frame.xUnit || 'px'}`,
+              top: `${el.frame.y}${el.frame.yUnit || 'px'}`,
               width: `${el.frame.width}${el.frame.widthUnit || 'px'}`,
               height: `${el.frame.height}${el.frame.heightUnit || 'px'}`,
               zIndex: el.frame.zIndex,
@@ -1060,7 +1067,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
             >
               <span>{{ el.name }}</span>
               <span class="font-mono opacity-85">
-                ({{ el.frame.x }}, {{ el.frame.y }} · {{ el.frame.width }}{{ el.frame.widthUnit || 'px' }}×{{ el.frame.height }}{{ el.frame.heightUnit || 'px' }})
+                ({{ el.frame.x }}{{ el.frame.xUnit || 'px' }}, {{ el.frame.y }}{{ el.frame.yUnit || 'px' }} · {{ el.frame.width }}{{ el.frame.widthUnit || 'px' }}×{{ el.frame.height }}{{ el.frame.heightUnit || 'px' }})
               </span>
               <span v-if="el.frame.locked" class="rounded bg-black/20 px-1 text-[11px]">
                 锁定

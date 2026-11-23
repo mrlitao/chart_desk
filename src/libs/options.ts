@@ -221,3 +221,31 @@ export const HTTP_METHOD_OPTIONS: SelectOption[] = [
  * 单像素单位选项（用于固定 px 输入框）
  */
 export const PX_ONLY_UNIT_OPTIONS: SelectOption[] = [{ label: 'px', value: 'px' }]
+
+/**
+ * 系列坐标系类型选项 (series.coordinateSystem)
+ */
+export const COORDINATE_SYSTEM_OPTIONS: SelectOption[] = [
+  { label: '直角坐标系 (cartesian2d)', value: 'cartesian2d' },
+  { label: '极坐标系 (polar)', value: 'polar' },
+  { label: '地理坐标系 (geo)', value: 'geo' },
+  { label: '日历坐标系 (calendar)', value: 'calendar' },
+  { label: '矩阵坐标系 (matrix)', value: 'matrix' }
+]
+
+/**
+ * 布局方向选项 (candlestick/boxplot layout)
+ */
+export const LAYOUT_DIRECTION_OPTIONS: SelectOption[] = [
+  { label: '水平排布 (horizontal)', value: 'horizontal' },
+  { label: '垂直排布 (vertical)', value: 'vertical' }
+]
+
+/**
+ * 和弦图连线颜色模式 (series-chord.lineStyle.color)
+ */
+export const CHORD_LINE_COLOR_OPTIONS: SelectOption[] = [
+  { label: '渐变色 (gradient)', value: 'gradient' },
+  { label: '随源节点 (source)', value: 'source' },
+  { label: '随目标节点 (target)', value: 'target' }
+]

@@ -1,6 +1,31 @@
 /**
  * UI 基础组件 Props 类型声明
  */
+import type { Component } from 'vue'
+
+export interface SvgIconProps {
+  /** 图标组件（如 lucide-vue-next 或自定义 Vue SVG 组件） */
+  icon?: Component
+  /** 字体图标类名（如 iconfont icon-xxx） */
+  iconClass?: string
+  /** 原始 SVG 字符串 */
+  svg?: string
+  /** 图标尺寸，默认 1em（自动继承父级 font-size） */
+  size?: number | string
+  /** 图标主色（设置 CSS color） */
+  color?: string
+  /** 覆盖填充色（fill） */
+  fill?: string
+  /** 覆盖描边色（stroke） */
+  stroke?: string
+  /** 覆盖描边宽度（strokeWidth） */
+  strokeWidth?: number | string
+  /** 是否开启旋转动画 */
+  spin?: boolean
+  /** 辅助 title */
+  title?: string
+  class?: string
+}
 
 export interface BadgeProps {
   variant?: 'default' | 'secondary' | 'outline' | 'destructive'
