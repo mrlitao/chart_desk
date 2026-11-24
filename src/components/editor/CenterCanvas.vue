@@ -7,14 +7,6 @@ import {
   ZoomIn,
   ZoomOut,
   Grid,
-  AlignLeft,
-  AlignCenterHorizontal,
-  AlignRight,
-  AlignStartVertical,
-  AlignCenterVertical,
-  AlignEndVertical,
-  Columns3,
-  Rows3,
   Copy,
   ClipboardPaste,
   Trash2,
@@ -31,6 +23,7 @@ import {
   CheckSquare,
   Keyboard
 } from 'lucide-vue-next'
+import AlignmentButtonGroup from './AlignmentButtonGroup.vue'
 import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
 import { resolveDimensionPx, resolveElementUnitPx, pxDeltaToUnit } from '@/utils/unit'
 import { isLightHexColor } from '@/utils/color'
@@ -989,54 +982,25 @@ function getHandlePositionClass(dir: ResizeDir): string {
       </div>
 
       <!-- Center: Quick Alignment Actions when 1+ elements selected -->
-      <div v-if="props.engine.selection.selectedIds.length > 0" class="flex items-center gap-1">
-        <template v-if="props.engine.selection.selectedIds.length === 1">
-          <Button variant="ghost" size="icon" title="相对图纸左对齐" @click="props.engine.alignSelectedToCanvas('left'); emit('change')">
-            <AlignLeft class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="相对图纸水平居中" @click="props.engine.alignSelectedToCanvas('center-horizontal'); emit('change')">
-            <AlignCenterHorizontal class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="相对图纸右对齐" @click="props.engine.alignSelectedToCanvas('right'); emit('change')">
-            <AlignRight class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="相对图纸顶对齐" @click="props.engine.alignSelectedToCanvas('top'); emit('change')">
-            <AlignStartVertical class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="相对图纸垂直居中" @click="props.engine.alignSelectedToCanvas('center-vertical'); emit('change')">
-            <AlignCenterVertical class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="相对图纸底对齐" @click="props.engine.alignSelectedToCanvas('bottom'); emit('change')">
-            <AlignEndVertical class="h-4 w-4" />
-          </Button>
-        </template>
+      <div v-if="props.engine.selection.selectedIds.length > 0" class="flex items-center gap-1.5">
+        <AlignmentButtonGroup
+          v-if="props.engine.selection.selectedIds.length === 1"
+          mode="canvas"
+          tooltip-placement="bottom"
+          @align="props.engine.alignSelectedToCanvas($event); emit('change')"
+        />
 
-        <template v-else>
-          <Button variant="ghost" size="icon" title="多图形左对齐" @click="props.engine.alignSelectedElements('left'); emit('change')">
-            <AlignLeft class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="多图形水平居中" @click="props.engine.alignSelectedElements('center-horizontal'); emit('change')">
-            <AlignCenterHorizontal class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="多图形右对齐" @click="props.engine.alignSelectedElements('right'); emit('change')">
-            <AlignRight class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="多图形顶对齐" @click="props.engine.alignSelectedElements('top'); emit('change')">
-            <AlignStartVertical class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="多图形垂直居中" @click="props.engine.alignSelectedElements('center-vertical'); emit('change')">
-            <AlignCenterVertical class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="多图形底对齐" @click="props.engine.alignSelectedElements('bottom'); emit('change')">
-            <AlignEndVertical class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="水平等间距分布" @click="props.engine.distributeSelectedElements('horizontal'); emit('change')">
-            <Columns3 class="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" title="垂直等间距分布" @click="props.engine.distributeSelectedElements('vertical'); emit('change')">
-            <Rows3 class="h-4 w-4" />
-          </Button>
-        </template>
+        <AlignmentButtonGroup
+          v-else
+          mode="selection"
+          :show-distribute="true"
+          :show-match-size="true"
+          :can-distribute="props.engine.selection.selectedIds.length >= 3"
+          tooltip-placement="bottom"
+          @align="props.engine.alignSelectedElements($event); emit('change')"
+          @distribute="props.engine.distributeSelectedElements($event); emit('change')"
+          @match-size="props.engine.matchSelectedElementsSize($event); emit('change')"
+        />
 
         <span class="text-muted-foreground mx-0.5">|</span>
         <Button variant="ghost" size="icon" title="复制 (Ctrl+C)" @click="props.engine.copySelected()">

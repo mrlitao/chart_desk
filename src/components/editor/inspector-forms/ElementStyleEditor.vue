@@ -36,7 +36,7 @@ function handleBgUpload(event: Event) {
     <div class="font-semibold">容器布局与背景外观</div>
 
     <div class="space-y-1.5">
-      <label class="text-sm text-muted-foreground">内部布局方式</label>
+      <label class="text-sm font-medium text-foreground/85">内部布局方式</label>
       <Select
         :model-value="props.modelValue.layoutMode"
         :options="ELEMENT_LAYOUT_OPTIONS"
@@ -45,7 +45,7 @@ function handleBgUpload(event: Event) {
     </div>
 
     <div class="space-y-1.5">
-      <label class="block text-sm text-muted-foreground">容器背景色</label>
+      <label class="block text-sm font-medium text-foreground/85">容器背景色</label>
       <ColorPicker
         :model-value="props.modelValue.backgroundColor"
         @update:model-value="updateStyle('backgroundColor', $event)"
@@ -54,7 +54,7 @@ function handleBgUpload(event: Event) {
 
     <div class="space-y-1.5">
       <div class="flex items-center justify-between">
-        <label class="text-sm text-muted-foreground">容器背景图</label>
+        <label class="text-sm font-medium text-foreground/85">容器背景图</label>
         <label class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline">
           <Upload class="h-3.5 w-3.5" />
           <span>上传</span>
@@ -69,7 +69,7 @@ function handleBgUpload(event: Event) {
     </div>
 
     <div v-if="props.modelValue.backgroundImage" class="space-y-1.5">
-      <label class="text-sm text-muted-foreground">背景填充模式</label>
+      <label class="text-sm font-medium text-foreground/85">背景填充模式</label>
       <Select
         :model-value="props.modelValue.backgroundSize"
         :options="BG_SIZE_OPTIONS"
@@ -79,7 +79,7 @@ function handleBgUpload(event: Event) {
 
     <div class="grid grid-cols-3 gap-2">
       <div class="space-y-1">
-        <label class="text-xs text-muted-foreground">内边距</label>
+        <label class="text-xs font-medium text-foreground/85">内边距</label>
         <UnitInput
           :model-value="props.modelValue.padding"
           unit="px"
@@ -89,7 +89,7 @@ function handleBgUpload(event: Event) {
         />
       </div>
       <div class="space-y-1">
-        <label class="text-xs text-muted-foreground">圆角</label>
+        <label class="text-xs font-medium text-foreground/85">圆角</label>
         <UnitInput
           :model-value="props.modelValue.borderRadius"
           unit="px"
@@ -99,7 +99,7 @@ function handleBgUpload(event: Event) {
         />
       </div>
       <div class="space-y-1">
-        <label class="text-xs text-muted-foreground">边框</label>
+        <label class="text-xs font-medium text-foreground/85">边框</label>
         <UnitInput
           :model-value="props.modelValue.borderWidth"
           unit="px"
@@ -112,14 +112,14 @@ function handleBgUpload(event: Event) {
 
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1">
-        <label class="block text-xs text-muted-foreground">容器边框颜色</label>
+        <label class="block text-xs font-medium text-foreground/85">容器边框颜色</label>
         <ColorPicker
           :model-value="props.modelValue.borderColor"
           @update:model-value="updateStyle('borderColor', $event)"
         />
       </div>
       <div class="space-y-1">
-        <label class="text-xs text-muted-foreground">透明度 (0~1)</label>
+        <label class="text-xs font-medium text-foreground/85">透明度 (0~1)</label>
         <Input
           type="number"
           step="0.05"

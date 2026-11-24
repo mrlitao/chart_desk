@@ -93,7 +93,7 @@ const headersText = computed({
   <div class="space-y-3 text-sm">
     <div v-if="props.showName" class="grid grid-cols-3 gap-2.5 items-center">
       <div class="col-span-2 space-y-1.5">
-        <label class="text-sm text-muted-foreground">数据源名称</label>
+        <label class="text-sm font-medium text-foreground/85">数据源名称</label>
         <Input
           :model-value="props.source.name"
           placeholder="例如：核心业务营收接口"
@@ -114,7 +114,7 @@ const headersText = computed({
     <!-- Protocol Selector + Fullscreen Loading Toggle -->
     <div class="grid grid-cols-3 gap-2.5 items-end">
       <div class="col-span-2 space-y-1.5">
-        <label class="text-sm text-muted-foreground flex items-center gap-1.5">
+        <label class="text-sm font-medium text-foreground/85 flex items-center gap-1.5">
           <Globe v-if="props.source.protocol === 'http'" class="h-3.5 w-3.5 text-sky-400" />
           <Radio v-else-if="props.source.protocol === 'sse'" class="h-3.5 w-3.5 text-emerald-400" />
           <Wifi v-else class="h-3.5 w-3.5 text-amber-400" />
@@ -139,7 +139,7 @@ const headersText = computed({
     <template v-if="props.source.protocol === 'http' && props.source.http">
       <div class="grid grid-cols-3 gap-2.5">
         <div class="space-y-1.5">
-          <label class="text-sm text-muted-foreground">请求方法</label>
+          <label class="text-sm font-medium text-foreground/85">请求方法</label>
           <Select
             :model-value="props.source.http.method"
             :options="[
@@ -152,7 +152,7 @@ const headersText = computed({
           />
         </div>
         <div class="col-span-2 space-y-1.5">
-          <label class="text-sm text-muted-foreground">轮询间隔 (ms, 0 为单次)</label>
+          <label class="text-sm font-medium text-foreground/85">轮询间隔 (ms, 0 为单次)</label>
           <Input
             type="number"
             :model-value="props.source.http.interval ?? 0"
@@ -161,7 +161,7 @@ const headersText = computed({
         </div>
       </div>
       <div class="space-y-1.5">
-        <label class="text-sm text-muted-foreground">请求地址 (URL)</label>
+        <label class="text-sm font-medium text-foreground/85">请求地址 (URL)</label>
         <Input
           :model-value="props.source.http.url"
           placeholder="https://api.example.com/metrics"
@@ -177,7 +177,7 @@ const headersText = computed({
       </div>
       <div class="grid grid-cols-3 gap-2.5">
         <div class="space-y-1.5">
-          <label class="text-sm text-muted-foreground">请求方式</label>
+          <label class="text-sm font-medium text-foreground/85">请求方式</label>
           <Select
             :model-value="props.source.sse.method || 'GET'"
             :options="[
@@ -188,7 +188,7 @@ const headersText = computed({
           />
         </div>
         <div class="space-y-1.5">
-          <label class="text-sm text-muted-foreground">事件名</label>
+          <label class="text-sm font-medium text-foreground/85">事件名</label>
           <Input
             :model-value="props.source.sse.eventName || 'message'"
             placeholder="message"
@@ -196,7 +196,7 @@ const headersText = computed({
           />
         </div>
         <div class="space-y-1.5">
-          <label class="text-sm text-muted-foreground">流间隔(ms)</label>
+          <label class="text-sm font-medium text-foreground/85">流间隔(ms)</label>
           <Input
             type="number"
             :model-value="props.source.sse.retryInterval ?? 5000"
@@ -205,7 +205,7 @@ const headersText = computed({
         </div>
       </div>
       <div class="space-y-1.5">
-        <label class="text-sm text-muted-foreground">SSE 服务端点 (URL)</label>
+        <label class="text-sm font-medium text-foreground/85">SSE 服务端点 (URL)</label>
         <Input
           :model-value="props.source.sse.url"
           placeholder="https://api.example.com/sse/stream"
@@ -217,7 +217,7 @@ const headersText = computed({
     <!-- MQTT Protocol Fields -->
     <template v-else-if="props.source.protocol === 'mqtt' && props.source.mqtt">
       <div class="space-y-1.5">
-        <label class="text-sm text-muted-foreground">MQTT Broker 地址 (ws:// 或 wss://)</label>
+        <label class="text-sm font-medium text-foreground/85">MQTT Broker 地址 (ws:// 或 wss://)</label>
         <Input
           :model-value="props.source.mqtt.brokerUrl"
           placeholder="wss://broker.emqx.io:8084/mqtt"
@@ -226,7 +226,7 @@ const headersText = computed({
       </div>
       <div class="grid grid-cols-3 gap-2.5">
         <div class="col-span-2 space-y-1.5">
-          <label class="text-sm text-muted-foreground">订阅主题 (Topic)</label>
+          <label class="text-sm font-medium text-foreground/85">订阅主题 (Topic)</label>
           <Input
             :model-value="props.source.mqtt.topic"
             placeholder="factory/sensor/#"
@@ -234,7 +234,7 @@ const headersText = computed({
           />
         </div>
         <div class="space-y-1.5">
-          <label class="text-sm text-muted-foreground">QoS 等级</label>
+          <label class="text-sm font-medium text-foreground/85">QoS 等级</label>
           <Select
             :model-value="String(props.source.mqtt.qos ?? 0)"
             :options="[
@@ -248,7 +248,7 @@ const headersText = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1.5">
-          <label class="text-sm text-muted-foreground">用户名 (可选)</label>
+          <label class="text-sm font-medium text-foreground/85">用户名 (可选)</label>
           <Input
             :model-value="props.source.mqtt.username || ''"
             placeholder="username"
@@ -256,7 +256,7 @@ const headersText = computed({
           />
         </div>
         <div class="space-y-1.5">
-          <label class="text-sm text-muted-foreground">密码 (可选)</label>
+          <label class="text-sm font-medium text-foreground/85">密码 (可选)</label>
           <Input
             type="password"
             :model-value="props.source.mqtt.password || ''"
@@ -269,7 +269,7 @@ const headersText = computed({
 
     <!-- Headers Editor for HTTP / SSE -->
     <div v-if="props.source.protocol === 'http' || props.source.protocol === 'sse'" class="space-y-1.5">
-      <label class="text-sm text-muted-foreground">请求头 Headers (JSON)</label>
+      <label class="text-sm font-medium text-foreground/85">请求头 Headers (JSON)</label>
       <MonacoCodeEditor
         :model-value="headersText"
         language="json"

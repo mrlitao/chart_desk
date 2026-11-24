@@ -62,29 +62,28 @@ const customItemStyleCode = computed({
 
 <template>
   <div class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5">
-    <div class="flex items-center justify-between">
-      <span class="text-xs font-semibold text-foreground">图形样式 (series.itemStyle)</span>
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-sm font-semibold text-foreground">图形样式 (itemStyle)</span>
       <Button
         v-if="hasItemStyle"
-        variant="ghost"
-        size="xs"
-        class="h-6 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/15"
-        title="清除/删除 series.itemStyle 配置"
+        variant="outline"
+        size="icon"
+        class="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+        title="删除 itemStyle 配置"
         @click="clearItemStyle"
       >
-        <Trash2 class="h-3.5 w-3.5 mr-1" />
-        <span>删除样式</span>
+        <Trash2 class="h-3.5 w-3.5" />
       </Button>
       <Button
         v-else
         variant="outline"
         size="xs"
-        class="h-6 px-2 text-xs"
-        title="添加 series.itemStyle 配置"
+        class="h-7 px-2.5 text-xs"
+        title="添加 itemStyle 配置"
         @click="addItemStyle"
       >
         <Plus class="h-3.5 w-3.5 mr-1" />
-        <span>添加样式</span>
+        <span>添加</span>
       </Button>
     </div>
 
@@ -93,7 +92,7 @@ const customItemStyleCode = computed({
         <!-- Row 1: 图形颜色 + 描边颜色 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="图形颜色 (itemStyle.color)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="图形颜色 (itemStyle.color)">
           图形颜色
         </label>
         <ColorPicker
@@ -103,7 +102,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="描边颜色 (itemStyle.borderColor)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="描边颜色 (itemStyle.borderColor)">
           描边颜色
         </label>
         <ColorPicker
@@ -116,7 +115,7 @@ const customItemStyleCode = computed({
     <!-- Row 2: 描边宽 + 描边线型 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="描边宽 (itemStyle.borderWidth)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="描边宽 (itemStyle.borderWidth)">
           描边宽
         </label>
         <UnitInput
@@ -129,7 +128,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="描边线型 (itemStyle.borderType)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="描边线型 (itemStyle.borderType)">
           描边线型
         </label>
         <Select
@@ -143,7 +142,7 @@ const customItemStyleCode = computed({
     <!-- Row 3: 圆角 + 不透明度 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="圆角 (itemStyle.borderRadius)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="圆角 (itemStyle.borderRadius)">
           圆角
         </label>
         <UnitInput
@@ -155,7 +154,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="不透明度 (itemStyle.opacity 0~1)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="不透明度 (itemStyle.opacity 0~1)">
           不透明度
         </label>
         <Input
@@ -172,7 +171,7 @@ const customItemStyleCode = computed({
     <!-- Row 4: 阴影颜色 + 阴影模糊 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="阴影颜色 (itemStyle.shadowColor)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影颜色 (itemStyle.shadowColor)">
           阴影颜色
         </label>
         <ColorPicker
@@ -181,7 +180,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="阴影模糊 (itemStyle.shadowBlur)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影模糊 (itemStyle.shadowBlur)">
           阴影模糊
         </label>
         <Input
@@ -196,7 +195,7 @@ const customItemStyleCode = computed({
     <!-- Row 5: 阴影 X 偏移 + 阴影 Y 偏移 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="阴影 X 偏移 (itemStyle.shadowOffsetX)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影 X 偏移 (itemStyle.shadowOffsetX)">
           阴影 X 偏移
         </label>
         <UnitInput
@@ -207,7 +206,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs text-muted-foreground" title="阴影 Y 偏移 (itemStyle.shadowOffsetY)">
+        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影 Y 偏移 (itemStyle.shadowOffsetY)">
           阴影 Y 偏移
         </label>
         <UnitInput

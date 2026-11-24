@@ -578,7 +578,7 @@ async function scrollToOptionGroup(key: string) {
         <!-- Custom Palette Color List -->
         <div class="space-y-1.5 pt-1">
           <div class="flex items-center justify-between">
-            <label class="text-xs text-muted-foreground">当前序列调色盘 (option.color)</label>
+            <label class="text-xs font-medium text-foreground/85">当前序列调色盘 (option.color)</label>
             <Button variant="outline" size="xs" @click="addPaletteColor">
               <Plus class="h-3 w-3" />
               <span>增加色值</span>
@@ -610,7 +610,7 @@ async function scrollToOptionGroup(key: string) {
 
         <!-- Global Font Family & Base Text Style -->
         <div class="space-y-1.5 pt-1 border-t border-border">
-          <label class="text-xs text-muted-foreground">图表全局字体 (textStyle.fontFamily)</label>
+          <label class="text-xs font-medium text-foreground/85">图表全局字体 (textStyle.fontFamily)</label>
           <Select
             :model-value="getNested(['textStyle', 'fontFamily'], FONT_FAMILY_PRESETS[0].value)"
             :options="FONT_FAMILY_PRESETS.map((f) => ({ label: f.label, value: f.value }))"
@@ -619,7 +619,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-xs text-muted-foreground">图表背景色 (option.backgroundColor)</label>
+          <label class="text-xs font-medium text-foreground/85">图表背景色 (option.backgroundColor)</label>
           <ColorPicker
             :model-value="getNested(['backgroundColor'], 'transparent')"
             @update:model-value="setNested(['backgroundColor'], $event)"
@@ -637,7 +637,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
           <div v-if="getNested(['animation'], true)" class="grid grid-cols-2 gap-2">
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">动画时长 (ms)</label>
+              <label class="text-xs font-medium text-foreground/85">动画时长 (ms)</label>
               <Input
                 type="number"
                 :model-value="getNested(['animationDuration'], 600)"
@@ -645,7 +645,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">缓动效果 (easing)</label>
+              <label class="text-xs font-medium text-foreground/85">缓动效果 (easing)</label>
               <Select
                 :model-value="getNested(['animationEasing'], 'cubicOut')"
                 :options="[
@@ -683,7 +683,7 @@ async function scrollToOptionGroup(key: string) {
       <CollapseTransition>
       <div v-if="openSections.textStyle" class="border-t border-border p-3 space-y-2.5 bg-card/50">
         <div class="space-y-1.5">
-          <label class="text-xs text-muted-foreground">
+          <label class="text-xs font-medium text-foreground/85">
             字体系列 (textStyle.fontFamily，覆盖 macOS / Windows 常用字体)
           </label>
           <Select
@@ -694,14 +694,14 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">文本颜色 (color)</label>
+            <label class="text-xs font-medium text-foreground/85">文本颜色 (color)</label>
             <ColorPicker
               :model-value="getNested(['textStyle', 'color'], '#a1a1aa')"
               @update:model-value="setNested(['textStyle', 'color'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">基础字号 (fontSize)</label>
+            <label class="text-xs font-medium text-foreground/85">基础字号 (fontSize)</label>
             <Input
               type="number"
               min="10"
@@ -713,7 +713,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">字体粗细 (fontWeight)</label>
+            <label class="text-xs font-medium text-foreground/85">字体粗细 (fontWeight)</label>
             <Select
               :model-value="String(getNested(['textStyle', 'fontWeight'], 'normal'))"
               :options="[
@@ -726,7 +726,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">字体风格 (fontStyle)</label>
+            <label class="text-xs font-medium text-foreground/85">字体风格 (fontStyle)</label>
             <Select
               :model-value="String(getNested(['textStyle', 'fontStyle'], 'normal'))"
               :options="[
@@ -768,7 +768,7 @@ async function scrollToOptionGroup(key: string) {
           />
         </div>
         <div class="space-y-1.5">
-          <label class="text-xs text-muted-foreground">主标题文本 (title.text)</label>
+          <label class="text-xs font-medium text-foreground/85">主标题文本 (title.text)</label>
           <Input
             :model-value="getNested(['title', 'text'], '')"
             placeholder="输入图表主标题..."
@@ -776,7 +776,7 @@ async function scrollToOptionGroup(key: string) {
           />
         </div>
         <div class="space-y-1.5">
-          <label class="text-xs text-muted-foreground">副标题文本 (title.subtext)</label>
+          <label class="text-xs font-medium text-foreground/85">副标题文本 (title.subtext)</label>
           <Input
             :model-value="getNested(['title', 'subtext'], '')"
             placeholder="输入副标题..."
@@ -785,7 +785,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">水平位置 (left)</label>
+            <label class="text-xs font-medium text-foreground/85">水平位置 (left)</label>
             <Select
               :model-value="getNested(['title', 'left'], 'left')"
               :options="[
@@ -797,7 +797,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">顶部距离 (top)</label>
+            <label class="text-xs font-medium text-foreground/85">顶部距离 (top)</label>
             <Input
               type="number"
               :model-value="getNested(['title', 'top'], 6)"
@@ -805,7 +805,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">主副间距 (gap)</label>
+            <label class="text-xs font-medium text-foreground/85">主副间距 (gap)</label>
             <Input
               type="number"
               :model-value="getNested(['title', 'itemGap'], 6)"
@@ -815,7 +815,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">主标题字号 (px)</label>
+            <label class="text-xs font-medium text-foreground/85">主标题字号 (px)</label>
             <Input
               type="number"
               :model-value="getNested(['title', 'textStyle', 'fontSize'], 14)"
@@ -823,7 +823,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">主标题字重</label>
+            <label class="text-xs font-medium text-foreground/85">主标题字重</label>
             <Select
               :model-value="String(getNested(['title', 'textStyle', 'fontWeight'], 600))"
               :options="[
@@ -836,14 +836,14 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">主标题文字颜色 (title.textStyle.color)</label>
+          <label class="text-xs font-medium text-foreground/85">主标题文字颜色 (title.textStyle.color)</label>
           <ColorPicker
             :model-value="getNested(['title', 'textStyle', 'color'], '#f4f4f5')"
             @update:model-value="setNested(['title', 'textStyle', 'color'], $event)"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">副标题文字颜色 (title.subtextStyle.color)</label>
+          <label class="text-xs font-medium text-foreground/85">副标题文字颜色 (title.subtextStyle.color)</label>
           <ColorPicker
             :model-value="getNested(['title', 'subtextStyle', 'color'], '#a1a1aa')"
             @update:model-value="setNested(['title', 'subtextStyle', 'color'], $event)"
@@ -880,7 +880,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">图例类型 (type)</label>
+            <label class="text-xs font-medium text-foreground/85">图例类型 (type)</label>
             <Select
               :model-value="getNested(['legend', 'type'], 'plain')"
               :options="[
@@ -891,7 +891,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">布局朝向 (orient)</label>
+            <label class="text-xs font-medium text-foreground/85">布局朝向 (orient)</label>
             <Select
               :model-value="getNested(['legend', 'orient'], 'horizontal')"
               :options="[
@@ -902,7 +902,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">标记图形 (icon)</label>
+            <label class="text-xs font-medium text-foreground/85">标记图形 (icon)</label>
             <Select
               :model-value="getNested(['legend', 'icon'], 'roundRect')"
               :options="[
@@ -916,7 +916,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">图例间距 (itemGap)</label>
+            <label class="text-xs font-medium text-foreground/85">图例间距 (itemGap)</label>
             <Input
               type="number"
               :model-value="getNested(['legend', 'itemGap'], 10)"
@@ -925,7 +925,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">图例文字颜色 (legend.textStyle.color)</label>
+          <label class="text-xs font-medium text-foreground/85">图例文字颜色 (legend.textStyle.color)</label>
           <ColorPicker
             :model-value="getNested(['legend', 'textStyle', 'color'], '#a1a1aa')"
             @update:model-value="setNested(['legend', 'textStyle', 'color'], $event)"
@@ -962,7 +962,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">触发类型 (trigger)</label>
+            <label class="text-xs font-medium text-foreground/85">触发类型 (trigger)</label>
             <Select
               :model-value="getNested(['tooltip', 'trigger'], 'axis')"
               :options="[
@@ -974,7 +974,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">指示器类型 (axisPointer)</label>
+            <label class="text-xs font-medium text-foreground/85">指示器类型 (axisPointer)</label>
             <Select
               :model-value="getNested(['tooltip', 'axisPointer', 'type'], 'line')"
               :options="[
@@ -989,14 +989,14 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">提示框背景色 (backgroundColor)</label>
+            <label class="text-xs font-medium text-foreground/85">提示框背景色 (backgroundColor)</label>
             <ColorPicker
               :model-value="getNested(['tooltip', 'backgroundColor'], 'rgba(24, 24, 27, 0.94)')"
               @update:model-value="setNested(['tooltip', 'backgroundColor'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">提示框文字颜色 (textStyle.color)</label>
+            <label class="text-xs font-medium text-foreground/85">提示框文字颜色 (textStyle.color)</label>
             <ColorPicker
               :model-value="getNested(['tooltip', 'textStyle', 'color'], '#f4f4f5')"
               @update:model-value="setNested(['tooltip', 'textStyle', 'color'], $event)"
@@ -1006,14 +1006,14 @@ async function scrollToOptionGroup(key: string) {
 
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">边框颜色 (borderColor)</label>
+            <label class="text-xs font-medium text-foreground/85">边框颜色 (borderColor)</label>
             <ColorPicker
               :model-value="getNested(['tooltip', 'borderColor'], '#27272a')"
               @update:model-value="setNested(['tooltip', 'borderColor'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">边框宽度 (borderWidth)</label>
+            <label class="text-xs font-medium text-foreground/85">边框宽度 (borderWidth)</label>
             <Input
               type="number"
               min="0"
@@ -1086,7 +1086,7 @@ async function scrollToOptionGroup(key: string) {
       <div v-if="openSections.grid" class="border-t border-border p-3 space-y-2.5 bg-card/50">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">上 (top)</label>
+            <label class="text-xs font-medium text-foreground/85">上 (top)</label>
             <UnitInput
               :model-value="getGridNumeric('top', 44)"
               :unit="getGridUnit('top')"
@@ -1098,7 +1098,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">右 (right)</label>
+            <label class="text-xs font-medium text-foreground/85">右 (right)</label>
             <UnitInput
               :model-value="getGridNumeric('right', 16)"
               :unit="getGridUnit('right')"
@@ -1110,7 +1110,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">下 (bottom)</label>
+            <label class="text-xs font-medium text-foreground/85">下 (bottom)</label>
             <UnitInput
               :model-value="getGridNumeric('bottom', 16)"
               :unit="getGridUnit('bottom')"
@@ -1122,7 +1122,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">左 (left)</label>
+            <label class="text-xs font-medium text-foreground/85">左 (left)</label>
             <UnitInput
               :model-value="getGridNumeric('left', 16)"
               :unit="getGridUnit('left')"
@@ -1227,7 +1227,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">映射类型 (type)</label>
+              <label class="text-xs font-medium text-foreground/85">映射类型 (type)</label>
               <Select
                 :model-value="getNested(['visualMap', 'type'], 'continuous')"
                 :options="[
@@ -1238,7 +1238,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">布局朝向 (orient)</label>
+              <label class="text-xs font-medium text-foreground/85">布局朝向 (orient)</label>
               <Select
                 :model-value="getNested(['visualMap', 'orient'], 'vertical')"
                 :options="[
@@ -1249,7 +1249,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">最小值 (min)</label>
+              <label class="text-xs font-medium text-foreground/85">最小值 (min)</label>
               <Input
                 type="number"
                 :model-value="getNested(['visualMap', 'min'], 0)"
@@ -1257,7 +1257,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">最大值 (max)</label>
+              <label class="text-xs font-medium text-foreground/85">最大值 (max)</label>
               <Input
                 type="number"
                 :model-value="getNested(['visualMap', 'max'], 100)"
@@ -1378,7 +1378,7 @@ async function scrollToOptionGroup(key: string) {
       </div>
       <div v-if="hasDataZoom" class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">起始百分比 (start %)</label>
+          <label class="text-xs font-medium text-foreground/85">起始百分比 (start %)</label>
           <Input
             type="number"
             min="0"
@@ -1388,7 +1388,7 @@ async function scrollToOptionGroup(key: string) {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">结束百分比 (end %)</label>
+          <label class="text-xs font-medium text-foreground/85">结束百分比 (end %)</label>
           <Input
             type="number"
             min="0"
@@ -1418,7 +1418,7 @@ async function scrollToOptionGroup(key: string) {
       <div v-if="openSections.radar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">雷达形状 (shape)</label>
+            <label class="text-xs font-medium text-foreground/85">雷达形状 (shape)</label>
             <Select
               :model-value="getNested(['radar', 'shape'], 'polygon')"
               :options="[
@@ -1429,7 +1429,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">分割段数 (splitNumber)</label>
+            <label class="text-xs font-medium text-foreground/85">分割段数 (splitNumber)</label>
             <Input
               type="number"
               min="1"
@@ -1440,14 +1440,14 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">半径 (radar.radius)</label>
+            <label class="text-xs font-medium text-foreground/85">半径 (radar.radius)</label>
             <Input
               :model-value="String(getNested(['radar', 'radius'], '65%'))"
               @update:model-value="setNested(['radar', 'radius'], String($event))"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">指示器文字色</label>
+            <label class="text-xs font-medium text-foreground/85">指示器文字色</label>
             <ColorPicker
               :model-value="getNested(['radar', 'axisName', 'color'], '#a1a1aa')"
               @update:model-value="setNested(['radar', 'axisName', 'color'], $event)"
@@ -1477,7 +1477,7 @@ async function scrollToOptionGroup(key: string) {
         <template v-if="props.option.grid3D">
           <div class="grid grid-cols-3 gap-2">
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">宽度 (boxWidth)</label>
+              <label class="text-xs font-medium text-foreground/85">宽度 (boxWidth)</label>
               <Input
                 type="number"
                 min="20"
@@ -1486,7 +1486,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">深度 (boxDepth)</label>
+              <label class="text-xs font-medium text-foreground/85">深度 (boxDepth)</label>
               <Input
                 type="number"
                 min="20"
@@ -1495,7 +1495,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">高度 (boxHeight)</label>
+              <label class="text-xs font-medium text-foreground/85">高度 (boxHeight)</label>
               <Input
                 type="number"
                 min="20"
@@ -1506,7 +1506,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
           <div class="grid grid-cols-2 gap-2.5 items-center">
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">视角距离 (distance)</label>
+              <label class="text-xs font-medium text-foreground/85">视角距离 (distance)</label>
               <Input
                 type="number"
                 min="40"
@@ -1526,7 +1526,7 @@ async function scrollToOptionGroup(key: string) {
         <template v-else-if="props.option.globe">
           <div class="grid grid-cols-2 gap-2.5 items-center">
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">球体半径 (globeRadius)</label>
+              <label class="text-xs font-medium text-foreground/85">球体半径 (globeRadius)</label>
               <Input
                 type="number"
                 min="20"
@@ -1544,7 +1544,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">旋转速度 (autoRotateSpeed)</label>
+              <label class="text-xs font-medium text-foreground/85">旋转速度 (autoRotateSpeed)</label>
               <Input
                 type="number"
                 min="1"
@@ -1553,7 +1553,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs text-muted-foreground">视角距离 (distance)</label>
+              <label class="text-xs font-medium text-foreground/85">视角距离 (distance)</label>
               <Input
                 type="number"
                 min="50"
@@ -1585,7 +1585,7 @@ async function scrollToOptionGroup(key: string) {
       <div v-if="openSections.calendar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">排布方向 (orient)</label>
+            <label class="text-xs font-medium text-foreground/85">排布方向 (orient)</label>
             <Select
               :model-value="getNested(['calendar', 'orient'], 'horizontal')"
               :options="[
@@ -1596,7 +1596,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">日期范围 (range)</label>
+            <label class="text-xs font-medium text-foreground/85">日期范围 (range)</label>
             <Input
               :model-value="String(getNested(['calendar', 'range'], '2025'))"
               placeholder="如 2025 或 2025-03"
@@ -1606,7 +1606,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5 items-center">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">单元格尺寸 (cellSize)</label>
+            <label class="text-xs font-medium text-foreground/85">单元格尺寸 (cellSize)</label>
             <Input
               :model-value="Array.isArray(getNested(['calendar', 'cellSize'], undefined)) ? getNested(['calendar', 'cellSize'], ['auto', 14]).join(',') : String(getNested(['calendar', 'cellSize'], 20))"
               placeholder="auto,14 或 20"
@@ -1623,14 +1623,14 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">星期文字色 (dayLabel)</label>
+            <label class="text-xs font-medium text-foreground/85">星期文字色 (dayLabel)</label>
             <ColorPicker
               :model-value="getNested(['calendar', 'dayLabel', 'color'], '#a1a1aa')"
               @update:model-value="setNested(['calendar', 'dayLabel', 'color'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">月份文字色 (monthLabel)</label>
+            <label class="text-xs font-medium text-foreground/85">月份文字色 (monthLabel)</label>
             <ColorPicker
               :model-value="getNested(['calendar', 'monthLabel', 'color'], '#a1a1aa')"
               @update:model-value="setNested(['calendar', 'monthLabel', 'color'], $event)"
@@ -1654,7 +1654,7 @@ async function scrollToOptionGroup(key: string) {
     >
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">轴类型 (type)</label>
+          <label class="text-xs font-medium text-foreground/85">轴类型 (type)</label>
           <Select
             :model-value="getNested(['singleAxis', 'type'], 'time')"
             :options="[
@@ -1666,7 +1666,7 @@ async function scrollToOptionGroup(key: string) {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">朝向 (orient)</label>
+          <label class="text-xs font-medium text-foreground/85">朝向 (orient)</label>
           <Select
             :model-value="getNested(['singleAxis', 'orient'], 'horizontal')"
             :options="ORIENT_OPTIONS"
@@ -1675,7 +1675,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
       </div>
       <div class="space-y-1">
-        <label class="text-xs text-muted-foreground">刻度文字色 (axisLabel.color)</label>
+        <label class="text-xs font-medium text-foreground/85">刻度文字色 (axisLabel.color)</label>
         <ColorPicker
           :model-value="getNested(['singleAxis', 'axisLabel', 'color'], '#a1a1aa')"
           @update:model-value="setNested(['singleAxis', 'axisLabel', 'color'], $event)"
@@ -1701,7 +1701,7 @@ async function scrollToOptionGroup(key: string) {
       <div v-if="openSections.parallel" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">轴排布方向 (layout)</label>
+            <label class="text-xs font-medium text-foreground/85">轴排布方向 (layout)</label>
             <Select
               :model-value="getNested(['parallel', 'layout'], 'horizontal')"
               :options="ORIENT_OPTIONS"
@@ -1709,7 +1709,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">轴扩展交互 (axisExpandable)</label>
+            <label class="text-xs font-medium text-foreground/85">轴扩展交互 (axisExpandable)</label>
             <div class="pt-1">
               <Switch
                 :model-value="Boolean(getNested(['parallel', 'axisExpandable'], false))"
@@ -1719,7 +1719,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs text-muted-foreground">默认轴标签色 (parallelAxisDefault)</label>
+          <label class="text-xs font-medium text-foreground/85">默认轴标签色 (parallelAxisDefault)</label>
           <ColorPicker
             :model-value="getNested(['parallel', 'parallelAxisDefault', 'axisLabel', 'color'], '#a1a1aa')"
             @update:model-value="setNested(['parallel', 'parallelAxisDefault', 'axisLabel', 'color'], $event)"
@@ -1747,14 +1747,14 @@ async function scrollToOptionGroup(key: string) {
       <div v-if="openSections.polar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">极坐标半径 (polar.radius)</label>
+            <label class="text-xs font-medium text-foreground/85">极坐标半径 (polar.radius)</label>
             <Input
               :model-value="String(getNested(['polar', 'radius'], '75%'))"
               @update:model-value="setNested(['polar', 'radius'], String($event))"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-muted-foreground">起始角度 (angleAxis.startAngle)</label>
+            <label class="text-xs font-medium text-foreground/85">起始角度 (angleAxis.startAngle)</label>
             <Input
               type="number"
               :model-value="getNested(['angleAxis', 'startAngle'], 90)"

@@ -18,11 +18,11 @@ const emit = defineEmits<{
 <template>
   <div
     :data-option-group="props.groupKey"
-    class="rounded-md border border-border bg-background overflow-hidden"
+    class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden"
   >
     <button
       type="button"
-      class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+      class="flex w-full items-center justify-between px-3 py-2.5 text-left font-semibold text-foreground hover:bg-muted/50 transition-colors"
       @click="emit('toggle')"
     >
       <div class="flex items-center gap-1.5 min-w-0">

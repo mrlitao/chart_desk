@@ -136,22 +136,22 @@ export class AlignmentEngine {
     direction: AlignDirection,
     ctx: UnitResolveContext
   ): void {
-    const unlocked = elements.filter((e) => !e.frame.locked)
-    if (unlocked.length < 2) return
+    if (elements.length < 2) return
 
     const frames = new Map<string, ElementFramePx>()
-    for (const el of unlocked) {
+    for (const el of elements) {
       frames.set(el.id, this.getFramePx(el, ctx))
     }
 
-    const minX = Math.min(...unlocked.map((e) => frames.get(e.id)!.x))
-    const maxX = Math.max(...unlocked.map((e) => frames.get(e.id)!.x + frames.get(e.id)!.width))
-    const minY = Math.min(...unlocked.map((e) => frames.get(e.id)!.y))
-    const maxY = Math.max(...unlocked.map((e) => frames.get(e.id)!.y + frames.get(e.id)!.height))
+    const minX = Math.min(...elements.map((e) => frames.get(e.id)!.x))
+    const maxX = Math.max(...elements.map((e) => frames.get(e.id)!.x + frames.get(e.id)!.width))
+    const minY = Math.min(...elements.map((e) => frames.get(e.id)!.y))
+    const maxY = Math.max(...elements.map((e) => frames.get(e.id)!.y + frames.get(e.id)!.height))
     const centerX = (minX + maxX) / 2
     const centerY = (minY + maxY) / 2
 
-    for (const el of unlocked) {
+    for (const el of elements) {
+      if (el.frame.locked) continue
       const f = frames.get(el.id)!
       switch (direction) {
         case 'left':

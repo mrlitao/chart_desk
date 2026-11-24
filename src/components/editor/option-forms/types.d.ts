@@ -5,6 +5,8 @@ import type {
   EChartsOptionRecord,
   SeriesItemStyleConfig,
   SeriesLabelConfig,
+  SeriesLabelLayoutConfig,
+  SeriesLabelLineConfig,
   SeriesLineStyleConfig
 } from '@/types/schema'
 
@@ -34,6 +36,17 @@ export interface SeriesLineStyleEditorProps {
   modelValue?: SeriesLineStyleConfig
   seriesIndex: number
   showCurveness?: boolean
+  title?: string
+}
+
+export interface SeriesLabelLineEditorProps {
+  modelValue?: SeriesLabelLineConfig
+  seriesIndex: number
+}
+
+export interface SeriesLabelLayoutEditorProps {
+  modelValue?: SeriesLabelLayoutConfig
+  seriesIndex: number
 }
 
 export interface AxisConfigEditorProps {

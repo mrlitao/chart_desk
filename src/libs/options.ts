@@ -302,3 +302,32 @@ export const EMPHASIS_FOCUS_OPTIONS: SelectOption[] = [
   { label: '聚焦当前系列 (series)', value: 'series' },
   { label: '聚焦当前图形 (self)', value: 'self' }
 ]
+
+/**
+ * 标签重叠挪动策略选项 (series.labelLayout.moveOverlap)
+ */
+export const LABEL_LAYOUT_MOVE_OVERLAP_OPTIONS: SelectOption[] = [
+  { label: '默认不挪动', value: '' },
+  { label: '水平挪动 (shiftX)', value: 'shiftX' },
+  { label: '垂直挪动 (shiftY)', value: 'shiftY' }
+]
+
+/**
+ * 标签垂直对齐方式 (series.labelLayout.verticalAlign)
+ */
+export const VERTICAL_ALIGN_OPTIONS: SelectOption[] = [
+  { label: '顶部 (top)', value: 'top' },
+  { label: '居中 (middle)', value: 'middle' },
+  { label: '底部 (bottom)', value: 'bottom' }
+]
+
+/**
+ * 视觉引导线平滑模式 (series.labelLine.smooth)
+ */
+export const LABEL_LINE_SMOOTH_OPTIONS: SelectOption[] = [
+  { label: '不平滑 (false)', value: 'false' },
+  { label: '自动平滑 (true)', value: 'true' },
+  { label: '轻度平滑 (0.2)', value: '0.2' },
+  { label: '中度平滑 (0.5)', value: '0.5' },
+  { label: '高度平滑 (0.8)', value: '0.8' }
+]

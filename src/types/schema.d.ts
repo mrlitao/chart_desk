@@ -51,15 +51,46 @@ export interface SeriesLabelConfig {
 export interface SeriesLineStyleConfig {
   color?: string
   width?: number
-  type?: 'solid' | 'dashed' | 'dotted'
+  type?: 'solid' | 'dashed' | 'dotted' | number | number[]
+  dashOffset?: number
   cap?: 'butt' | 'round' | 'square'
   join?: 'bevel' | 'round' | 'miter'
+  miterLimit?: number
   opacity?: number
   curveness?: number
   shadowBlur?: number
   shadowColor?: string
   shadowOffsetX?: number
   shadowOffsetY?: number
+  [key: string]: any
+}
+
+export interface SeriesLabelLineConfig {
+  show?: boolean
+  showAbove?: boolean
+  length?: number
+  length2?: number
+  smooth?: boolean | number
+  minTurnAngle?: number
+  maxSurfaceAngle?: number
+  lineStyle?: SeriesLineStyleConfig
+  [key: string]: any
+}
+
+export interface SeriesLabelLayoutConfig {
+  hideOverlap?: boolean
+  moveOverlap?: 'shiftX' | 'shiftY'
+  x?: number | string
+  y?: number | string
+  dx?: number
+  dy?: number
+  rotate?: number
+  width?: number
+  height?: number
+  align?: 'left' | 'center' | 'right'
+  verticalAlign?: 'top' | 'middle' | 'bottom'
+  fontSize?: number
+  draggable?: boolean
   [key: string]: any
 }
 
