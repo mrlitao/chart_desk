@@ -11,13 +11,11 @@ export const preset: PresetItem = {
     title: { text: '响应耗时与并发关联分布' },
     xAxis: {
       type: 'value',
-      name: '并发数',
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } }
+      name: '并发数'
     },
     yAxis: {
       type: 'value',
-      name: '耗时(ms)',
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } }
+      name: '耗时(ms)'
     },
     series: [
       {
@@ -25,7 +23,7 @@ export const preset: PresetItem = {
         type: 'scatter',
         symbol: 'circle',
         symbolSize: 12,
-        itemStyle: { color: '#ec4899', opacity: 0.85 },
+        itemStyle: { opacity: 0.85 },
         data: [
           [10, 18],
           [24, 29],

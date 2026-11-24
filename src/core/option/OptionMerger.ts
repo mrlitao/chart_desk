@@ -60,7 +60,12 @@ export class OptionMerger {
     const hasCartesian =
       'xAxis' in local ||
       'yAxis' in local ||
-      (Array.isArray(local.series) && local.series.some((s: any) => cartesianSeries.has(s?.type)))
+      (Array.isArray(local.series) &&
+        local.series.some(
+          (s: any) =>
+            cartesianSeries.has(s?.type) &&
+            (!s?.coordinateSystem || s.coordinateSystem === 'cartesian2d')
+        ))
 
     if (!hasCartesian) {
       delete base.xAxis
@@ -84,7 +89,16 @@ export class OptionMerger {
       }
 
       if (Array.isArray(sourceVal)) {
-        output[key] = this.clone(sourceVal)
+        if (
+          (key === 'xAxis' || key === 'yAxis' || key === 'grid') &&
+          isPlainObject(targetVal)
+        ) {
+          output[key] = sourceVal.map((item) =>
+            isPlainObject(item) ? this.deepMergeObject(targetVal, item) : this.clone(item)
+          )
+        } else {
+          output[key] = this.clone(sourceVal)
+        }
       } else if (isPlainObject(sourceVal) && isPlainObject(targetVal)) {
         output[key] = this.deepMergeObject(targetVal, sourceVal)
       } else {

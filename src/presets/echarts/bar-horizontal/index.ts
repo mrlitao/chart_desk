@@ -10,8 +10,7 @@ export const preset: PresetItem = {
   option: {
     title: { text: '各区域算力消耗排行' },
     xAxis: {
-      type: 'value',
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } }
+      type: 'value'
     },
     yAxis: {
       type: 'category',
@@ -22,8 +21,8 @@ export const preset: PresetItem = {
         name: '算力节点数',
         type: 'bar',
         barWidth: '45%',
-        itemStyle: { color: '#06b6d4', borderRadius: 4 },
-        label: { show: true, position: 'right', color: '#e4e4e7' },
+        itemStyle: { borderRadius: 4 },
+        label: { show: true, position: 'right' },
         data: [180, 240, 310, 420, 560]
       }
     ]

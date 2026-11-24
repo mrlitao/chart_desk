@@ -11,12 +11,10 @@ export const preset: PresetItem = {
     title: { text: '多渠道流量构成' },
     xAxis: {
       type: 'category',
-      data: ['周一', '周二', '周三', '周四', '周五'],
-      axisLine: { show: true, lineStyle: { color: '#52525b' } }
+      data: ['周一', '周二', '周三', '周四', '周五']
     },
     yAxis: {
-      type: 'value',
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } }
+      type: 'value'
     },
     series: [
       {
@@ -24,7 +22,6 @@ export const preset: PresetItem = {
         type: 'bar',
         stack: 'total',
         barWidth: '40%',
-        itemStyle: { color: '#3b82f6' },
         data: [320, 302, 301, 334, 390]
       },
       {
@@ -32,7 +29,6 @@ export const preset: PresetItem = {
         type: 'bar',
         stack: 'total',
         barWidth: '40%',
-        itemStyle: { color: '#10b981' },
         data: [120, 132, 101, 134, 90]
       }
     ]

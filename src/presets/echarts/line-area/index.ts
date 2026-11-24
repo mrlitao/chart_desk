@@ -15,8 +15,7 @@ export const preset: PresetItem = {
       data: ['T-5', 'T-4', 'T-3', 'T-2', 'T-1', 'Now']
     },
     yAxis: {
-      type: 'value',
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } }
+      type: 'value'
     },
     series: [
       {
@@ -24,9 +23,8 @@ export const preset: PresetItem = {
         type: 'line',
         smooth: true,
         symbolSize: 6,
-        itemStyle: { color: '#06b6d4' },
-        lineStyle: { width: 2.5, color: '#06b6d4' },
-        areaStyle: { color: 'rgba(6, 182, 212, 0.25)', opacity: 0.35 },
+        lineStyle: { width: 2.5 },
+        areaStyle: { opacity: 0.35 },
         data: [140, 232, 181, 264, 210, 310]
       }
     ]

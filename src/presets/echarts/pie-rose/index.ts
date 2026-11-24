@@ -18,7 +18,7 @@ export const preset: PresetItem = {
         center: ['50%', '56%'],
         roseType: 'radius',
         itemStyle: { borderRadius: 5 },
-        label: { show: true, color: '#d4d4d8', fontSize: 12 },
+        label: { show: true },
         data: [
           { value: 40, name: '网络抖动' },
           { value: 33, name: '磁盘高水位' },

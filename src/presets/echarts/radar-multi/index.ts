@@ -22,10 +22,7 @@ export const preset: PresetItem = {
         { name: '扩展性', max: 100 },
         { name: '成本控制', max: 100 }
       ],
-      axisName: { color: '#a1a1aa', fontSize: 12 },
-      splitArea: { show: false },
-      splitLine: { lineStyle: { color: '#27272a' } },
-      axisLine: { lineStyle: { color: '#3f3f46' } }
+      splitArea: { show: false }
     },
     series: [
       {
@@ -33,8 +30,8 @@ export const preset: PresetItem = {
         type: 'radar',
         symbol: 'circle',
         symbolSize: 6,
-        lineStyle: { width: 2, color: '#8b5cf6' },
-        areaStyle: { color: 'rgba(139, 92, 246, 0.25)', opacity: 0.25 },
+        lineStyle: { width: 2 },
+        areaStyle: { opacity: 0.25 },
         data: [{ value: [92, 98, 90, 86, 84], name: '生产集群 A' }]
       }
     ]

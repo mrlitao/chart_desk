@@ -15,8 +15,7 @@ export const preset: PresetItem = {
     },
     yAxis: {
       type: 'value',
-      scale: true,
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } }
+      scale: true
     },
     series: [
       {

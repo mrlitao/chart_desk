@@ -24,8 +24,8 @@ export const preset: PresetItem = {
         maxSize: '100%',
         sort: 'descending',
         gap: 3,
-        label: { show: true, position: 'inside', color: '#ffffff', fontSize: 12 },
-        itemStyle: { borderColor: '#18181b', borderWidth: 1 },
+        label: { show: true, position: 'inside' },
+        itemStyle: { borderWidth: 1 },
         data: [
           { value: 100, name: '网关请求接入' },
           { value: 82, name: '鉴权校验通过' },

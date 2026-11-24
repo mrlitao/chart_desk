@@ -19,10 +19,9 @@ export const preset: PresetItem = {
         padAngle: 2,
         itemStyle: {
           borderRadius: 6,
-          borderColor: '#18181b',
           borderWidth: 2
         },
-        label: { show: true, color: '#d4d4d8', fontSize: 12 },
+        label: { show: true },
         data: [
           { value: 1048, name: 'AI 推理节点' },
           { value: 735, name: '实时流处理' },

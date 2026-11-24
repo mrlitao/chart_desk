@@ -11,15 +11,11 @@ export const preset: PresetItem = {
     title: { text: '月度核心营收对比', subtext: '单位：万元' },
     xAxis: {
       type: 'category',
-      data: ['1月', '2月', '3月', '4月', '5月', '6月'],
-      axisLine: { show: true, lineStyle: { color: '#52525b' } },
-      axisLabel: { show: true, color: '#a1a1aa', fontSize: 12 }
+      data: ['1月', '2月', '3月', '4月', '5月', '6月']
     },
     yAxis: {
       type: 'value',
-      name: '万元',
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } },
-      axisLabel: { show: true, color: '#a1a1aa', fontSize: 12 }
+      name: '万元'
     },
     series: [
       {
@@ -29,7 +25,7 @@ export const preset: PresetItem = {
         showBackground: true,
         backgroundStyle: { color: 'rgba(161, 161, 170, 0.08)' },
         itemStyle: { borderRadius: 4 },
-        label: { show: false, position: 'top', color: '#e4e4e7', fontSize: 12 },
+        label: { show: false, position: 'top' },
         data: [120, 200, 150, 80, 170, 240]
       }
     ]

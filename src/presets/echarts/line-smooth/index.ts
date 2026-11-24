@@ -15,8 +15,7 @@ export const preset: PresetItem = {
       data: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00']
     },
     yAxis: {
-      type: 'value',
-      splitLine: { show: true, lineStyle: { color: '#27272a', type: 'dashed' } }
+      type: 'value'
     },
     series: [
       {
@@ -25,8 +24,7 @@ export const preset: PresetItem = {
         smooth: true,
         symbol: 'circle',
         symbolSize: 6,
-        lineStyle: { width: 2.5, color: '#3b82f6' },
-        itemStyle: { color: '#3b82f6' },
+        lineStyle: { width: 2.5 },
         data: [820, 932, 901, 1134, 1290, 1330]
       },
       {
@@ -35,8 +33,7 @@ export const preset: PresetItem = {
         smooth: true,
         symbol: 'circle',
         symbolSize: 6,
-        lineStyle: { width: 2, type: 'dashed', color: '#10b981' },
-        itemStyle: { color: '#10b981' },
+        lineStyle: { width: 2, type: 'dashed' },
         data: [620, 712, 701, 834, 990, 1030]
       }
     ]
