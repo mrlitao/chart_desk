@@ -1,5 +1,10 @@
 import { BaseElement } from './BaseElement'
-import type { ChartElementSchema, EChartsOptionRecord } from '../types/schema'
+import type {
+  ChartElementSchema,
+  EChartsOptionRecord,
+  EChartsRendererType,
+  EChartsSetOptionOpts
+} from '../types/schema'
 import { OptionMerger } from '../option/OptionMerger'
 
 const defaultMerger = new OptionMerger()
@@ -8,11 +13,17 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
   public readonly type = 'echarts' as const
   public option: EChartsOptionRecord
   public inheritGlobalOption: boolean
+  public renderer: EChartsRendererType
+  public setOptionOpts: EChartsSetOptionOpts
 
   constructor(schema: ChartElementSchema) {
     super(schema)
     this.option = defaultMerger.clone(schema.option)
     this.inheritGlobalOption = schema.inheritGlobalOption ?? true
+    this.renderer = schema.renderer || 'canvas'
+    this.setOptionOpts = schema.setOptionOpts
+      ? defaultMerger.clone(schema.setOptionOpts)
+      : { notMerge: false, lazyUpdate: false }
   }
 
   /**
@@ -157,7 +168,9 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       ...this.toBaseJSON(),
       type: 'echarts',
       option: defaultMerger.clone(this.option),
-      inheritGlobalOption: this.inheritGlobalOption
+      inheritGlobalOption: this.inheritGlobalOption,
+      renderer: this.renderer,
+      setOptionOpts: defaultMerger.clone(this.setOptionOpts)
     }
   }
 }

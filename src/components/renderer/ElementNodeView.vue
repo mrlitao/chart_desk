@@ -19,6 +19,7 @@ const props = withDefaults(defineProps<ElementNodeViewProps>(), {
 
 const chartDomRef = ref<HTMLElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
+let activeRenderer: 'canvas' | 'svg' | null = null
 let resizeObserver: ResizeObserver | null = null
 let unsubscribeData: (() => void) | null = null
 let clockTimer: ReturnType<typeof setInterval> | null = null
@@ -179,11 +180,23 @@ async function renderChart() {
   propagateBaseTextStyle(finalOption)
   await ensureEchartsExtensions(finalOption)
   if (disposed || !chartDomRef.value) return
+  const targetRenderer = props.element.renderer || 'canvas'
+  if (chartInstance && activeRenderer !== targetRenderer) {
+    chartInstance.dispose()
+    chartInstance = null
+  }
   if (!chartInstance) {
-    chartInstance = echarts.init(chartDomRef.value)
+    chartInstance = echarts.init(chartDomRef.value, undefined, { renderer: targetRenderer })
+    activeRenderer = targetRenderer
+  }
+  const rawOpts = props.element.setOptionOpts
+  const setOptionOpts: echarts.SetOptionOpts = {
+    notMerge: Boolean(rawOpts?.notMerge),
+    lazyUpdate: Boolean(rawOpts?.lazyUpdate),
+    ...(rawOpts?.replaceMerge !== undefined ? { replaceMerge: rawOpts.replaceMerge } : {})
   }
   try {
-    chartInstance.setOption(finalOption, { notMerge: true, lazyUpdate: false })
+    chartInstance.setOption(finalOption, setOptionOpts)
   } catch (err) {
     console.warn(`[ChartDesk] ECharts setOption error:`, err)
   }
@@ -230,7 +243,9 @@ watch(
     props.globalOption,
     props.globalFontFamily,
     props.element instanceof ChartElement ? props.element.option : null,
-    props.element instanceof ChartElement ? props.element.inheritGlobalOption : null
+    props.element instanceof ChartElement ? props.element.inheritGlobalOption : null,
+    props.element instanceof ChartElement ? props.element.renderer : null,
+    props.element instanceof ChartElement ? props.element.setOptionOpts : null
   ],
   () => {
     renderChart()
@@ -274,6 +289,7 @@ onBeforeUnmount(() => {
   if (chartInstance) {
     chartInstance.dispose()
     chartInstance = null
+    activeRenderer = null
   }
 })
 </script>

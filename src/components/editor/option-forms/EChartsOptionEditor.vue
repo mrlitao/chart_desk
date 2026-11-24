@@ -12,7 +12,11 @@ import {
   Layers,
   HelpCircle
 } from 'lucide-vue-next'
-import type { EChartsOptionRecord } from '@/core/types/schema'
+import type {
+  EChartsOptionRecord,
+  EChartsRendererType,
+  EChartsSetOptionOpts
+} from '@/core/types/schema'
 import { OptionMerger } from '@/core/option/OptionMerger'
 import { ECHARTS_THEME_PRESETS, type EChartsThemeStylePreset } from '@/core/option/echartsThemes'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
@@ -26,7 +30,8 @@ import {
   POSITION_LEFT_OPTIONS,
   POSITION_TOP_OPTIONS,
   POSITION_EDGE_OPTIONS,
-  LEGEND_SIZE_OPTIONS
+  LEGEND_SIZE_OPTIONS,
+  ECHARTS_RENDERER_OPTIONS
 } from '@/libs/options'
 import {
   getNestedValue,
@@ -50,14 +55,54 @@ import OptionSection from './OptionSection.vue'
 import type { EChartsOptionEditorProps } from './types'
 
 const props = withDefaults(defineProps<EChartsOptionEditorProps>(), {
-  inheritGlobal: true
+  inheritGlobal: true,
+  renderer: 'canvas',
+  setOptionOpts: () => ({ notMerge: false, lazyUpdate: false })
 })
 
 const emit = defineEmits<{
   (e: 'update:option', value: EChartsOptionRecord): void
   (e: 'update:inheritGlobal', value: boolean): void
+  (e: 'update:renderer', value: EChartsRendererType): void
+  (e: 'update:setOptionOpts', value: EChartsSetOptionOpts): void
   (e: 'change'): void
 }>()
+
+const replaceMergeText = computed(() => {
+  const rm = props.setOptionOpts?.replaceMerge
+  if (Array.isArray(rm)) return rm.join(', ')
+  return rm || ''
+})
+
+function updateSetOptionOpts(patch: Partial<EChartsSetOptionOpts>) {
+  const next: EChartsSetOptionOpts = {
+    notMerge: Boolean(props.setOptionOpts?.notMerge),
+    lazyUpdate: Boolean(props.setOptionOpts?.lazyUpdate),
+    ...(props.setOptionOpts?.replaceMerge !== undefined
+      ? { replaceMerge: props.setOptionOpts.replaceMerge }
+      : {}),
+    ...patch
+  }
+  if (next.replaceMerge === undefined || next.replaceMerge === '') {
+    delete next.replaceMerge
+  }
+  emit('update:setOptionOpts', next)
+  emit('change')
+}
+
+function handleReplaceMergeInput(raw: string | number) {
+  const parts = String(raw)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (parts.length === 0) {
+    updateSetOptionOpts({ replaceMerge: undefined })
+  } else if (parts.length === 1) {
+    updateSetOptionOpts({ replaceMerge: parts[0] })
+  } else {
+    updateSetOptionOpts({ replaceMerge: parts })
+  }
+}
 
 const merger = new OptionMerger()
 const openSections = ref<Record<string, boolean>>({
@@ -482,6 +527,54 @@ async function scrollToOptionGroup(key: string) {
         :model-value="props.inheritGlobal"
         @update:model-value="emit('update:inheritGlobal', $event); emit('change')"
       />
+    </div>
+
+    <!-- Init Renderer & setOption Opts for Single Chart -->
+    <div
+      v-if="props.mode === 'instance'"
+      class="rounded-lg border border-border/80 bg-background p-3 space-y-2.5 shadow-xs"
+    >
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-semibold text-foreground">渲染器与更新参数 (init &amp; setOption)</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-xs font-medium text-foreground/85">渲染器 (renderer)</label>
+          <Select
+            :model-value="props.renderer || 'canvas'"
+            :options="ECHARTS_RENDERER_OPTIONS"
+            @update:model-value="emit('update:renderer', $event as EChartsRendererType); emit('change')"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-medium text-foreground/85">局部替换 (replaceMerge)</label>
+          <Input
+            :model-value="replaceMergeText"
+            placeholder="如 series 或 xAxis, series"
+            @update:model-value="handleReplaceMergeInput"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+          <label class="text-xs font-medium text-foreground/85" title="不与之前设置的配置合并 (opts.notMerge)">
+            不合并 (notMerge)
+          </label>
+          <Switch
+            :model-value="Boolean(props.setOptionOpts?.notMerge)"
+            @update:model-value="updateSetOptionOpts({ notMerge: $event })"
+          />
+        </div>
+        <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+          <label class="text-xs font-medium text-foreground/85" title="阻止立即更新图表 (opts.lazyUpdate)">
+            延迟更新 (lazyUpdate)
+          </label>
+          <Switch
+            :model-value="Boolean(props.setOptionOpts?.lazyUpdate)"
+            @update:model-value="updateSetOptionOpts({ lazyUpdate: $event })"
+          />
+        </div>
+      </div>
     </div>
 
     <!-- ========================================================================= -->

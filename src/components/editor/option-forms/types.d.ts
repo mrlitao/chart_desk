@@ -3,6 +3,8 @@
  */
 import type {
   EChartsOptionRecord,
+  EChartsRendererType,
+  EChartsSetOptionOpts,
   SeriesItemStyleConfig,
   SeriesLabelConfig,
   SeriesLabelLayoutConfig,
@@ -15,6 +17,8 @@ export interface EChartsOptionEditorProps {
   globalOption?: EChartsOptionRecord
   mode: 'global' | 'instance'
   inheritGlobal?: boolean
+  renderer?: EChartsRendererType
+  setOptionOpts?: EChartsSetOptionOpts
 }
 
 export interface SeriesItemEditorProps {

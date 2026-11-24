@@ -406,3 +406,11 @@ export const LEGEND_SIZE_OPTIONS: Array<{ label: string; value: string | number 
   { label: '300px', value: 300 },
   { label: '200px', value: 200 }
 ]
+
+/**
+ * ECharts 渲染器类型 (echarts.init renderer)
+ */
+export const ECHARTS_RENDERER_OPTIONS: SelectOption[] = [
+  { label: 'Canvas (默认)', value: 'canvas' },
+  { label: 'SVG 矢量 (svg)', value: 'svg' }
+]

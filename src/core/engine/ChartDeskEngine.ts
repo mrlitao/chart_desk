@@ -290,6 +290,8 @@ export class ChartDeskEngine {
 
   public exportJSON(): ChartDeskSchema {
     const schema = this.serializer.serialize(this.canvas)
+    console.log({ schema, canvas: this.canvas });
+    
     schema.dataSourceStats = this.dataSources.getStats(this.canvas.globalDataSources)
     return schema
   }

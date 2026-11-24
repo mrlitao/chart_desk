@@ -206,10 +206,20 @@ export interface BaseElementSchema {
   dataBinding: ElementDataBinding
 }
 
+export type EChartsRendererType = 'canvas' | 'svg'
+
+export interface EChartsSetOptionOpts {
+  notMerge?: boolean
+  replaceMerge?: string | string[]
+  lazyUpdate?: boolean
+}
+
 export interface ChartElementSchema extends BaseElementSchema {
   type: 'echarts'
   option: EChartsOptionRecord
   inheritGlobalOption: boolean
+  renderer?: EChartsRendererType
+  setOptionOpts?: EChartsSetOptionOpts
 }
 
 export interface TextElementSchema extends BaseElementSchema {

@@ -811,7 +811,11 @@ function updateMultiStyle(key: string, val: any) {
             :global-option="props.engine.canvas.globalOption"
             mode="instance"
             :inherit-global="activeElement.inheritGlobalOption"
+            :renderer="activeElement.renderer"
+            :set-option-opts="activeElement.setOptionOpts"
             @update:inherit-global="activeElement.inheritGlobalOption = $event"
+            @update:renderer="activeElement.renderer = $event"
+            @update:set-option-opts="activeElement.setOptionOpts = $event"
             @change="emit('change')"
           />
         </template>
