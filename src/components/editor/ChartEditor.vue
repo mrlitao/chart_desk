@@ -365,7 +365,7 @@ defineExpose({
       </Transition>
 
       <!-- Left Collapse/Expand Toggle (Flush against Left Panel when expanded, Left Edge when collapsed) -->
-      <div class="relative w-0 shrink-0 z-40">
+      <div class="relative w-0 shrink-0 z-30">
         <button
           type="button"
           :title="leftCollapsed ? '展开左侧组件栏' : '收起左侧组件栏'"
@@ -379,7 +379,7 @@ defineExpose({
       <!-- Left Resize Splitter Handle -->
       <div
         v-show="!leftCollapsed"
-        class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
+        class="group relative z-50 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingLeft ? 'bg-primary/60' : ''"
         title="左右拖拽调节左侧面板宽度 (240px ~ 480px)"
         @mousedown="startResizeLeft"
@@ -391,14 +391,14 @@ defineExpose({
       <!-- Right Resize Splitter Handle -->
       <div
         v-show="!rightCollapsed"
-        class="group relative z-30 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
+        class="group relative z-50 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingRight ? 'bg-primary/60' : ''"
         title="左右拖拽调节右侧面板宽度 (400px ~ 720px)"
         @mousedown="startResizeRight"
       />
 
       <!-- Right Collapse/Expand Toggle (Flush against Right Panel when expanded, Right Edge when collapsed) -->
-      <div class="relative w-0 shrink-0 z-40">
+      <div class="relative w-0 shrink-0 z-30">
         <button
           type="button"
           :title="rightCollapsed ? '展开右侧属性栏' : '收起右侧属性栏'"

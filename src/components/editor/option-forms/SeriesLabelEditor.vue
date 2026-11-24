@@ -61,7 +61,7 @@ function updateOffset(idx: 0 | 1, val: number) {
 <template>
   <div class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-sm font-semibold text-foreground">
+      <span class="text-sm font-semibold text-sky-600 dark:text-sky-400">
         数值标签 (label)
       </span>
       <div class="flex items-center gap-1.5">

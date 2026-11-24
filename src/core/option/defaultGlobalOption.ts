@@ -16,23 +16,17 @@ export function createDefaultGlobalOption(): EChartsOptionRecord {
       left: 'left',
       top: 6,
       textStyle: {
-        color: '#f4f4f5',
         fontSize: 14,
         fontWeight: 600
       },
       subtextStyle: {
-        color: '#a1a1aa',
         fontSize: 11
       }
     },
     legend: {
       show: true,
       top: 6,
-      right: 10,
-      textStyle: {
-        color: '#a1a1aa',
-        fontSize: 11
-      }
+      right: 10
     },
     grid: {
       top: 44,

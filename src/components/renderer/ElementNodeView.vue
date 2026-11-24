@@ -110,6 +110,61 @@ function setupClockTimer() {
 
 let disposed = false
 
+function mergeTextStyleFallback(
+  target: Record<string, any> | undefined,
+  base: Record<string, any>,
+  includeFontSize = true
+): Record<string, any> {
+  const next: Record<string, any> = target && typeof target === 'object' ? { ...target } : {}
+  const keys = includeFontSize
+    ? ['color', 'fontSize', 'fontFamily', 'fontWeight', 'fontStyle']
+    : ['color', 'fontFamily', 'fontWeight', 'fontStyle']
+  for (const k of keys) {
+    if (base[k] !== undefined && next[k] === undefined) {
+      next[k] = base[k]
+    }
+  }
+  return next
+}
+
+function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
+  const ts = opt.textStyle
+  if (!ts || typeof ts !== 'object') return
+
+  if (opt.title && typeof opt.title === 'object') {
+    opt.title.textStyle = mergeTextStyleFallback(opt.title.textStyle, ts, false)
+    opt.title.subtextStyle = mergeTextStyleFallback(opt.title.subtextStyle, ts, false)
+  }
+  if (opt.legend && typeof opt.legend === 'object') {
+    opt.legend.textStyle = mergeTextStyleFallback(opt.legend.textStyle, ts, true)
+  }
+  for (const axisKey of ['xAxis', 'yAxis'] as const) {
+    const axis = opt[axisKey]
+    if (!axis) continue
+    const list = Array.isArray(axis) ? axis : [axis]
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue
+      item.axisLabel = mergeTextStyleFallback(item.axisLabel, ts, true)
+      item.nameTextStyle = mergeTextStyleFallback(item.nameTextStyle, ts, true)
+    }
+  }
+  if (opt.radar) {
+    const radars = Array.isArray(opt.radar) ? opt.radar : [opt.radar]
+    for (const r of radars) {
+      if (r && typeof r === 'object') {
+        r.axisName = mergeTextStyleFallback(r.axisName, ts, true)
+      }
+    }
+  }
+  if (Array.isArray(opt.series)) {
+    for (const s of opt.series) {
+      if (s && typeof s === 'object') {
+        s.label = mergeTextStyleFallback(s.label, ts, true)
+      }
+    }
+  }
+}
+
 async function renderChart() {
   if (!(props.element instanceof ChartElement)) return
   if (!chartDomRef.value) return
@@ -121,6 +176,7 @@ async function renderChart() {
       fontFamily: props.globalFontFamily
     }
   }
+  propagateBaseTextStyle(finalOption)
   await ensureEchartsExtensions(finalOption)
   if (disposed || !chartDomRef.value) return
   if (!chartInstance) {

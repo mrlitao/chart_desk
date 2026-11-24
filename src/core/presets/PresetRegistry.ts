@@ -38,6 +38,71 @@ const DEFAULT_ELEMENT_STYLE: ElementStyle = {
   layoutMode: 'free'
 }
 
+/**
+ * 移除预设图表 option 中的默认样式覆盖（颜色、字号、坐标轴样式等），
+ * 使其加入画布后能完整继承图纸全局 option 的主题与样式配置。
+ */
+function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRecord {
+  const clean: EChartsOptionRecord = JSON.parse(JSON.stringify(option || {}))
+  delete clean.color
+  delete clean.backgroundColor
+  delete clean.textStyle
+
+  if (clean.title && typeof clean.title === 'object') {
+    delete clean.title.textStyle
+    delete clean.title.subtextStyle
+  }
+  if (clean.legend && typeof clean.legend === 'object') {
+    delete clean.legend.textStyle
+  }
+  if (clean.tooltip && typeof clean.tooltip === 'object') {
+    delete clean.tooltip.backgroundColor
+    delete clean.tooltip.borderColor
+    delete clean.tooltip.textStyle
+  }
+
+  for (const axisKey of ['xAxis', 'yAxis'] as const) {
+    const axis = clean[axisKey]
+    if (!axis) continue
+    const list = Array.isArray(axis) ? axis : [axis]
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue
+      delete item.axisLabel
+      delete item.axisLine
+      delete item.splitLine
+      delete item.nameTextStyle
+    }
+  }
+
+  if (Array.isArray(clean.series)) {
+    for (const s of clean.series) {
+      if (!s || typeof s !== 'object') continue
+      if (s.type !== 'candlestick') {
+        if (s.itemStyle && typeof s.itemStyle === 'object') {
+          delete s.itemStyle.color
+          delete s.itemStyle.borderColor
+          if (Object.keys(s.itemStyle).length === 0) delete s.itemStyle
+        }
+        if (s.lineStyle && typeof s.lineStyle === 'object') {
+          delete s.lineStyle.color
+          if (Object.keys(s.lineStyle).length === 0) delete s.lineStyle
+        }
+      }
+      if (s.areaStyle && typeof s.areaStyle === 'object') {
+        delete s.areaStyle.color
+      }
+      if (s.label && typeof s.label === 'object') {
+        delete s.label.color
+        delete s.label.fontSize
+        delete s.label.fontFamily
+        delete s.label.fontWeight
+      }
+    }
+  }
+
+  return clean
+}
+
 export class PresetRegistry {
   private presets = new Map<string, PresetItem>()
 
@@ -104,7 +169,7 @@ export class PresetRegistry {
         frame: baseFrame,
         style: baseStyle,
         inheritGlobalOption: true,
-        option: JSON.parse(JSON.stringify(preset.option || {})),
+        option: stripPresetStyleOverrides(preset.option || {}),
         dataBinding: {
           mode: 'none',
           callbackCode: defaultCallback

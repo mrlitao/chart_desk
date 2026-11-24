@@ -22,7 +22,7 @@ const emit = defineEmits<{
   >
     <button
       type="button"
-      class="flex w-full items-center justify-between px-3 py-2.5 text-left font-semibold text-foreground hover:bg-muted/50 transition-colors"
+      class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-muted/50"
       @click="emit('toggle')"
     >
       <div class="flex items-center gap-1.5 min-w-0">
@@ -33,7 +33,12 @@ const emit = defineEmits<{
           <SvgIcon :icon="ChevronRight" class="text-sm" />
         </span>
         <slot name="icon" />
-        <span class="truncate">{{ props.title }}</span>
+        <span
+          class="truncate transition-colors"
+          :class="props.open ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'"
+        >
+          {{ props.title }}
+        </span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <slot name="header-extra" />

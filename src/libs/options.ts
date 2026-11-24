@@ -331,3 +331,78 @@ export const LABEL_LINE_SMOOTH_OPTIONS: SelectOption[] = [
   { label: '中度平滑 (0.5)', value: '0.5' },
   { label: '高度平滑 (0.8)', value: '0.8' }
 ]
+
+/**
+ * 工具栏导出图片格式 (toolbox.feature.saveAsImage.type)
+ */
+export const TOOLBOX_IMAGE_TYPE_OPTIONS: SelectOption[] = [
+  { label: 'PNG 位图 (png)', value: 'png' },
+  { label: 'JPEG 图片 (jpeg)', value: 'jpeg' },
+  { label: 'SVG 矢量 (svg)', value: 'svg' }
+]
+
+/**
+ * 区域缩放数据过滤模式 (dataZoom.filterMode)
+ */
+export const DATAZOOM_FILTER_MODE_OPTIONS: SelectOption[] = [
+  { label: '过滤范围外 (filter)', value: 'filter' },
+  { label: '弱过滤 (weakFilter)', value: 'weakFilter' },
+  { label: '置空数据 (empty)', value: 'empty' },
+  { label: '不过滤仅缩放 (none)', value: 'none' }
+]
+
+/**
+ * 内置缩放按键触发策略 (zoomOnMouseWheel / moveOnMouseMove)
+ */
+export const DATAZOOM_TRIGGER_OPTIONS: SelectOption[] = [
+  { label: '直接触发 (true)', value: 'true' },
+  { label: '禁用 (false)', value: 'false' },
+  { label: '按住 Shift', value: 'shift' },
+  { label: '按住 Ctrl', value: 'ctrl' },
+  { label: '按住 Alt', value: 'alt' }
+]
+
+/**
+ * 图例标记与文本对齐方式 (legend.align)
+ */
+export const LEGEND_ALIGN_OPTIONS: SelectOption[] = [
+  { label: '自动 (auto)', value: 'auto' },
+  { label: '左对齐 (left)', value: 'left' },
+  { label: '右对齐 (right)', value: 'right' }
+]
+
+/**
+ * 图例/组件位置预设 (left / top / right / bottom)
+ */
+export const POSITION_LEFT_OPTIONS: Array<{ label: string; value: string | number }> = [
+  { label: '自适应 (auto)', value: 'auto' },
+  { label: '居左 (left)', value: 'left' },
+  { label: '居中 (center)', value: 'center' },
+  { label: '居右 (right)', value: 'right' },
+  { label: '20%', value: '20%' },
+  { label: '20px', value: 20 }
+]
+
+export const POSITION_TOP_OPTIONS: Array<{ label: string; value: string | number }> = [
+  { label: '自适应 (auto)', value: 'auto' },
+  { label: '顶部 (top)', value: 'top' },
+  { label: '居中 (middle)', value: 'middle' },
+  { label: '底部 (bottom)', value: 'bottom' },
+  { label: '20%', value: '20%' },
+  { label: '20px', value: 20 }
+]
+
+export const POSITION_EDGE_OPTIONS: Array<{ label: string; value: string | number }> = [
+  { label: '自适应 (auto)', value: 'auto' },
+  { label: '20%', value: '20%' },
+  { label: '20px', value: 20 },
+  { label: '10px', value: 10 }
+]
+
+export const LEGEND_SIZE_OPTIONS: Array<{ label: string; value: string | number }> = [
+  { label: '自适应 (auto)', value: 'auto' },
+  { label: '80%', value: '80%' },
+  { label: '50%', value: '50%' },
+  { label: '300px', value: 300 },
+  { label: '200px', value: 200 }
+]

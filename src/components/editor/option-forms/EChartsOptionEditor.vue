@@ -16,7 +16,18 @@ import type { EChartsOptionRecord } from '@/core/types/schema'
 import { OptionMerger } from '@/core/option/OptionMerger'
 import { ECHARTS_THEME_PRESETS, type EChartsThemeStylePreset } from '@/core/option/echartsThemes'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
-import { ORIENT_OPTIONS } from '@/libs/options'
+import {
+  ORIENT_OPTIONS,
+  PX_ONLY_UNIT_OPTIONS,
+  TOOLBOX_IMAGE_TYPE_OPTIONS,
+  DATAZOOM_FILTER_MODE_OPTIONS,
+  DATAZOOM_TRIGGER_OPTIONS,
+  LEGEND_ALIGN_OPTIONS,
+  POSITION_LEFT_OPTIONS,
+  POSITION_TOP_OPTIONS,
+  POSITION_EDGE_OPTIONS,
+  LEGEND_SIZE_OPTIONS
+} from '@/libs/options'
 import {
   getNestedValue,
   setNestedValue,
@@ -24,6 +35,7 @@ import {
 } from '@/utils/objectPath'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
+import ComboInput from '@/components/ui/ComboInput.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
@@ -143,15 +155,55 @@ const hasDataZoom = computed(() => {
   return Array.isArray(props.option.dataZoom) && props.option.dataZoom.length > 0
 })
 
-function updateDataZoomRange(key: 'start' | 'end', val: number) {
+function updateDataZoomRange(key: 'start' | 'end' | 'minSpan' | 'maxSpan', val: number | undefined) {
   if (!Array.isArray(props.option.dataZoom)) return
-  const clamped = Math.min(100, Math.max(0, Number(val) || 0))
   for (const dz of props.option.dataZoom) {
     if (dz && typeof dz === 'object') {
-      dz[key] = clamped
+      if (val === undefined || Number.isNaN(val)) {
+        delete dz[key]
+      } else {
+        dz[key] = Math.min(100, Math.max(0, Number(val)))
+      }
     }
   }
   syncAndEmit()
+}
+
+function updateAllDataZoomField(key: string, val: any) {
+  if (!Array.isArray(props.option.dataZoom)) return
+  for (const dz of props.option.dataZoom) {
+    if (dz && typeof dz === 'object') {
+      if (val === undefined || val === '') {
+        delete dz[key]
+      } else {
+        dz[key] = val
+      }
+    }
+  }
+  syncAndEmit()
+}
+
+function getTypedDataZoom(type: 'inside' | 'slider'): Record<string, any> | undefined {
+  if (!Array.isArray(props.option.dataZoom)) return undefined
+  return props.option.dataZoom.find((z: any) => z?.type === type)
+}
+
+function updateTypedDataZoomField(type: 'inside' | 'slider', key: string, val: any) {
+  const target = getTypedDataZoom(type)
+  if (!target) return
+  if (val === undefined || val === '') {
+    delete target[key]
+  } else {
+    target[key] = val
+  }
+  syncAndEmit()
+}
+
+function parseDataZoomTrigger(raw: string): boolean | 'shift' | 'ctrl' | 'alt' {
+  if (raw === 'true') return true
+  if (raw === 'false') return false
+  if (raw === 'shift' || raw === 'ctrl' || raw === 'alt') return raw
+  return true
 }
 
 const hasRadarCoord = computed(() => {
@@ -437,11 +489,11 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <div data-option-group="series"
       v-if="props.mode === 'instance'"
-      class="rounded-md border border-border bg-background overflow-hidden"
+      class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden"
     >
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('series')"
       >
         <div class="flex items-center gap-1.5">
@@ -455,7 +507,7 @@ async function scrollToOptionGroup(key: string) {
       <CollapseTransition>
       <div v-if="openSections.series" class="border-t border-border p-3 space-y-3 bg-card/50">
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">
+          <span class="text-xs font-medium text-foreground/85">
             支持多系列叠加（如折柱混合、多柱对比、多折线）
           </span>
           <Button variant="outline" size="xs" @click="addSeriesItem">
@@ -468,7 +520,7 @@ async function scrollToOptionGroup(key: string) {
           <div
             v-for="(sItem, sIdx) in seriesList"
             :key="sIdx"
-            class="rounded-md border border-border bg-background overflow-hidden"
+            class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden"
           >
             <!-- Series Item Accordion Header -->
             <div
@@ -527,18 +579,17 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 2. THEME STYLES, COLOR PALETTE & ANIMATION (ECharts Style Handbook)       -->
     <!-- ========================================================================= -->
-    <div data-option-group="palette" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="palette" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('palette')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.palette ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
           <Palette class="h-4 w-4 text-primary" />
-          <span>调色板、主题风格与动画 (Style & Theme)</span>
+          <span class="transition-colors" :class="openSections.palette ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">调色板、主题风格与动画 (Style & Theme)</span>
         </div>
-        <Badge variant="secondary">8 套主题</Badge>
       </button>
 
       <CollapseTransition>
@@ -584,26 +635,25 @@ async function scrollToOptionGroup(key: string) {
               <span>增加色值</span>
             </Button>
           </div>
-          <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
             <div
               v-for="(c, idx) in paletteColors"
               :key="idx"
-              class="flex items-center gap-1.5"
+              class="group relative inline-flex items-center"
             >
-              <span class="w-6 text-xs font-mono text-muted-foreground">#{{ idx + 1 }}</span>
               <ColorPicker
                 :model-value="c"
                 @update:model-value="updatePaletteColor(idx, $event)"
               />
-              <Button
+              <button
                 v-if="paletteColors.length > 2"
-                variant="ghost"
-                size="icon"
+                type="button"
                 title="移除该色值"
+                class="absolute -top-1.5 -right-1.5 hidden h-4 w-4 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-destructive group-hover:inline-flex cursor-pointer"
                 @click="removePaletteColor(idx)"
               >
-                <Trash2 class="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-              </Button>
+                <Trash2 class="h-2.5 w-2.5" />
+              </button>
             </div>
           </div>
         </div>
@@ -629,7 +679,7 @@ async function scrollToOptionGroup(key: string) {
         <!-- Animation Settings -->
         <div class="space-y-2 pt-1 border-t border-border">
           <div class="flex items-center justify-between">
-            <span class="text-xs text-muted-foreground">启用渲染动画 (animation)</span>
+            <span class="text-xs font-medium text-foreground/85">启用渲染动画 (animation)</span>
             <Switch
               :model-value="getNested(['animation'], true)"
               @update:model-value="setNested(['animation'], $event)"
@@ -667,15 +717,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 2B. GLOBAL TEXT STYLE (option.textStyle)                                  -->
     <!-- ========================================================================= -->
-    <div data-option-group="textStyle" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="textStyle" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('textStyle')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.textStyle ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>全局文本与字体样式 (textStyle)</span>
+          <span class="transition-colors" :class="openSections.textStyle ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">全局文本与字体样式 (textStyle)</span>
         </div>
         <Badge variant="secondary">option.textStyle</Badge>
       </button>
@@ -745,15 +795,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 3. TITLE SECTION (option.title)                                           -->
     <!-- ========================================================================= -->
-    <div data-option-group="title" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="title" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('title')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.title ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>标题组件配置 (title)</span>
+          <span class="transition-colors" :class="openSections.title ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">标题组件配置 (title)</span>
         </div>
         <Badge variant="secondary">option.title</Badge>
       </button>
@@ -761,7 +811,7 @@ async function scrollToOptionGroup(key: string) {
       <CollapseTransition>
       <div v-if="openSections.title" class="border-t border-border p-3 space-y-2.5 bg-card/50">
         <div class="flex items-center justify-between">
-          <span class="text-muted-foreground">显示标题 (title.show)</span>
+          <span class="text-xs font-medium text-foreground/85">显示标题 (title.show)</span>
           <Switch
             :model-value="getNested(['title', 'show'], true)"
             @update:model-value="setNested(['title', 'show'], $event)"
@@ -836,14 +886,14 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">主标题文字颜色 (title.textStyle.color)</label>
+          <label class="text-xs font-medium text-foreground/85">主标题文字颜色 (textStyle.color)</label>
           <ColorPicker
             :model-value="getNested(['title', 'textStyle', 'color'], '#f4f4f5')"
             @update:model-value="setNested(['title', 'textStyle', 'color'], $event)"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">副标题文字颜色 (title.subtextStyle.color)</label>
+          <label class="text-xs font-medium text-foreground/85">副标题文字颜色 (subtextStyle.color)</label>
           <ColorPicker
             :model-value="getNested(['title', 'subtextStyle', 'color'], '#a1a1aa')"
             @update:model-value="setNested(['title', 'subtextStyle', 'color'], $event)"
@@ -856,15 +906,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 4. LEGEND SECTION (option.legend)                                         -->
     <!-- ========================================================================= -->
-    <div data-option-group="legend" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="legend" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('legend')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.legend ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>图例组件配置 (legend)</span>
+          <span class="transition-colors" :class="openSections.legend ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">图例组件配置 (legend)</span>
         </div>
         <Badge variant="secondary">option.legend</Badge>
       </button>
@@ -872,7 +922,7 @@ async function scrollToOptionGroup(key: string) {
       <CollapseTransition>
       <div v-if="openSections.legend" class="border-t border-border p-3 space-y-2.5 bg-card/50">
         <div class="flex items-center justify-between">
-          <span class="text-muted-foreground">显示图例 (legend.show)</span>
+          <span class="text-xs font-medium text-foreground/85">显示图例 (show)</span>
           <Switch
             :model-value="getNested(['legend', 'show'], true)"
             @update:model-value="setNested(['legend', 'show'], $event)"
@@ -916,16 +966,118 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">文本对齐 (align)</label>
+            <Select
+              :model-value="getNested(['legend', 'align'], 'auto')"
+              :options="LEGEND_ALIGN_OPTIONS"
+              @update:model-value="setNested(['legend', 'align'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">图例间距 (itemGap)</label>
-            <Input
-              type="number"
-              :model-value="getNested(['legend', 'itemGap'], 10)"
-              @update:model-value="setNested(['legend', 'itemGap'], Number($event))"
+            <UnitInput
+              :model-value="Number(getNested(['legend', 'itemGap'], 10))"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="0"
+              @update:model-value="setNested(['legend', 'itemGap'], Math.max(0, Number($event) || 0))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">内边距 (padding)</label>
+            <UnitInput
+              :model-value="Number(getNested(['legend', 'padding'], 5))"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="0"
+              @update:model-value="setNested(['legend', 'padding'], Math.max(0, Number($event) || 0))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">标记宽度 (itemWidth)</label>
+            <UnitInput
+              :model-value="Number(getNested(['legend', 'itemWidth'], 25))"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="4"
+              @update:model-value="setNested(['legend', 'itemWidth'], Math.max(4, Number($event) || 25))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">标记高度 (itemHeight)</label>
+            <UnitInput
+              :model-value="Number(getNested(['legend', 'itemHeight'], 14))"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="4"
+              @update:model-value="setNested(['legend', 'itemHeight'], Math.max(4, Number($event) || 14))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">组件宽度 (width)</label>
+            <ComboInput
+              :model-value="getNested(['legend', 'width'], 'auto')"
+              :options="LEGEND_SIZE_OPTIONS"
+              value-type="auto"
+              placeholder="auto / 80% / 300"
+              @update:model-value="setNested(['legend', 'width'], $event === '' ? 'auto' : $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">组件高度 (height)</label>
+            <ComboInput
+              :model-value="getNested(['legend', 'height'], 'auto')"
+              :options="LEGEND_SIZE_OPTIONS"
+              value-type="auto"
+              placeholder="auto / 50% / 200"
+              @update:model-value="setNested(['legend', 'height'], $event === '' ? 'auto' : $event)"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">左侧距离 (left)</label>
+            <ComboInput
+              :model-value="getNested(['legend', 'left'], 'auto')"
+              :options="POSITION_LEFT_OPTIONS"
+              value-type="auto"
+              placeholder="20 / 20% / left"
+              @update:model-value="setNested(['legend', 'left'], $event === '' ? 'auto' : $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">顶部距离 (top)</label>
+            <ComboInput
+              :model-value="getNested(['legend', 'top'], 'auto')"
+              :options="POSITION_TOP_OPTIONS"
+              value-type="auto"
+              placeholder="20 / 20% / top"
+              @update:model-value="setNested(['legend', 'top'], $event === '' ? 'auto' : $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">右侧距离 (right)</label>
+            <ComboInput
+              :model-value="getNested(['legend', 'right'], 'auto')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="20 / 20% / auto"
+              @update:model-value="setNested(['legend', 'right'], $event === '' ? 'auto' : $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">底部距离 (bottom)</label>
+            <ComboInput
+              :model-value="getNested(['legend', 'bottom'], 'auto')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="20 / 20% / auto"
+              @update:model-value="setNested(['legend', 'bottom'], $event === '' ? 'auto' : $event)"
             />
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">图例文字颜色 (legend.textStyle.color)</label>
+          <label class="text-xs font-medium text-foreground/85">图例文字颜色 (textStyle.color)</label>
           <ColorPicker
             :model-value="getNested(['legend', 'textStyle', 'color'], '#a1a1aa')"
             @update:model-value="setNested(['legend', 'textStyle', 'color'], $event)"
@@ -938,15 +1090,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 5. TOOLTIP & AXIS POINTER SECTION (option.tooltip)                        -->
     <!-- ========================================================================= -->
-    <div data-option-group="tooltip" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="tooltip" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('tooltip')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.tooltip ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>提示框与指示器 (tooltip)</span>
+          <span class="transition-colors" :class="openSections.tooltip ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">提示框与指示器 (tooltip)</span>
         </div>
         <Badge variant="secondary">option.tooltip</Badge>
       </button>
@@ -954,7 +1106,7 @@ async function scrollToOptionGroup(key: string) {
       <CollapseTransition>
       <div v-if="openSections.tooltip" class="border-t border-border p-3 space-y-2.5 bg-card/50">
         <div class="flex items-center justify-between">
-          <span class="text-muted-foreground">显示提示框 (tooltip.show)</span>
+          <span class="text-xs font-medium text-foreground/85">显示提示框 (tooltip.show)</span>
           <Switch
             :model-value="getNested(['tooltip', 'show'], true)"
             @update:model-value="setNested(['tooltip', 'show'], $event)"
@@ -1024,7 +1176,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
 
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">限制在图表区域内 (confine)</span>
+          <span class="text-xs font-medium text-foreground/85">限制在图表区域内 (confine)</span>
           <Switch
             :model-value="Boolean(getNested(['tooltip', 'confine'], false))"
             @update:model-value="setNested(['tooltip', 'confine'], $event)"
@@ -1069,15 +1221,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 6. GRID COORDINATE SYSTEM (option.grid)                                   -->
     <!-- ========================================================================= -->
-    <div data-option-group="grid" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="grid" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('grid')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.grid ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>直角坐标系网格与边距 (grid)</span>
+          <span class="transition-colors" :class="openSections.grid ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">直角坐标系网格与边距 (grid)</span>
         </div>
         <Badge variant="secondary">option.grid</Badge>
       </button>
@@ -1135,7 +1287,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
         <div class="flex items-center justify-between pt-1">
-          <span class="text-muted-foreground">防标签溢出 (grid.containLabel)</span>
+          <span class="text-xs font-medium text-foreground/85">防标签溢出 (grid.containLabel)</span>
           <Switch
             :model-value="getNested(['grid', 'containLabel'], true)"
             @update:model-value="setNested(['grid', 'containLabel'], $event)"
@@ -1188,15 +1340,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 8B. VISUAL MAP SECTION (option.visualMap)                                 -->
     <!-- ========================================================================= -->
-    <div data-option-group="visualMap" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="visualMap" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('visualMap')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.visualMap ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>视觉映射组件 (visualMap)</span>
+          <span class="transition-colors" :class="openSections.visualMap ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">视觉映射组件 (visualMap)</span>
         </div>
         <Badge variant="secondary">option.visualMap</Badge>
       </button>
@@ -1204,7 +1356,7 @@ async function scrollToOptionGroup(key: string) {
       <CollapseTransition>
       <div v-if="openSections.visualMap" class="border-t border-border p-3 space-y-2.5 bg-card/50">
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">启用视觉映射 (visualMap)</span>
+          <span class="text-xs font-medium text-foreground/85">启用视觉映射 (visualMap)</span>
           <Switch
             :model-value="Boolean(props.option.visualMap)"
             @update:model-value="
@@ -1219,7 +1371,7 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <template v-if="props.option.visualMap && !Array.isArray(props.option.visualMap)">
           <div class="flex items-center justify-between">
-            <span class="text-xs text-muted-foreground">显示映射条 (visualMap.show)</span>
+            <span class="text-xs font-medium text-foreground/85">显示映射条 (visualMap.show)</span>
             <Switch
               :model-value="getNested(['visualMap', 'show'], true)"
               @update:model-value="setNested(['visualMap', 'show'], $event)"
@@ -1266,7 +1418,7 @@ async function scrollToOptionGroup(key: string) {
             </div>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-xs text-muted-foreground">显示拖拽手柄 (calculable)</span>
+            <span class="text-xs font-medium text-foreground/85">显示拖拽手柄 (calculable)</span>
             <Switch
               :model-value="Boolean(getNested(['visualMap', 'calculable'], false))"
               @update:model-value="setNested(['visualMap', 'calculable'], $event)"
@@ -1278,82 +1430,189 @@ async function scrollToOptionGroup(key: string) {
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 9. TOOLBOX & DATAZOOM SECTION (option.toolbox & option.dataZoom)          -->
+    <!-- 9. TOOLBOX SECTION (option.toolbox)                                       -->
     <!-- ========================================================================= -->
-    <div data-option-group="toolbox" class="rounded-md border border-border bg-background overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
-        @click="toggleSection('toolbox')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.toolbox ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>工具栏与区域缩放 (toolbox & dataZoom)</span>
-        </div>
-        <Badge variant="secondary">增强控件</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.toolbox" class="border-t border-border p-3 space-y-2.5 bg-card/50">
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">启用内置滚轮缩放 (dataZoom.inside)</span>
-          <Switch
-            :model-value="hasInsideDataZoom"
-            @update:model-value="toggleDataZoom('inside', $event)"
-          />
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">启用底部缩略轴滑块 (dataZoom.slider)</span>
-          <Switch
-            :model-value="hasSliderDataZoom"
-            @update:model-value="toggleDataZoom('slider', $event)"
-          />
-        </div>
-        <div class="flex items-center justify-between border-t border-border pt-2">
-          <span class="text-xs text-muted-foreground">显示右上角工具栏 (toolbox.show)</span>
-          <Switch
-            :model-value="Boolean(getNested(['toolbox', 'show'], false))"
-            @update:model-value="
-              setNested(['toolbox', 'show'], $event);
-              if ($event && !getNested(['toolbox', 'feature'], null)) {
-                setNested(['toolbox', 'feature'], { saveAsImage: { show: true }, restore: { show: true } });
-              }
-            "
-          />
-        </div>
-        <div v-if="getNested(['toolbox', 'show'], false)" class="grid grid-cols-2 gap-2 pt-1">
-          <div class="flex items-center justify-between rounded border border-border/60 px-2 py-1">
-            <span class="text-xs text-muted-foreground">保存图片</span>
-            <Switch
-              :model-value="Boolean(getNested(['toolbox', 'feature', 'saveAsImage', 'show'], true))"
-              @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage'], { show: $event })"
-            />
-          </div>
-          <div class="flex items-center justify-between rounded border border-border/60 px-2 py-1">
-            <span class="text-xs text-muted-foreground">数据视图</span>
-            <Switch
-              :model-value="Boolean(getNested(['toolbox', 'feature', 'dataView', 'show'], false))"
-              @update:model-value="setNested(['toolbox', 'feature', 'dataView'], { show: $event, readOnly: false })"
-            />
-          </div>
-          <div class="flex items-center justify-between rounded border border-border/60 px-2 py-1">
-            <span class="text-xs text-muted-foreground">区域缩放</span>
-            <Switch
-              :model-value="Boolean(getNested(['toolbox', 'feature', 'dataZoom', 'show'], false))"
-              @update:model-value="setNested(['toolbox', 'feature', 'dataZoom'], { show: $event })"
-            />
-          </div>
-          <div class="flex items-center justify-between rounded border border-border/60 px-2 py-1">
-            <span class="text-xs text-muted-foreground">配置还原</span>
-            <Switch
-              :model-value="Boolean(getNested(['toolbox', 'feature', 'restore', 'show'], true))"
-              @update:model-value="setNested(['toolbox', 'feature', 'restore'], { show: $event })"
-            />
-          </div>
-        </div>
+    <OptionSection
+      group-key="toolbox"
+      title="工具栏 (toolbox)"
+      :badge="getNested(['toolbox', 'show'], false) ? '已启用' : undefined"
+      badge-variant="default"
+      :open="openSections.toolbox"
+      @toggle="toggleSection('toolbox')"
+    >
+      <div class="flex items-center justify-between">
+        <label class="text-xs font-medium text-foreground/85">显示工具栏 (show)</label>
+        <Switch
+          :model-value="Boolean(getNested(['toolbox', 'show'], false))"
+          @update:model-value="
+            setNested(['toolbox', 'show'], $event);
+            if ($event && !getNested(['toolbox', 'feature'], null)) {
+              setNested(['toolbox', 'feature'], { saveAsImage: { show: true }, restore: { show: true } });
+            }
+          "
+        />
       </div>
-      </CollapseTransition>
-    </div>
+
+      <template v-if="getNested(['toolbox', 'show'], false)">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">布局朝向 (orient)</label>
+            <Select
+              :model-value="String(getNested(['toolbox', 'orient'], 'horizontal'))"
+              :options="ORIENT_OPTIONS"
+              @update:model-value="setNested(['toolbox', 'orient'], $event)"
+            />
+          </div>
+          <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5 self-end">
+            <label class="text-xs font-medium text-foreground/85">悬停标题 (showTitle)</label>
+            <Switch
+              :model-value="getNested(['toolbox', 'showTitle'], true) !== false"
+              @update:model-value="setNested(['toolbox', 'showTitle'], $event)"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">图标大小 (itemSize)</label>
+            <UnitInput
+              :model-value="Number(getNested(['toolbox', 'itemSize'], 15))"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="8"
+              @update:model-value="setNested(['toolbox', 'itemSize'], Math.max(8, Number($event) || 15))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">图标间隔 (itemGap)</label>
+            <UnitInput
+              :model-value="Number(getNested(['toolbox', 'itemGap'], 8))"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="0"
+              @update:model-value="setNested(['toolbox', 'itemGap'], Math.max(0, Number($event) || 0))"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5">
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">左 (left)</label>
+            <Input
+              :model-value="String(getNested(['toolbox', 'left'], 'auto'))"
+              placeholder="auto"
+              @update:model-value="setNested(['toolbox', 'left'], String($event) || 'auto')"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">上 (top)</label>
+            <Input
+              :model-value="String(getNested(['toolbox', 'top'], 'auto'))"
+              placeholder="auto"
+              @update:model-value="setNested(['toolbox', 'top'], String($event) || 'auto')"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">右 (right)</label>
+            <Input
+              :model-value="String(getNested(['toolbox', 'right'], 'auto'))"
+              placeholder="auto"
+              @update:model-value="setNested(['toolbox', 'right'], String($event) || 'auto')"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">下 (bottom)</label>
+            <Input
+              :model-value="String(getNested(['toolbox', 'bottom'], 'auto'))"
+              placeholder="auto"
+              @update:model-value="setNested(['toolbox', 'bottom'], String($event) || 'auto')"
+            />
+          </div>
+        </div>
+
+        <div class="border-t border-border pt-2.5 space-y-2">
+          <div class="text-xs font-semibold text-foreground">内置工具项 (feature)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
+              <label class="text-xs font-medium text-foreground/85">保存图片</label>
+              <Switch
+                :model-value="Boolean(getNested(['toolbox', 'feature', 'saveAsImage', 'show'], true))"
+                @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage', 'show'], $event)"
+              />
+            </div>
+            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
+              <label class="text-xs font-medium text-foreground/85">配置还原</label>
+              <Switch
+                :model-value="Boolean(getNested(['toolbox', 'feature', 'restore', 'show'], true))"
+                @update:model-value="setNested(['toolbox', 'feature', 'restore', 'show'], $event)"
+              />
+            </div>
+            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
+              <label class="text-xs font-medium text-foreground/85">数据视图</label>
+              <Switch
+                :model-value="Boolean(getNested(['toolbox', 'feature', 'dataView', 'show'], false))"
+                @update:model-value="setNested(['toolbox', 'feature', 'dataView', 'show'], $event)"
+              />
+            </div>
+            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
+              <label class="text-xs font-medium text-foreground/85">框选缩放</label>
+              <Switch
+                :model-value="Boolean(getNested(['toolbox', 'feature', 'dataZoom', 'show'], false))"
+                @update:model-value="setNested(['toolbox', 'feature', 'dataZoom', 'show'], $event)"
+              />
+            </div>
+            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5 col-span-2">
+              <label class="text-xs font-medium text-foreground/85">动态类型切换 (折线/柱状)</label>
+              <Switch
+                :model-value="Boolean(getNested(['toolbox', 'feature', 'magicType', 'show'], false))"
+                @update:model-value="
+                  setNested(
+                    ['toolbox', 'feature', 'magicType'],
+                    $event ? { show: true, type: ['line', 'bar'] } : { show: false }
+                  )
+                "
+              />
+            </div>
+          </div>
+
+          <div
+            v-if="getNested(['toolbox', 'feature', 'saveAsImage', 'show'], true)"
+            class="grid grid-cols-2 gap-2.5 pt-1"
+          >
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">导出图片格式</label>
+              <Select
+                :model-value="String(getNested(['toolbox', 'feature', 'saveAsImage', 'type'], 'png'))"
+                :options="TOOLBOX_IMAGE_TYPE_OPTIONS"
+                @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage', 'type'], $event)"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">导出分辨率倍率</label>
+              <Input
+                type="number"
+                min="1"
+                max="5"
+                step="0.5"
+                :model-value="Number(getNested(['toolbox', 'feature', 'saveAsImage', 'pixelRatio'], 1))"
+                @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage', 'pixelRatio'], Math.max(1, Number($event) || 1))"
+              />
+            </div>
+          </div>
+
+          <div
+            v-if="getNested(['toolbox', 'feature', 'dataView', 'show'], false)"
+            class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5"
+          >
+            <label class="text-xs font-medium text-foreground/85">数据视图只读 (dataView.readOnly)</label>
+            <Switch
+              :model-value="Boolean(getNested(['toolbox', 'feature', 'dataView', 'readOnly'], false))"
+              @update:model-value="setNested(['toolbox', 'feature', 'dataView', 'readOnly'], $event)"
+            />
+          </div>
+        </div>
+      </template>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9B. DATA ZOOM (区域缩放)                                                   -->
@@ -1365,53 +1624,189 @@ async function scrollToOptionGroup(key: string) {
       :badge="hasDataZoom ? '已启用' : undefined"
       badge-variant="default"
       :open="openSections.dataZoom"
-      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
       @toggle="toggleSection('dataZoom')"
     >
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">内置滚轮/拖拽缩放 (inside)</span>
+        <label class="text-xs font-medium text-foreground/85">内置滚轮/拖拽缩放 (inside)</label>
         <Switch :model-value="hasInsideDataZoom" @update:model-value="toggleDataZoom('inside', $event)" />
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">底部滑块缩放条 (slider)</span>
+        <label class="text-xs font-medium text-foreground/85">滑块缩放条 (slider)</label>
         <Switch :model-value="hasSliderDataZoom" @update:model-value="toggleDataZoom('slider', $event)" />
       </div>
-      <div v-if="hasDataZoom" class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">起始百分比 (start %)</label>
-          <Input
-            type="number"
-            min="0"
-            max="100"
-            :model-value="props.option.dataZoom?.[0]?.start ?? 0"
-            @update:model-value="updateDataZoomRange('start', Number($event))"
-          />
+
+      <template v-if="hasDataZoom">
+        <div class="grid grid-cols-2 gap-2.5 border-t border-border pt-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">布局朝向 (orient)</label>
+            <Select
+              :model-value="String(props.option.dataZoom?.[0]?.orient || 'horizontal')"
+              :options="ORIENT_OPTIONS"
+              @update:model-value="updateAllDataZoomField('orient', $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">过滤模式 (filterMode)</label>
+            <Select
+              :model-value="String(props.option.dataZoom?.[0]?.filterMode || 'filter')"
+              :options="DATAZOOM_FILTER_MODE_OPTIONS"
+              @update:model-value="updateAllDataZoomField('filterMode', $event)"
+            />
+          </div>
         </div>
-        <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">结束百分比 (end %)</label>
-          <Input
-            type="number"
-            min="0"
-            max="100"
-            :model-value="props.option.dataZoom?.[0]?.end ?? 100"
-            @update:model-value="updateDataZoomRange('end', Number($event))"
-          />
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">起始百分比 (start %)</label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              :model-value="props.option.dataZoom?.[0]?.start ?? 0"
+              @update:model-value="updateDataZoomRange('start', Number($event))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">结束百分比 (end %)</label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              :model-value="props.option.dataZoom?.[0]?.end ?? 100"
+              @update:model-value="updateDataZoomRange('end', Number($event))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">最小窗口 (minSpan %)</label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              :model-value="props.option.dataZoom?.[0]?.minSpan ?? ''"
+              placeholder="不限"
+              @update:model-value="updateDataZoomRange('minSpan', $event === '' ? undefined : Number($event))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">最大窗口 (maxSpan %)</label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              :model-value="props.option.dataZoom?.[0]?.maxSpan ?? ''"
+              placeholder="不限"
+              @update:model-value="updateDataZoomRange('maxSpan', $event === '' ? undefined : Number($event))"
+            />
+          </div>
         </div>
-      </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+            <label class="text-xs font-medium text-foreground/85">锁定选区 (zoomLock)</label>
+            <Switch
+              :model-value="Boolean(props.option.dataZoom?.[0]?.zoomLock)"
+              @update:model-value="updateAllDataZoomField('zoomLock', $event)"
+            />
+          </div>
+          <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+            <label class="text-xs font-medium text-foreground/85">实时刷新 (realtime)</label>
+            <Switch
+              :model-value="props.option.dataZoom?.[0]?.realtime !== false"
+              @update:model-value="updateAllDataZoomField('realtime', $event)"
+            />
+          </div>
+        </div>
+
+        <!-- 内置缩放 (inside) 专属参数 -->
+        <div v-if="hasInsideDataZoom" class="border-t border-border pt-2.5 space-y-2">
+          <div class="text-xs font-semibold text-foreground">内置缩放交互 (inside)</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">滚轮缩放触发</label>
+              <Select
+                :model-value="String(getTypedDataZoom('inside')?.zoomOnMouseWheel ?? true)"
+                :options="DATAZOOM_TRIGGER_OPTIONS"
+                @update:model-value="updateTypedDataZoomField('inside', 'zoomOnMouseWheel', parseDataZoomTrigger(String($event)))"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">鼠标平移触发</label>
+              <Select
+                :model-value="String(getTypedDataZoom('inside')?.moveOnMouseMove ?? true)"
+                :options="DATAZOOM_TRIGGER_OPTIONS"
+                @update:model-value="updateTypedDataZoomField('inside', 'moveOnMouseMove', parseDataZoomTrigger(String($event)))"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 滑块缩放条 (slider) 专属参数 -->
+        <div v-if="hasSliderDataZoom" class="border-t border-border pt-2.5 space-y-2">
+          <div class="text-xs font-semibold text-foreground">滑块样式与位置 (slider)</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+              <label class="text-xs font-medium text-foreground/85">数据阴影</label>
+              <Switch
+                :model-value="getTypedDataZoom('slider')?.showDataShadow !== false"
+                @update:model-value="updateTypedDataZoomField('slider', 'showDataShadow', $event)"
+              />
+            </div>
+            <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+              <label class="text-xs font-medium text-foreground/85">详情文字</label>
+              <Switch
+                :model-value="getTypedDataZoom('slider')?.showDetail !== false"
+                @update:model-value="updateTypedDataZoomField('slider', 'showDetail', $event)"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">滑块高度</label>
+              <UnitInput
+                :model-value="Number(getTypedDataZoom('slider')?.height ?? 24)"
+                unit="px"
+                :unit-options="PX_ONLY_UNIT_OPTIONS"
+                :min="12"
+                @update:model-value="updateTypedDataZoomField('slider', 'height', Math.max(12, Number($event) || 24))"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">距底位置 (bottom)</label>
+              <Input
+                :model-value="String(getTypedDataZoom('slider')?.bottom ?? '8')"
+                placeholder="如 8 或 2%"
+                @update:model-value="updateTypedDataZoomField('slider', 'bottom', String($event) || undefined)"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">选中填充色</label>
+              <ColorPicker
+                :model-value="String(getTypedDataZoom('slider')?.fillerColor || 'rgba(167,183,204,0.4)')"
+                @update:model-value="updateTypedDataZoomField('slider', 'fillerColor', $event)"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground/85">边框颜色</label>
+              <ColorPicker
+                :model-value="String(getTypedDataZoom('slider')?.borderColor || '#ddd')"
+                @update:model-value="updateTypedDataZoomField('slider', 'borderColor', $event)"
+              />
+            </div>
+          </div>
+        </div>
+      </template>
     </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9C. RADAR COORDINATE SYSTEM (雷达图坐标系)                                -->
     <!-- ========================================================================= -->
-    <div data-option-group="radar" v-if="props.mode === 'instance' && hasRadarCoord" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="radar" v-if="props.mode === 'instance' && hasRadarCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('radar')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.radar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>雷达坐标系 (radar)</span>
+          <span class="transition-colors" :class="openSections.radar ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">雷达坐标系 (radar)</span>
         </div>
       </button>
       <CollapseTransition>
@@ -1461,15 +1856,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9D. 3D GRID / GLOBE VIEW CONTROL (3D 坐标系与视角控制)                     -->
     <!-- ========================================================================= -->
-    <div data-option-group="coord3D" v-if="props.mode === 'instance' && has3DCoord" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="coord3D" v-if="props.mode === 'instance' && has3DCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('coord3D')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.coord3D ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>3D 坐标系与视角 ({{ props.option.globe ? 'globe' : 'grid3D' }})</span>
+          <span class="transition-colors" :class="openSections.coord3D ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">3D 坐标系与视角 ({{ props.option.globe ? 'globe' : 'grid3D' }})</span>
         </div>
       </button>
       <CollapseTransition>
@@ -1515,7 +1910,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="flex items-center justify-between pt-4">
-              <span class="text-xs text-muted-foreground">自动旋转</span>
+              <span class="text-xs font-medium text-foreground/85">自动旋转</span>
               <Switch
                 :model-value="Boolean(getNested(['grid3D', 'viewControl', 'autoRotate'], false))"
                 @update:model-value="setNested(['grid3D', 'viewControl', 'autoRotate'], $event)"
@@ -1535,7 +1930,7 @@ async function scrollToOptionGroup(key: string) {
               />
             </div>
             <div class="flex items-center justify-between pt-4">
-              <span class="text-xs text-muted-foreground">自动旋转</span>
+              <span class="text-xs font-medium text-foreground/85">自动旋转</span>
               <Switch
                 :model-value="Boolean(getNested(['globe', 'viewControl', 'autoRotate'], true))"
                 @update:model-value="setNested(['globe', 'viewControl', 'autoRotate'], $event)"
@@ -1570,15 +1965,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9E. CALENDAR COORDINATE SYSTEM (日历坐标系)                               -->
     <!-- ========================================================================= -->
-    <div data-option-group="calendar" v-if="props.mode === 'instance' && hasCalendarCoord" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="calendar" v-if="props.mode === 'instance' && hasCalendarCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('calendar')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.calendar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>日历坐标系 (calendar)</span>
+          <span class="transition-colors" :class="openSections.calendar ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">日历坐标系 (calendar)</span>
         </div>
       </button>
       <CollapseTransition>
@@ -1614,7 +2009,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="flex items-center justify-between pt-4">
-            <span class="text-xs text-muted-foreground">显示年份 (yearLabel)</span>
+            <span class="text-xs font-medium text-foreground/85">显示年份 (yearLabel)</span>
             <Switch
               :model-value="Boolean(getNested(['calendar', 'yearLabel', 'show'], true))"
               @update:model-value="setNested(['calendar', 'yearLabel', 'show'], $event)"
@@ -1686,15 +2081,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9G. PARALLEL COORDINATE SYSTEM (平行坐标系)                               -->
     <!-- ========================================================================= -->
-    <div data-option-group="parallel" v-if="props.mode === 'instance' && hasParallelCoord" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="parallel" v-if="props.mode === 'instance' && hasParallelCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('parallel')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.parallel ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>平行坐标系 (parallel)</span>
+          <span class="transition-colors" :class="openSections.parallel ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">平行坐标系 (parallel)</span>
         </div>
       </button>
       <CollapseTransition>
@@ -1732,15 +2127,15 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9H. POLAR COORDINATE SYSTEM (极坐标系)                                    -->
     <!-- ========================================================================= -->
-    <div data-option-group="polar" v-if="props.mode === 'instance' && hasPolarCoord" class="rounded-md border border-border bg-background overflow-hidden">
+    <div data-option-group="polar" v-if="props.mode === 'instance' && hasPolarCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
       <button
         type="button"
-        class="flex w-full items-center justify-between px-3 py-2.5 text-left font-medium hover:bg-muted/50"
+        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
         @click="toggleSection('polar')"
       >
         <div class="flex items-center gap-1.5">
           <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.polar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span>极坐标系 (polar / angleAxis)</span>
+          <span class="transition-colors" :class="openSections.polar ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">极坐标系 (polar / angleAxis)</span>
         </div>
       </button>
       <CollapseTransition>
@@ -1763,7 +2158,7 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">顺时针刻度 (angleAxis.clockwise)</span>
+          <span class="text-xs font-medium text-foreground/85">顺时针刻度 (angleAxis.clockwise)</span>
           <Switch
             :model-value="getNested(['angleAxis', 'clockwise'], true) !== false"
             @update:model-value="setNested(['angleAxis', 'clockwise'], $event)"
@@ -1775,7 +2170,7 @@ async function scrollToOptionGroup(key: string) {
 
     <div
       data-option-group="code"
-      class="rounded-md border border-border bg-background overflow-hidden"
+      class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden"
     >
       <div class="flex items-center justify-between border-b border-border px-3 py-2 bg-muted/30">
         <div class="flex items-center gap-1.5 font-medium">

@@ -95,26 +95,46 @@ export class AlignmentEngine {
   }
 
   /**
-   * Aligns one or more elements relative to the Canvas boundaries (in resolved canvas pixels).
+   * Aligns one or more elements relative to the Canvas, following flex-row semantics
+   * (canvas = flex container, `flex-direction: row`):
+   * - 左对齐 / 水平居中 / 右对齐 = `justify-content: flex-start | center | flex-end`
+   *   → the selection moves along X as ONE group, keeping the relative X layout of its members.
+   * - 顶对齐 / 垂直居中 / 底对齐 = `align-items: flex-start | center | flex-end`
+   *   → every element is aligned on the Y axis individually.
    */
   public alignToCanvas(
     elements: AnyElementInstance[],
     direction: AlignDirection,
     ctx: UnitResolveContext
   ): void {
+    if (elements.length === 0) return
+    const frames = new Map<string, ElementFramePx>()
+    for (const el of elements) {
+      frames.set(el.id, this.getFramePx(el, ctx))
+    }
+
+    if (direction === 'left' || direction === 'center-horizontal' || direction === 'right') {
+      // Locked members stay put, so the group box only considers movable ones.
+      const movable = elements.filter((e) => !e.frame.locked)
+      if (movable.length === 0) return
+      const groupMinX = Math.min(...movable.map((e) => frames.get(e.id)!.x))
+      const groupMaxX = Math.max(...movable.map((e) => frames.get(e.id)!.x + frames.get(e.id)!.width))
+      const groupWidth = groupMaxX - groupMinX
+      let targetMinX = 0
+      if (direction === 'center-horizontal') targetMinX = (ctx.canvasWidthPx - groupWidth) / 2
+      if (direction === 'right') targetMinX = ctx.canvasWidthPx - groupWidth
+      const shift = targetMinX - groupMinX
+      for (const el of movable) {
+        const f = frames.get(el.id)!
+        el.setPosition(this.pxToElementX(f.x + shift, el, ctx), el.frame.y)
+      }
+      return
+    }
+
     for (const el of elements) {
       if (el.frame.locked) continue
-      const f = this.getFramePx(el, ctx)
+      const f = frames.get(el.id)!
       switch (direction) {
-        case 'left':
-          el.setPosition(0, el.frame.y)
-          break
-        case 'center-horizontal':
-          el.setPosition(this.pxToElementX((ctx.canvasWidthPx - f.width) / 2, el, ctx), el.frame.y)
-          break
-        case 'right':
-          el.setPosition(this.pxToElementX(ctx.canvasWidthPx - f.width, el, ctx), el.frame.y)
-          break
         case 'top':
           el.setPosition(el.frame.x, 0)
           break

@@ -1242,7 +1242,7 @@ function updateMultiStyle(key: string, val: any) {
             :model-value="activeElement.dataBinding.mode"
             :options="[
               { label: '不绑定动态协议 (使用静态 Option 数据)', value: 'none' },
-              { label: '复用图纸全局数据源协议', value: 'global' },
+              { label: '全局数据源', value: 'global' },
               { label: '单独配置 HTTP / SSE / MQTT 协议', value: 'custom' }
             ]"
             @update:model-value="setElementBindingMode($event as DataBindingMode)"

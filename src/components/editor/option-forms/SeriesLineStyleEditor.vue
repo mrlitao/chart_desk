@@ -53,7 +53,7 @@ function clearLineStyle() {
 <template>
   <div class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-sm font-semibold text-foreground">
+      <span class="text-sm font-semibold text-sky-600 dark:text-sky-400">
         {{ props.title || '线条样式 (lineStyle)' }}
       </span>
       <Button
