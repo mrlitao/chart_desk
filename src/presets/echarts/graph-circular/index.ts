@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "graph",
@@ -27,8 +24,7 @@ export const preset: PresetItem = {
         "symbolSize": 26,
         "label": {
           "show": true,
-          "position": "right",
-          "color": "#e4e4e7"
+          "position": "right"
         },
         "edgeSymbol": [
           "none",
