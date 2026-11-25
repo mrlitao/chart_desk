@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "tree",
@@ -69,10 +66,6 @@ export const preset: PresetItem = {
         "left": "8%",
         "right": "8%",
         "symbolSize": 8,
-        "label": {
-          "color": "#e4e4e7",
-          "fontSize": 12
-        },
         "initialTreeDepth": 3
       }
     ]
