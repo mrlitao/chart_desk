@@ -15,9 +15,6 @@ export const preset: PresetItem = {
       "trigger": "item",
       "triggerOn": "mousemove"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "sankey",
@@ -32,10 +29,6 @@ export const preset: PresetItem = {
         "lineStyle": {
           "color": "gradient",
           "curveness": 0.5
-        },
-        "label": {
-          "color": "#e4e4e7",
-          "fontSize": 12
         },
         "data": [
           {
