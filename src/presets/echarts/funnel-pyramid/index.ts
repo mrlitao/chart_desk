@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "funnel",
@@ -29,12 +26,7 @@ export const preset: PresetItem = {
         "minSize": "12%",
         "label": {
           "show": true,
-          "position": "inside",
-          "color": "#fff"
-        },
-        "itemStyle": {
-          "borderColor": "#0b1220",
-          "borderWidth": 1
+          "position": "inside"
         },
         "data": [
           {
