@@ -15,30 +15,15 @@ export const preset: PresetItem = {
       "trigger": "axis"
     },
     "xAxis": {
-      "type": "category",
       "data": [
         "CPU",
         "内存",
         "磁盘",
         "带宽"
-      ],
-      "axisLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#52525b"
-        }
-      }
+      ]
     },
     "yAxis": {
-      "type": "value",
-      "max": 100,
-      "splitLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#27272a",
-          "type": "dashed"
-        }
-      }
+      "max": 100
     },
     "series": [
       {
