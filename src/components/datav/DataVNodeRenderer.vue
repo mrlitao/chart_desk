@@ -340,7 +340,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       v-else-if="props.config.variant === 'decoration-7'"
       class="flex h-full w-full items-center justify-center gap-2.5 px-2"
     >
-      <svg width="22" height="20" viewBox="0 0 22 20" class="shrink-0">
+      <svg width="22" height="20" viewBox="0 0 22 20" class="shrink-0" aria-hidden="true">
         <polyline fill="none" stroke-width="3" :stroke="c1" points="10, 2 19, 10 10, 18" />
         <polyline fill="none" stroke-width="2" :stroke="c2" points="2, 4 10, 10 2, 16" />
       </svg>
@@ -353,7 +353,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       >
         {{ props.config.title || '实时态势感知' }}
       </span>
-      <svg width="22" height="20" viewBox="0 0 22 20" class="shrink-0">
+      <svg width="22" height="20" viewBox="0 0 22 20" class="shrink-0" aria-hidden="true">
         <polyline fill="none" stroke-width="3" :stroke="c1" points="12, 2 3, 10 12, 18" />
         <polyline fill="none" stroke-width="2" :stroke="c2" points="20, 4 12, 10 20, 16" />
       </svg>
