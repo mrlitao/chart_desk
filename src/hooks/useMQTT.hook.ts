@@ -11,14 +11,13 @@ export function createMqttSession(options: MqttSessionOptions): MqttSession {
   let client: MqttClient | null = null
 
   const stop = (): void => {
-    if (client) {
-      try {
-        client.end(true)
-      } catch {
-        // ignore close errors
-      }
-      client = null
+    if (!client) return
+    try {
+      client.end(true)
+    } catch {
+      // ignore close errors
     }
+    client = null
     options.onStatus?.('closed')
   }
 
