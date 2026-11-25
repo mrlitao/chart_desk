@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   AlignLeft,
   AlignCenterVertical,
@@ -39,20 +40,22 @@ const emit = defineEmits<{
   (e: 'matchSize', direction: MatchSizeDirection): void
 }>()
 
-const prefix = props.mode === 'canvas' ? '相对图纸' : ''
+const prefix = computed(() => (props.mode === 'canvas' ? '相对图纸' : ''))
 
-const alignButtons: Array<{
-  direction: AlignDirection
-  title: string
-  icon: any
-}> = [
-  { direction: 'left', title: `${prefix}左对齐`, icon: AlignLeft },
-  { direction: 'center-horizontal', title: `${prefix}水平居中`, icon: AlignCenterVertical },
-  { direction: 'right', title: `${prefix}右对齐`, icon: AlignRight },
-  { direction: 'top', title: `${prefix}顶对齐`, icon: AlignStartVertical },
-  { direction: 'center-vertical', title: `${prefix}垂直居中`, icon: AlignCenterHorizontal },
-  { direction: 'bottom', title: `${prefix}底对齐`, icon: AlignEndVertical }
-]
+const alignButtons = computed<
+  Array<{
+    direction: AlignDirection
+    title: string
+    icon: any
+  }>
+>(() => [
+  { direction: 'left', title: `${prefix.value}左对齐`, icon: AlignLeft },
+  { direction: 'center-horizontal', title: `${prefix.value}水平居中`, icon: AlignCenterVertical },
+  { direction: 'right', title: `${prefix.value}右对齐`, icon: AlignRight },
+  { direction: 'top', title: `${prefix.value}顶对齐`, icon: AlignStartVertical },
+  { direction: 'center-vertical', title: `${prefix.value}垂直居中`, icon: AlignCenterHorizontal },
+  { direction: 'bottom', title: `${prefix.value}底对齐`, icon: AlignEndVertical }
+])
 </script>
 
 <template>
