@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "matrix": {
       "top": 56,
       "left": 20,
@@ -50,9 +47,6 @@ export const preset: PresetItem = {
           "#0f172a",
           "#22C55E"
         ]
-      },
-      "textStyle": {
-        "color": "#a1a1aa"
       }
     },
     "series": [
