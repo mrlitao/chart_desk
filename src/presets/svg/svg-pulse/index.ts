@@ -7,6 +7,7 @@ export const preset: PresetItem = {
   subCategory: '监控状态',
   description: '代表心跳检测、SSE/MQTT 实时遥测流状态',
   defaultSize: { width: 96, height: 96 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 8 },
   svgConfig: {
     iconKey: 'pulse',
     strokeColor: '#10b981',
