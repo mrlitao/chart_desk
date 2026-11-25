@@ -7,6 +7,7 @@ export const preset: PresetItem = {
   subCategory: '基础设施',
   description: '代表多地域节点与分布式链路',
   defaultSize: { width: 96, height: 96 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 8 },
   svgConfig: {
     iconKey: 'globe',
     strokeColor: '#ec4899',
