@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '装饰',
   description: '经典 dv-decoration-5 大屏顶部主标题下方对称翼展装饰线',
   defaultSize: { width: 640, height: 48 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'decoration',
     variant: 'decoration-5',
