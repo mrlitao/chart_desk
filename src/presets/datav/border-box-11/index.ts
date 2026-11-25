@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '边框',
   description: '经典 dv-border-box-11 带顶部对称发光标题栏的大屏容器边框',
   defaultSize: { width: 460, height: 300 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'border',
     variant: 'border-box-11',
