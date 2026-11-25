@@ -10,20 +10,14 @@ export const preset: PresetItem = {
   option: {
     title: { text: '边缘节点网络带宽' },
     xAxis: {
-      type: 'category',
       boundaryGap: false,
       data: ['T-5', 'T-4', 'T-3', 'T-2', 'T-1', 'Now']
-    },
-    yAxis: {
-      type: 'value'
     },
     series: [
       {
         name: '下行带宽 (Mbps)',
         type: 'line',
         smooth: true,
-        symbolSize: 6,
-        lineStyle: { width: 2.5 },
         areaStyle: { opacity: 0.35 },
         data: [140, 232, 181, 264, 210, 310]
       }
