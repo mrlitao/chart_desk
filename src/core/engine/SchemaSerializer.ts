@@ -2,7 +2,7 @@ import type { ChartDeskSchema } from '../types/schema'
 import { CanvasModel } from './CanvasModel'
 
 export class SchemaSerializer {
-  public static readonly CURRENT_VERSION = '1.0.0'
+  public static readonly CURRENT_VERSION = '1.2.1'
 
   public serialize(canvas: CanvasModel): ChartDeskSchema {
     return {

@@ -26,7 +26,12 @@ function updateField<K extends keyof SeriesItemStyleConfig>(
   key: K,
   value: SeriesItemStyleConfig[K]
 ) {
-  const next: SeriesItemStyleConfig = { ...(props.modelValue || {}), [key]: value }
+  const next: SeriesItemStyleConfig = { ...(props.modelValue || {}) }
+  if (value === undefined || value === '') {
+    delete next[key]
+  } else {
+    next[key] = value
+  }
   emit('update:modelValue', next)
   emit('change')
 }

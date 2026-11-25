@@ -48,12 +48,26 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
   delete clean.backgroundColor
   delete clean.textStyle
 
-  if (clean.title && typeof clean.title === 'object') {
-    delete clean.title.textStyle
-    delete clean.title.subtextStyle
+  if (clean.grid && (!Array.isArray(clean.grid) || clean.grid.length <= 1)) {
+    delete clean.grid
   }
-  if (clean.legend && typeof clean.legend === 'object') {
-    delete clean.legend.textStyle
+
+  if (clean.title) {
+    const titles = Array.isArray(clean.title) ? clean.title : [clean.title]
+    for (const t of titles) {
+      if (t && typeof t === 'object') {
+        delete t.textStyle
+        delete t.subtextStyle
+      }
+    }
+  }
+  if (clean.legend) {
+    const legends = Array.isArray(clean.legend) ? clean.legend : [clean.legend]
+    for (const l of legends) {
+      if (l && typeof l === 'object') {
+        delete l.textStyle
+      }
+    }
   }
   if (clean.tooltip && typeof clean.tooltip === 'object') {
     delete clean.tooltip.backgroundColor
@@ -84,7 +98,13 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
           if (Object.keys(s.itemStyle).length === 0) delete s.itemStyle
         }
         if (s.lineStyle && typeof s.lineStyle === 'object') {
-          delete s.lineStyle.color
+          if (
+            s.lineStyle.color !== 'gradient' &&
+            s.lineStyle.color !== 'source' &&
+            s.lineStyle.color !== 'target'
+          ) {
+            delete s.lineStyle.color
+          }
           if (Object.keys(s.lineStyle).length === 0) delete s.lineStyle
         }
       }
@@ -96,6 +116,11 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
         delete s.label.fontSize
         delete s.label.fontFamily
         delete s.label.fontWeight
+      }
+      if (s.type === 'gauge') {
+        if (s.detail && typeof s.detail === 'object') delete s.detail.color
+        if (s.title && typeof s.title === 'object') delete s.title.color
+        if (s.axisLabel && typeof s.axisLabel === 'object') delete s.axisLabel.color
       }
     }
   }
@@ -161,6 +186,16 @@ export class PresetRegistry {
         : `// data 为数据源返回结果，text 为当前文本\nif (data && data.text) {\n  return data.text;\n}\nreturn text;`
 
     if (preset.category === 'echarts') {
+      const cleanedOption = stripPresetStyleOverrides(preset.option || {})
+      if (!cleanedOption.title) {
+        cleanedOption.title = { text: preset.name }
+      } else if (
+        typeof cleanedOption.title === 'object' &&
+        !Array.isArray(cleanedOption.title) &&
+        cleanedOption.title.text === undefined
+      ) {
+        cleanedOption.title.text = preset.name
+      }
       return {
         id,
         name: preset.name,
@@ -169,7 +204,7 @@ export class PresetRegistry {
         frame: baseFrame,
         style: baseStyle,
         inheritGlobalOption: true,
-        option: stripPresetStyleOverrides(preset.option || {}),
+        option: cleanedOption,
         dataBinding: {
           mode: 'none',
           callbackCode: defaultCallback

@@ -285,29 +285,94 @@ const gridUnitOptions: SelectOption[] = [
   { label: '%', value: '%' }
 ]
 
-function getGridNumeric(side: 'top' | 'right' | 'bottom' | 'left', fallback: number): number {
-  const raw = getNested(['grid', side], fallback)
-  if (typeof raw === 'number') return raw
-  if (typeof raw === 'string') {
-    const num = parseFloat(raw)
-    return Number.isNaN(num) ? fallback : num
+const activeGridIndex = ref(0)
+
+const gridArray = computed<Record<string, any>[] | null>(() => {
+  const val = props.option.grid
+  return Array.isArray(val) ? val : null
+})
+
+const gridCount = computed(() => (gridArray.value ? gridArray.value.length : 1))
+
+watch(
+  () => gridArray.value?.length ?? 0,
+  (len) => {
+    if (len > 0 && activeGridIndex.value >= len) {
+      activeGridIndex.value = 0
+    }
+  }
+)
+
+function getGridNested<T>(path: string[], fallback: T): T {
+  const arr = gridArray.value
+  if (arr) {
+    const item = arr[activeGridIndex.value]
+    return item ? getNestedValue<T>(item, path, fallback) : fallback
+  }
+  if (props.option.grid && typeof props.option.grid === 'object') {
+    return getNestedValue<T>(props.option.grid, path, fallback)
+  }
+  if (props.inheritGlobal && props.globalOption) {
+    const gVal = props.globalOption.grid
+    if (Array.isArray(gVal)) {
+      const gItem = gVal[activeGridIndex.value] ?? gVal[0]
+      if (gItem) return getNestedValue(gItem, path, fallback)
+    } else if (gVal && typeof gVal === 'object') {
+      return getNestedValue(gVal, path, fallback)
+    }
   }
   return fallback
 }
 
-function getGridUnit(side: 'top' | 'right' | 'bottom' | 'left'): 'px' | '%' {
-  const raw = getNested(['grid', side], '')
-  return typeof raw === 'string' && raw.trim().endsWith('%') ? '%' : 'px'
+function ensureLocalGridArray(): Record<string, any>[] {
+  if (Array.isArray(props.option.grid)) {
+    return props.option.grid
+  }
+  if (props.option.grid && typeof props.option.grid === 'object') {
+    props.option.grid = [JSON.parse(JSON.stringify(props.option.grid))]
+    return props.option.grid
+  }
+  if (props.mode === 'instance' && props.inheritGlobal && props.globalOption?.grid) {
+    const gGrid = props.globalOption.grid
+    props.option.grid = Array.isArray(gGrid)
+      ? JSON.parse(JSON.stringify(gGrid))
+      : [JSON.parse(JSON.stringify(gGrid))]
+    return props.option.grid as Record<string, any>[]
+  }
+  props.option.grid = [{}]
+  return props.option.grid
 }
 
-function updateGridSide(side: 'top' | 'right' | 'bottom' | 'left', num: number, unit: 'px' | '%') {
-  const clean = Number.isNaN(num) ? 0 : num
-  if (unit === '%') {
-    const clamped = Math.min(100, Math.max(-100, clean))
-    setNested(['grid', side], `${clamped}%`)
-    return
+function setGridNested(path: string[], value: unknown) {
+  const arr = ensureLocalGridArray()
+  if (!arr[activeGridIndex.value] || typeof arr[activeGridIndex.value] !== 'object') {
+    arr[activeGridIndex.value] = {}
   }
-  setNested(['grid', side], clean)
+  const item = arr[activeGridIndex.value]
+  if (value === undefined && path.length === 1) {
+    delete item[path[0]]
+  } else {
+    setNestedValue(item, path, value)
+  }
+  syncAndEmit()
+}
+
+function addGrid() {
+  const arr = ensureLocalGridArray()
+  const nextGrid = { top: '55%', left: 16, right: 16, bottom: 16, containLabel: true }
+  arr.push(nextGrid)
+  activeGridIndex.value = arr.length - 1
+  syncAndEmit()
+}
+
+function removeGrid(idx: number) {
+  const cur = props.option.grid
+  if (!Array.isArray(cur) || cur.length <= 1) return
+  cur.splice(idx, 1)
+  if (activeGridIndex.value >= cur.length) {
+    activeGridIndex.value = cur.length - 1
+  }
+  syncAndEmit()
 }
 
 // Theme & Palette Management
@@ -326,16 +391,30 @@ function applyThemePreset(theme: EChartsThemeStylePreset) {
   props.option.color = [...theme.colors]
   props.option.backgroundColor = theme.backgroundColor
   setNested(['textStyle', 'color'], theme.textColor)
-  setNested(['title', 'textStyle', 'color'], theme.textColor)
-  setNested(['title', 'subtextStyle', 'color'], theme.subtextColor)
-  setNested(['legend', 'textStyle', 'color'], theme.subtextColor)
-  if (props.option.xAxis && !Array.isArray(props.option.xAxis)) {
-    setNested(['xAxis', 'axisLine', 'lineStyle', 'color'], theme.axisLineColor)
-    setNested(['xAxis', 'axisLabel', 'color'], theme.subtextColor)
+  if (props.option.title && typeof props.option.title === 'object' && !Array.isArray(props.option.title)) {
+    if (props.option.title.textStyle) delete props.option.title.textStyle.color
+    if (props.option.title.subtextStyle) delete props.option.title.subtextStyle.color
   }
-  if (props.option.yAxis && !Array.isArray(props.option.yAxis)) {
-    setNested(['yAxis', 'splitLine', 'lineStyle', 'color'], theme.splitLineColor)
-    setNested(['yAxis', 'axisLabel', 'color'], theme.subtextColor)
+  if (props.option.legend && typeof props.option.legend === 'object' && !Array.isArray(props.option.legend)) {
+    if (props.option.legend.textStyle) delete props.option.legend.textStyle.color
+  }
+  if (props.option.xAxis) {
+    const xList = Array.isArray(props.option.xAxis) ? props.option.xAxis : [props.option.xAxis]
+    for (const ax of xList) {
+      if (ax && typeof ax === 'object') {
+        setNestedValue(ax, ['axisLine', 'lineStyle', 'color'], theme.axisLineColor)
+        if (ax.axisLabel) delete ax.axisLabel.color
+      }
+    }
+  }
+  if (props.option.yAxis) {
+    const yList = Array.isArray(props.option.yAxis) ? props.option.yAxis : [props.option.yAxis]
+    for (const ax of yList) {
+      if (ax && typeof ax === 'object') {
+        setNestedValue(ax, ['splitLine', 'lineStyle', 'color'], theme.splitLineColor)
+        if (ax.axisLabel) delete ax.axisLabel.color
+      }
+    }
   }
   syncAndEmit()
 }
@@ -399,21 +478,6 @@ function removeSeriesItem(idx: number) {
   }
   syncAndEmit()
 }
-
-// XAxis Category Data Comma String Helper
-const xAxisCategoryText = computed({
-  get() {
-    const data = getNested(['xAxis', 'data'], null)
-    return Array.isArray(data) ? data.join(', ') : ''
-  },
-  set(val: string) {
-    const arr = val
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    setNested(['xAxis', 'data'], arr)
-  }
-})
 
 // DataZoom Helpers
 const hasInsideDataZoom = computed(() => {
@@ -910,55 +974,69 @@ async function scrollToOptionGroup(key: string) {
             @update:model-value="setNested(['title', 'show'], $event)"
           />
         </div>
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground/85">主标题文本 (title.text)</label>
-          <Input
-            :model-value="getNested(['title', 'text'], '')"
-            placeholder="输入图表主标题..."
-            @update:model-value="setNested(['title', 'text'], String($event))"
-          />
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-foreground/85">副标题文本 (title.subtext)</label>
-          <Input
-            :model-value="getNested(['title', 'subtext'], '')"
-            placeholder="输入副标题..."
-            @update:model-value="setNested(['title', 'subtext'], String($event))"
-          />
-        </div>
-        <div class="grid grid-cols-3 gap-2">
+        <template v-if="props.mode === 'instance'">
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-foreground/85">主标题文本 (text)</label>
+            <Input
+              :model-value="getNested(['title', 'text'], '')"
+              placeholder="输入图表主标题..."
+              @update:model-value="setNested(['title', 'text'], String($event))"
+            />
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-foreground/85">副标题文本 (subtext)</label>
+            <Input
+              :model-value="getNested(['title', 'subtext'], '')"
+              placeholder="输入副标题..."
+              @update:model-value="setNested(['title', 'subtext'], String($event))"
+            />
+          </div>
+        </template>
+        <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">水平位置 (left)</label>
-            <Select
+            <label class="text-xs font-medium text-foreground/85">左侧位置 (left)</label>
+            <ComboInput
               :model-value="getNested(['title', 'left'], 'left')"
-              :options="[
-                { label: '居左 (left)', value: 'left' },
-                { label: '居中 (center)', value: 'center' },
-                { label: '居右 (right)', value: 'right' }
-              ]"
-              @update:model-value="setNested(['title', 'left'], $event)"
+              :options="POSITION_LEFT_OPTIONS"
+              value-type="auto"
+              placeholder="left / center / 20"
+              @update:model-value="setNested(['title', 'left'], $event === '' ? 'auto' : $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">顶部距离 (top)</label>
-            <Input
-              type="number"
+            <label class="text-xs font-medium text-foreground/85">顶部位置 (top)</label>
+            <ComboInput
               :model-value="getNested(['title', 'top'], 6)"
-              @update:model-value="setNested(['title', 'top'], Number($event))"
+              :options="POSITION_TOP_OPTIONS"
+              value-type="auto"
+              placeholder="6 / top / 10%"
+              @update:model-value="setNested(['title', 'top'], $event === '' ? 'auto' : $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">主副间距 (gap)</label>
-            <Input
-              type="number"
-              :model-value="getNested(['title', 'itemGap'], 6)"
-              @update:model-value="setNested(['title', 'itemGap'], Number($event))"
+            <label class="text-xs font-medium text-foreground/85">右侧位置 (right)</label>
+            <ComboInput
+              :model-value="getNested(['title', 'right'], 'auto')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="auto / 20 / 10%"
+              @update:model-value="setNested(['title', 'right'], $event === '' ? 'auto' : $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">底部位置 (bottom)</label>
+            <ComboInput
+              :model-value="getNested(['title', 'bottom'], 'auto')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="auto / 20 / 10%"
+              @update:model-value="setNested(['title', 'bottom'], $event === '' ? 'auto' : $event)"
             />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">主标题字号 (px)</label>
+            <label class="text-xs font-medium text-foreground/85">主标题字号 (fontSize)</label>
             <Input
               type="number"
               :model-value="getNested(['title', 'textStyle', 'fontSize'], 14)"
@@ -966,7 +1044,17 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">主标题字重</label>
+            <label class="text-xs font-medium text-foreground/85">主副间距 (itemGap)</label>
+            <Input
+              type="number"
+              :model-value="getNested(['title', 'itemGap'], 6)"
+              @update:model-value="setNested(['title', 'itemGap'], Number($event))"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">主标题字重 (fontWeight)</label>
             <Select
               :model-value="String(getNested(['title', 'textStyle', 'fontWeight'], 600))"
               :options="[
@@ -975,6 +1063,14 @@ async function scrollToOptionGroup(key: string) {
                 { label: '加粗 (bold)', value: 'bold' }
               ]"
               @update:model-value="setNested(['title', 'textStyle', 'fontWeight'], $event)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-medium text-foreground/85">副标题字号 (fontSize)</label>
+            <Input
+              type="number"
+              :model-value="getNested(['title', 'subtextStyle', 'fontSize'], 11)"
+              @update:model-value="setNested(['title', 'subtextStyle', 'fontSize'], Number($event))"
             />
           </div>
         </div>
@@ -1279,19 +1375,14 @@ async function scrollToOptionGroup(key: string) {
         <!-- Tooltip Formatter (Template String or JS Callback Function) -->
         <div class="space-y-1.5 pt-1 border-t border-border/60">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-medium text-muted-foreground">
-              内容格式器 (tooltip.formatter 模板或回调函数)
+            <label class="text-xs font-medium text-foreground/85">
+              内容格式器 (formatter)
             </label>
             <button
               v-if="getNested(['tooltip', 'formatter'], '')"
               type="button"
               class="text-[11px] text-destructive hover:underline"
-              @click="
-                if (props.option.tooltip) {
-                  delete props.option.tooltip.formatter;
-                  syncAndEmit();
-                }
-              "
+              @click="setNested(['tooltip', 'formatter'], undefined)"
             >
               清除
             </button>
@@ -1329,61 +1420,91 @@ async function scrollToOptionGroup(key: string) {
 
       <CollapseTransition>
       <div v-if="openSections.grid" class="border-t border-border p-3 space-y-2.5 bg-card/50">
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button
+              v-for="idx in gridCount"
+              :key="idx"
+              type="button"
+              class="rounded border px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer"
+              :class="
+                activeGridIndex === idx - 1
+                  ? 'border-primary bg-primary/15 text-primary'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              "
+              @click="activeGridIndex = idx - 1"
+            >
+              网格 #{{ idx }}
+            </button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-xs font-medium text-foreground/85 hover:bg-accent cursor-pointer"
+              title="新增网格 (grid)"
+              @click="addGrid"
+            >
+              <Plus class="h-3 w-3" />
+              <span>新增</span>
+            </button>
+            <button
+              v-if="gridCount > 1"
+              type="button"
+              class="inline-flex h-6 w-6 items-center justify-center rounded border border-border bg-background text-destructive hover:bg-destructive/10 cursor-pointer"
+              title="删除当前网格"
+              @click="removeGrid(activeGridIndex)"
+            >
+              <Trash2 class="h-3 w-3" />
+            </button>
+          </div>
+        </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">上 (top)</label>
-            <UnitInput
-              :model-value="getGridNumeric('top', 44)"
-              :unit="getGridUnit('top')"
-              :unit-options="gridUnitOptions"
-              :min="getGridUnit('top') !== 'px' ? -100 : undefined"
-              :max="getGridUnit('top') !== 'px' ? 100 : undefined"
-              @update:model-value="updateGridSide('top', Number($event), getGridUnit('top'))"
-              @update:unit="updateGridSide('top', getGridNumeric('top', 44), $event as 'px' | '%')"
+            <ComboInput
+              :model-value="getGridNested(['top'], '')"
+              :options="POSITION_TOP_OPTIONS"
+              value-type="auto"
+              placeholder="默认 / 44 / 10% / top"
+              @update:model-value="setGridNested(['top'], $event === '' ? undefined : $event)"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">右 (right)</label>
-            <UnitInput
-              :model-value="getGridNumeric('right', 16)"
-              :unit="getGridUnit('right')"
-              :unit-options="gridUnitOptions"
-              :min="getGridUnit('right') !== 'px' ? -100 : undefined"
-              :max="getGridUnit('right') !== 'px' ? 100 : undefined"
-              @update:model-value="updateGridSide('right', Number($event), getGridUnit('right'))"
-              @update:unit="updateGridSide('right', getGridNumeric('right', 16), $event as 'px' | '%')"
+            <ComboInput
+              :model-value="getGridNested(['right'], '')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="默认 / 16 / 10%"
+              @update:model-value="setGridNested(['right'], $event === '' ? undefined : $event)"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">下 (bottom)</label>
-            <UnitInput
-              :model-value="getGridNumeric('bottom', 16)"
-              :unit="getGridUnit('bottom')"
-              :unit-options="gridUnitOptions"
-              :min="getGridUnit('bottom') !== 'px' ? -100 : undefined"
-              :max="getGridUnit('bottom') !== 'px' ? 100 : undefined"
-              @update:model-value="updateGridSide('bottom', Number($event), getGridUnit('bottom'))"
-              @update:unit="updateGridSide('bottom', getGridNumeric('bottom', 16), $event as 'px' | '%')"
+            <ComboInput
+              :model-value="getGridNested(['bottom'], '')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="默认 / 16 / 10%"
+              @update:model-value="setGridNested(['bottom'], $event === '' ? undefined : $event)"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">左 (left)</label>
-            <UnitInput
-              :model-value="getGridNumeric('left', 16)"
-              :unit="getGridUnit('left')"
-              :unit-options="gridUnitOptions"
-              :min="getGridUnit('left') !== 'px' ? -100 : undefined"
-              :max="getGridUnit('left') !== 'px' ? 100 : undefined"
-              @update:model-value="updateGridSide('left', Number($event), getGridUnit('left'))"
-              @update:unit="updateGridSide('left', getGridNumeric('left', 16), $event as 'px' | '%')"
+            <ComboInput
+              :model-value="getGridNested(['left'], '')"
+              :options="POSITION_LEFT_OPTIONS"
+              value-type="auto"
+              placeholder="默认 / 16 / 10% / left"
+              @update:model-value="setGridNested(['left'], $event === '' ? undefined : $event)"
             />
           </div>
         </div>
         <div class="flex items-center justify-between pt-1">
-          <span class="text-xs font-medium text-foreground/85">防标签溢出 (grid.containLabel)</span>
+          <span class="text-xs font-medium text-foreground/85">防标签溢出 (containLabel)</span>
           <Switch
-            :model-value="getNested(['grid', 'containLabel'], true)"
-            @update:model-value="setNested(['grid', 'containLabel'], $event)"
+            :model-value="getGridNested(['containLabel'], true)"
+            @update:model-value="setGridNested(['containLabel'], $event)"
           />
         </div>
       </div>
@@ -1462,7 +1583,7 @@ async function scrollToOptionGroup(key: string) {
             "
           />
         </div>
-        <template v-if="props.option.visualMap && !Array.isArray(props.option.visualMap)">
+        <template v-if="Boolean(props.option.visualMap)">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-foreground/85">显示映射条 (visualMap.show)</span>
             <Switch
@@ -1588,37 +1709,45 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
 
-        <div class="grid grid-cols-4 gap-1.5">
+        <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">左 (left)</label>
-            <Input
-              :model-value="String(getNested(['toolbox', 'left'], 'auto'))"
-              placeholder="auto"
-              @update:model-value="setNested(['toolbox', 'left'], String($event) || 'auto')"
+            <ComboInput
+              :model-value="getNested(['toolbox', 'left'], 'auto')"
+              :options="POSITION_LEFT_OPTIONS"
+              value-type="auto"
+              placeholder="auto / left / 16"
+              @update:model-value="setNested(['toolbox', 'left'], $event === '' ? 'auto' : $event)"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">上 (top)</label>
-            <Input
-              :model-value="String(getNested(['toolbox', 'top'], 'auto'))"
-              placeholder="auto"
-              @update:model-value="setNested(['toolbox', 'top'], String($event) || 'auto')"
+            <ComboInput
+              :model-value="getNested(['toolbox', 'top'], 'auto')"
+              :options="POSITION_TOP_OPTIONS"
+              value-type="auto"
+              placeholder="auto / top / 16"
+              @update:model-value="setNested(['toolbox', 'top'], $event === '' ? 'auto' : $event)"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">右 (right)</label>
-            <Input
-              :model-value="String(getNested(['toolbox', 'right'], 'auto'))"
-              placeholder="auto"
-              @update:model-value="setNested(['toolbox', 'right'], String($event) || 'auto')"
+            <ComboInput
+              :model-value="getNested(['toolbox', 'right'], 'auto')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="auto / 16 / 10%"
+              @update:model-value="setNested(['toolbox', 'right'], $event === '' ? 'auto' : $event)"
             />
           </div>
           <div class="space-y-1">
             <label class="text-xs font-medium text-foreground/85">下 (bottom)</label>
-            <Input
-              :model-value="String(getNested(['toolbox', 'bottom'], 'auto'))"
-              placeholder="auto"
-              @update:model-value="setNested(['toolbox', 'bottom'], String($event) || 'auto')"
+            <ComboInput
+              :model-value="getNested(['toolbox', 'bottom'], 'auto')"
+              :options="POSITION_EDGE_OPTIONS"
+              value-type="auto"
+              placeholder="auto / 16 / 10%"
+              @update:model-value="setNested(['toolbox', 'bottom'], $event === '' ? 'auto' : $event)"
             />
           </div>
         </div>

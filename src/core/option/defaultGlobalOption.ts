@@ -28,12 +28,27 @@ export function createDefaultGlobalOption(): EChartsOptionRecord {
       top: 6,
       right: 10
     },
-    grid: {
-      top: 44,
-      left: 16,
-      right: 16,
-      bottom: 16,
-      containLabel: true
+    grid: [
+      {
+        top: 44,
+        left: 16,
+        right: 16,
+        bottom: 16,
+        containLabel: true
+      }
+    ],
+    xAxis: {
+      type: 'category',
+      axisLine: {
+        lineStyle: { color: '#3f3f46' }
+      }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: {
+        show: true,
+        lineStyle: { color: '#27272a', type: 'dashed' }
+      }
     },
     tooltip: {
       show: true,

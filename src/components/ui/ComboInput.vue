@@ -46,8 +46,8 @@ const selectedOptionValue = computed(() => {
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
   const raw = target.value
-  // Allow intermediate typing like "-" or "." before full number forms
-  if (raw === '-' || raw === '.' || raw === '-.') return
+  // Allow intermediate typing like "-", ".", or "10." before full number forms
+  if (raw === '-' || raw === '.' || raw === '-.' || /^-?\d+\.$/.test(raw)) return
   emit('update:modelValue', parseValue(raw))
   emit('change')
 }

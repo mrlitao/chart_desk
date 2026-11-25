@@ -290,8 +290,6 @@ export class ChartDeskEngine {
 
   public exportJSON(): ChartDeskSchema {
     const schema = this.serializer.serialize(this.canvas)
-    console.log({ schema, canvas: this.canvas });
-    
     schema.dataSourceStats = this.dataSources.getStats(this.canvas.globalDataSources)
     return schema
   }
@@ -415,7 +413,7 @@ export class ChartDeskEngine {
     barSchema.dataBinding = {
       mode: 'global',
       globalSourceId: 'ds_http_revenue',
-      callbackCode: `if (data && Array.isArray(data.values)) {\n  if (Array.isArray(data.categories) && option.xAxis) {\n    option.xAxis.data = data.categories;\n  }\n  if (option.series?.[0]) {\n    option.series[0].data = data.values;\n  }\n}\nreturn option;`
+      callbackCode: `if (data && Array.isArray(data.values)) {\n  const x0 = Array.isArray(option.xAxis) ? option.xAxis[0] : option.xAxis;\n  if (Array.isArray(data.categories) && x0) {\n    x0.data = data.categories;\n  }\n  if (option.series?.[0]) {\n    option.series[0].data = data.values;\n  }\n}\nreturn option;`
     }
     this.canvas.addElement(CanvasModel.instantiateElement(barSchema))
 

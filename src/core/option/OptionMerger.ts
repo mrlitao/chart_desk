@@ -70,6 +70,11 @@ export class OptionMerger {
     if (!hasCartesian) {
       delete base.xAxis
       delete base.yAxis
+      if (!('grid' in local)) {
+        delete base.grid
+      }
+    } else if (isPlainObject(base.grid)) {
+      base.grid = [base.grid]
     }
 
     return this.deepMergeObject(base, local)
@@ -85,20 +90,42 @@ export class OptionMerger {
       const targetVal = output[key]
 
       if (sourceVal === undefined) {
+        delete output[key]
         continue
       }
 
       if (Array.isArray(sourceVal)) {
-        if (
-          (key === 'xAxis' || key === 'yAxis' || key === 'grid') &&
-          isPlainObject(targetVal)
-        ) {
-          output[key] = sourceVal.map((item) =>
-            isPlainObject(item) ? this.deepMergeObject(targetVal, item) : this.clone(item)
-          )
+        if (key === 'grid') {
+          // When local option defines its own grid array, keep each grid's explicit
+          // top/right/bottom/left (so cleared/undefined sides are not overwritten by global defaults)
+          output[key] = this.clone(sourceVal)
+        } else if (key === 'xAxis' || key === 'yAxis') {
+          const baseTemplate = Array.isArray(targetVal) ? targetVal[0] : targetVal
+          output[key] = sourceVal.map((item, idx) => {
+            if (!isPlainObject(item)) return this.clone(item)
+            const targetItem =
+              Array.isArray(targetVal) && isPlainObject(targetVal[idx])
+                ? targetVal[idx]
+                : baseTemplate
+            return isPlainObject(targetItem)
+              ? this.deepMergeObject(targetItem, item)
+              : this.clone(item)
+          })
         } else {
           output[key] = this.clone(sourceVal)
         }
+      } else if (
+        key === 'grid' &&
+        isPlainObject(sourceVal)
+      ) {
+        output[key] = [this.clone(sourceVal)]
+      } else if (
+        (key === 'xAxis' || key === 'yAxis') &&
+        Array.isArray(targetVal) &&
+        isPlainObject(sourceVal) &&
+        isPlainObject(targetVal[0])
+      ) {
+        output[key] = this.deepMergeObject(targetVal[0], sourceVal)
       } else if (isPlainObject(sourceVal) && isPlainObject(targetVal)) {
         output[key] = this.deepMergeObject(targetVal, sourceVal)
       } else {

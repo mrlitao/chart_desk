@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { Plus, Trash2 } from 'lucide-vue-next'
 import {
   X_AXIS_TYPE_OPTIONS,
   Y_AXIS_TYPE_OPTIONS,
@@ -22,18 +23,114 @@ const emit = defineEmits<{
   (e: 'change'): void
 }>()
 
+const activeAxisIndex = ref(0)
+
+const axisArray = computed<Record<string, any>[] | null>(() => {
+  const val = props.option[props.axisType]
+  return Array.isArray(val) ? val : null
+})
+
+const axisCount = computed(() => (axisArray.value ? axisArray.value.length : 1))
+
+function addAxis() {
+  const cur = props.option[props.axisType]
+  const firstItem =
+    cur && typeof cur === 'object' && !Array.isArray(cur)
+      ? { type: getNested(['type'], defaultAxisType.value), ...cur }
+      : { type: defaultAxisType.value }
+  const firstPos = Array.isArray(cur) ? cur[0]?.position : firstItem.position
+  const oppositePos =
+    props.axisType === 'yAxis'
+      ? firstPos === 'right'
+        ? 'left'
+        : 'right'
+      : firstPos === 'top'
+        ? 'bottom'
+        : 'top'
+  const nextItem: Record<string, any> = {
+    type: defaultAxisType.value,
+    position: oppositePos,
+    axisLine: { onZero: false }
+  }
+  if (Array.isArray(cur)) {
+    cur.push(nextItem)
+    activeAxisIndex.value = cur.length - 1
+  } else {
+    props.option[props.axisType] = [firstItem, nextItem]
+    activeAxisIndex.value = 1
+  }
+  emit('change')
+}
+
+function removeAxis(idx: number) {
+  const cur = props.option[props.axisType]
+  if (!Array.isArray(cur) || cur.length <= 1) return
+  cur.splice(idx, 1)
+  if (cur.length === 1) {
+    props.option[props.axisType] = cur[0]
+    activeAxisIndex.value = 0
+  } else if (activeAxisIndex.value >= cur.length) {
+    activeAxisIndex.value = cur.length - 1
+  }
+  emit('change')
+}
+
+watch(
+  () => axisArray.value?.length ?? 0,
+  (len) => {
+    if (len > 0 && activeAxisIndex.value >= len) {
+      activeAxisIndex.value = 0
+    }
+  }
+)
+
+const NON_INHERITED_SECONDARY_AXIS_KEYS = new Set([
+  'name',
+  'position',
+  'offset',
+  'gridIndex',
+  'data',
+  'min',
+  'max'
+])
+
 function getNested<T>(path: string[], fallback: T): T {
-  const fullPath = [props.axisType, ...path]
-  const local = getNestedValue<T | undefined>(props.option, fullPath, undefined)
-  if (local !== undefined) return local
+  const arr = axisArray.value
+  if (arr) {
+    const item = arr[activeAxisIndex.value]
+    const local = item ? getNestedValue<T | undefined>(item, path, undefined) : undefined
+    if (local !== undefined) return local
+  } else {
+    const local = getNestedValue<T | undefined>(props.option, [props.axisType, ...path], undefined)
+    if (local !== undefined) return local
+  }
   if (props.inheritGlobal && props.globalOption) {
-    return getNestedValue(props.globalOption, fullPath, fallback)
+    if (activeAxisIndex.value > 0 && path[0] && NON_INHERITED_SECONDARY_AXIS_KEYS.has(path[0])) {
+      return fallback
+    }
+    return getNestedValue(props.globalOption, [props.axisType, ...path], fallback)
   }
   return fallback
 }
 
+function parseAxisBoundValue(raw: string | number): number | string | undefined {
+  const trimmed = String(raw).trim()
+  if (trimmed === '') return undefined
+  if (trimmed === 'dataMin' || trimmed === 'dataMax') return trimmed
+  const num = Number(trimmed)
+  return Number.isFinite(num) ? num : undefined
+}
+
 function setNested(path: string[], value: unknown) {
-  setNestedValue(props.option, [props.axisType, ...path], value)
+  const arr = axisArray.value
+  if (arr) {
+    if (!arr[activeAxisIndex.value] || typeof arr[activeAxisIndex.value] !== 'object') {
+      arr[activeAxisIndex.value] = {}
+    }
+    setNestedValue(arr[activeAxisIndex.value], path, value)
+  } else {
+    setNestedValue(props.option, [props.axisType, ...path], value)
+  }
   emit('change')
 }
 
@@ -41,7 +138,7 @@ const axisTypeOptions = computed(() =>
   props.axisType === 'xAxis' ? X_AXIS_TYPE_OPTIONS : Y_AXIS_TYPE_OPTIONS
 )
 
-const defaultAxisType = computed(() => (props.axisType === 'xAxis' ? 'category' : 'value'))
+const defaultAxisType = computed<string>(() => (props.axisType === 'xAxis' ? 'category' : 'value'))
 
 const categoryDataText = computed({
   get() {
@@ -60,9 +157,48 @@ const categoryDataText = computed({
 
 <template>
   <div class="space-y-2.5">
+    <div class="flex items-center justify-between gap-1.5 flex-wrap">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button
+          v-for="idx in axisCount"
+          :key="idx"
+          type="button"
+          class="rounded border px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer"
+          :class="
+            activeAxisIndex === idx - 1
+              ? 'border-primary bg-primary/15 text-primary'
+              : 'border-border bg-background text-muted-foreground hover:text-foreground'
+          "
+          @click="activeAxisIndex = idx - 1"
+        >
+          {{ props.axisType === 'xAxis' ? 'X轴' : 'Y轴' }} #{{ idx }}
+        </button>
+      </div>
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-xs font-medium text-foreground/85 hover:bg-accent cursor-pointer"
+          :title="`新增${props.axisType === 'xAxis' ? 'X' : 'Y'}轴`"
+          @click="addAxis"
+        >
+          <Plus class="h-3 w-3" />
+          <span>新增</span>
+        </button>
+        <button
+          v-if="axisCount > 1"
+          type="button"
+          class="inline-flex h-6 w-6 items-center justify-center rounded border border-border bg-background text-destructive hover:bg-destructive/10 cursor-pointer"
+          title="删除当前坐标轴"
+          @click="removeAxis(activeAxisIndex)"
+        >
+          <Trash2 class="h-3 w-3" />
+        </button>
+      </div>
+    </div>
+
     <div class="flex items-center justify-between">
-      <span class="text-muted-foreground">
-        显示 {{ props.axisType === 'xAxis' ? 'X' : 'Y' }} 轴 ({{ props.axisType }}.show)
+      <span class="text-xs font-medium text-foreground/85">
+        显示 {{ props.axisType === 'xAxis' ? 'X' : 'Y' }} 轴 (show)
       </span>
       <Switch
         :model-value="getNested(['show'], true)"
@@ -90,6 +226,17 @@ const categoryDataText = computed({
 
       <template v-if="props.axisType === 'xAxis'">
         <div class="space-y-1">
+          <label class="text-xs font-medium text-foreground/85">轴位置 (position)</label>
+          <Select
+            :model-value="getNested(['position'], activeAxisIndex === 0 ? 'bottom' : 'top')"
+            :options="[
+              { label: '底部 (bottom)', value: 'bottom' },
+              { label: '顶部 (top)', value: 'top' }
+            ]"
+            @update:model-value="setNested(['position'], $event)"
+          />
+        </div>
+        <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">标签旋转角 (rotate)</label>
           <Input
             type="number"
@@ -115,7 +262,7 @@ const categoryDataText = computed({
         <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">轴位置 (position)</label>
           <Select
-            :model-value="getNested(['position'], 'left')"
+            :model-value="getNested(['position'], activeAxisIndex === 0 ? 'left' : 'right')"
             :options="[
               { label: '左侧 (left)', value: 'left' },
               { label: '右侧 (right)', value: 'right' }
@@ -134,31 +281,81 @@ const categoryDataText = computed({
       </template>
     </div>
 
-    <div v-if="getNested(['type'], defaultAxisType) === 'category'" class="space-y-1">
+    <div v-if="props.axisType !== 'xAxis' && getNested(['type'], defaultAxisType) === 'category'" class="space-y-1">
       <label class="text-xs font-medium text-foreground/85">类目数据 (逗号分隔)</label>
       <Input v-model="categoryDataText" placeholder="1月, 2月, 3月, 4月, 5月, 6月" />
     </div>
 
-    <template v-if="props.axisType === 'yAxis'">
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="space-y-1">
+        <label class="text-xs font-medium text-foreground/85">所属网格索引 (gridIndex)</label>
+        <Input
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          :model-value="getNested(['gridIndex'], 0)"
+          @update:model-value="
+            setNested(
+              ['gridIndex'],
+              String($event).trim() === ''
+                ? undefined
+                : Math.max(0, Math.floor(Number($event) || 0))
+            )
+          "
+        />
+      </div>
+      <div class="space-y-1">
+        <label class="text-xs font-medium text-foreground/85">位置偏移 (offset)</label>
+        <Input
+          type="number"
+          placeholder="0"
+          :model-value="getNested(['offset'], 0)"
+          @update:model-value="
+            setNested(
+              ['offset'],
+              String($event).trim() === '' ? undefined : Number($event) || 0
+            )
+          "
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between pt-0.5">
+      <span
+        class="text-xs font-medium text-foreground/85"
+        title="若未关闭 onZero，position 在存在 0 刻度时可能无法生效"
+      >
+        轴线在 0 刻度上 (axisLine.onZero)
+      </span>
+      <Switch
+        :model-value="getNested(['axisLine', 'onZero'], true)"
+        @update:model-value="setNested(['axisLine', 'onZero'], $event)"
+      />
+    </div>
+
+    <template
+      v-if="
+        props.axisType === 'yAxis' ||
+        getNested(['type'], defaultAxisType) === 'value' ||
+        getNested(['type'], defaultAxisType) === 'log'
+      "
+    >
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">刻度最小值 (min)</label>
           <Input
             :model-value="getNested(['min'], '')"
-            placeholder="auto"
-            @update:model-value="
-              setNested(['min'], String($event).trim() === '' ? undefined : Number($event))
-            "
+            placeholder="auto / dataMin"
+            @update:model-value="setNested(['min'], parseAxisBoundValue($event))"
           />
         </div>
         <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">刻度最大值 (max)</label>
           <Input
             :model-value="getNested(['max'], '')"
-            placeholder="auto"
-            @update:model-value="
-              setNested(['max'], String($event).trim() === '' ? undefined : Number($event))
-            "
+            placeholder="auto / dataMax"
+            @update:model-value="setNested(['max'], parseAxisBoundValue($event))"
           />
         </div>
       </div>
@@ -182,21 +379,21 @@ const categoryDataText = computed({
     </div>
 
     <div v-if="props.axisType === 'xAxis'" class="flex items-center justify-between pt-1">
-      <span class="text-xs text-muted-foreground">两侧留白 (boundaryGap)</span>
+      <span class="text-xs font-medium text-foreground/85">两侧留白 (boundaryGap)</span>
       <Switch
         :model-value="getNested(['boundaryGap'], true)"
         @update:model-value="setNested(['boundaryGap'], $event)"
       />
     </div>
     <div v-if="props.axisType === 'xAxis'" class="flex items-center justify-between">
-      <span class="text-xs text-muted-foreground">显示坐标轴刻度 (axisTick.show)</span>
+      <span class="text-xs font-medium text-foreground/85">显示坐标轴刻度 (axisTick.show)</span>
       <Switch
         :model-value="getNested(['axisTick', 'show'], true)"
         @update:model-value="setNested(['axisTick', 'show'], $event)"
       />
     </div>
     <div class="flex items-center justify-between">
-      <span class="text-xs text-muted-foreground">
+      <span class="text-xs font-medium text-foreground/85">
         显示{{ props.axisType === 'xAxis' ? '垂直' : '水平' }}网格分割线 (splitLine.show)
       </span>
       <Switch

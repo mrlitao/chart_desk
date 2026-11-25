@@ -20,6 +20,27 @@ const props = withDefaults(defineProps<ElementNodeViewProps>(), {
 const chartDomRef = ref<HTMLElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
 let activeRenderer: 'canvas' | 'svg' | null = null
+let lastRenderedOption: EChartsOptionRecord | null = null
+
+function hasDeletedKeysOrShrunkArrays(prev: unknown, next: unknown): boolean {
+  if (prev === null || typeof prev !== 'object') return false
+  if (Array.isArray(prev)) {
+    if (!Array.isArray(next) || next.length < prev.length) return true
+    for (let i = 0; i < prev.length; i++) {
+      if (hasDeletedKeysOrShrunkArrays(prev[i], next[i])) return true
+    }
+    return false
+  }
+  if (next === null || typeof next !== 'object' || Array.isArray(next)) return true
+  const prevObj = prev as Record<string, unknown>
+  const nextObj = next as Record<string, unknown>
+  for (const key of Object.keys(prevObj)) {
+    if (typeof prevObj[key] === 'function') continue
+    if (prevObj[key] !== undefined && nextObj[key] === undefined) return true
+    if (hasDeletedKeysOrShrunkArrays(prevObj[key], nextObj[key])) return true
+  }
+  return false
+}
 let resizeObserver: ResizeObserver | null = null
 let unsubscribeData: (() => void) | null = null
 let clockTimer: ReturnType<typeof setInterval> | null = null
@@ -132,12 +153,22 @@ function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
   const ts = opt.textStyle
   if (!ts || typeof ts !== 'object') return
 
-  if (opt.title && typeof opt.title === 'object') {
-    opt.title.textStyle = mergeTextStyleFallback(opt.title.textStyle, ts, false)
-    opt.title.subtextStyle = mergeTextStyleFallback(opt.title.subtextStyle, ts, false)
+  if (opt.title) {
+    const titles = Array.isArray(opt.title) ? opt.title : [opt.title]
+    for (const t of titles) {
+      if (t && typeof t === 'object') {
+        t.textStyle = mergeTextStyleFallback(t.textStyle, ts, false)
+        t.subtextStyle = mergeTextStyleFallback(t.subtextStyle, ts, false)
+      }
+    }
   }
-  if (opt.legend && typeof opt.legend === 'object') {
-    opt.legend.textStyle = mergeTextStyleFallback(opt.legend.textStyle, ts, true)
+  if (opt.legend) {
+    const legends = Array.isArray(opt.legend) ? opt.legend : [opt.legend]
+    for (const l of legends) {
+      if (l && typeof l === 'object') {
+        l.textStyle = mergeTextStyleFallback(l.textStyle, ts, true)
+      }
+    }
   }
   for (const axisKey of ['xAxis', 'yAxis'] as const) {
     const axis = opt[axisKey]
@@ -158,9 +189,25 @@ function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
     }
   }
   if (Array.isArray(opt.series)) {
+    const defaultLabeledTypes = new Set([
+      'pie',
+      'funnel',
+      'radar',
+      'sankey',
+      'tree',
+      'treemap',
+      'sunburst',
+      'graph'
+    ])
     for (const s of opt.series) {
-      if (s && typeof s === 'object') {
+      if (!s || typeof s !== 'object') continue
+      if (s.label || defaultLabeledTypes.has(s.type)) {
         s.label = mergeTextStyleFallback(s.label, ts, true)
+      }
+      if (s.type === 'gauge') {
+        s.detail = mergeTextStyleFallback(s.detail, ts, false)
+        s.title = mergeTextStyleFallback(s.title, ts, false)
+        s.axisLabel = mergeTextStyleFallback(s.axisLabel, ts, false)
       }
     }
   }
@@ -184,19 +231,27 @@ async function renderChart() {
   if (chartInstance && activeRenderer !== targetRenderer) {
     chartInstance.dispose()
     chartInstance = null
+    lastRenderedOption = null
   }
   if (!chartInstance) {
     chartInstance = echarts.init(chartDomRef.value, undefined, { renderer: targetRenderer })
     activeRenderer = targetRenderer
+    lastRenderedOption = null
   }
   const rawOpts = props.element.setOptionOpts
+  const needsFullReplace =
+    Boolean(rawOpts?.notMerge) ||
+    (lastRenderedOption !== null && hasDeletedKeysOrShrunkArrays(lastRenderedOption, finalOption))
   const setOptionOpts: echarts.SetOptionOpts = {
-    notMerge: Boolean(rawOpts?.notMerge),
+    notMerge: needsFullReplace,
     lazyUpdate: Boolean(rawOpts?.lazyUpdate),
-    ...(rawOpts?.replaceMerge !== undefined ? { replaceMerge: rawOpts.replaceMerge } : {})
+    ...(!needsFullReplace && rawOpts?.replaceMerge !== undefined
+      ? { replaceMerge: rawOpts.replaceMerge }
+      : {})
   }
   try {
     chartInstance.setOption(finalOption, setOptionOpts)
+    lastRenderedOption = JSON.parse(JSON.stringify(finalOption))
   } catch (err) {
     console.warn(`[ChartDesk] ECharts setOption error:`, err)
   }
@@ -226,7 +281,6 @@ onMounted(() => {
   setupClockTimer()
 
   if (props.element instanceof ChartElement && chartDomRef.value) {
-    renderChart()
     resizeObserver = new ResizeObserver(() => {
       requestAnimationFrame(() => {
         if (!disposed) {

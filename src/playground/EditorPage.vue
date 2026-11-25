@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useStorage } from '@vueuse/core'
 import type { ChartDeskSchema, ChartDeskSavePayload } from '@/core/types/schema'
+import { SchemaSerializer } from '@/core/engine/SchemaSerializer'
 import ChartEditor from '@/components/editor/ChartEditor.vue'
 
 const router = useRouter()
@@ -10,7 +11,12 @@ const cachedSchemaJson = useStorage<string>('chart-desk-active-schema', '')
 const initialSchema = (() => {
   if (!cachedSchemaJson.value) return undefined
   try {
-    return JSON.parse(cachedSchemaJson.value) as ChartDeskSchema
+    const parsed = JSON.parse(cachedSchemaJson.value) as ChartDeskSchema
+    if (parsed?.version !== SchemaSerializer.CURRENT_VERSION) {
+      cachedSchemaJson.value = ''
+      return undefined
+    }
+    return parsed
   } catch {
     return undefined
   }

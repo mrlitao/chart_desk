@@ -1,85 +1,91 @@
 /**
- * 函数式深层对象属性读写工具，避免重复编写嵌套路径遍历逻辑。
+ * ChartDesk - 对象深层路径读写工具
+ * 支持形如 ['xAxis', 'axisLine', 'lineStyle', 'color'] 或 ['series', 0, 'name'] 的路径访问与写入
  */
-export function getNestedValue<T = unknown>(
-  target: Record<string, any> | undefined | null,
-  path: string[],
-  fallback: T
+
+export function getNestedValue<T = any>(
+  obj: Record<string, any> | undefined | null,
+  path: (string | number)[],
+  defaultValue?: T,
 ): T {
-  let cur: any = target
+  if (!obj) return defaultValue as T;
+  let current: any = obj;
   for (const key of path) {
-    if (cur == null || typeof cur !== 'object') return fallback
-    cur = cur[key]
+    if (current === undefined || current === null) return defaultValue as T;
+    if (Array.isArray(current) && typeof key === 'string' && isNaN(Number(key))) {
+      current = current[0];
+      if (current === undefined || current === null) return defaultValue as T;
+    }
+    current = current[key];
   }
-  return cur !== undefined ? (cur as T) : fallback
+  return (current !== undefined ? current : defaultValue) as T;
 }
 
 export function setNestedValue(
-  target: Record<string, any>,
-  path: string[],
-  value: unknown
-): void {
-  if (!target || path.length === 0) return
-  let cur: Record<string, any> = target
-  for (let i = 0; i < path.length - 1; i++) {
-    const key = path[i]
-    if (cur[key] == null || typeof cur[key] !== 'object') {
-      cur[key] = {}
-    }
-    cur = cur[key]
-  }
-  cur[path[path.length - 1]] = value
-}
+  obj: Record<string, any>,
+  path: (string | number)[],
+  value: any,
+): Record<string, any> {
+  if (!path.length) return obj;
+  let current: any = obj;
 
-export function deleteNestedValue(
-  target: Record<string, any> | undefined | null,
-  path: string[]
-): boolean {
-  if (!target || path.length === 0) return false
-  let cur: Record<string, any> = target
   for (let i = 0; i < path.length - 1; i++) {
-    const key = path[i]
-    if (cur[key] == null || typeof cur[key] !== 'object') return false
-    cur = cur[key]
+    const key = path[i]!;
+    if (Array.isArray(current) && typeof key === 'string' && isNaN(Number(key))) {
+      if (current[0] === undefined || typeof current[0] !== 'object' || current[0] === null) {
+        current[0] = {};
+      }
+      current = current[0];
+    }
+    if (current[key] === undefined || typeof current[key] !== 'object' || current[key] === null) {
+      const nextKey = path[i + 1];
+      current[key] = typeof nextKey === 'number' ? [] : {};
+    }
+    current = current[key];
   }
-  const last = path[path.length - 1]
-  if (last in cur) {
-    delete cur[last]
-    return true
+
+  const lastKey = path[path.length - 1]!;
+  if (Array.isArray(current) && typeof lastKey === 'string' && isNaN(Number(lastKey))) {
+    if (current[0] === undefined || typeof current[0] !== 'object' || current[0] === null) {
+      current[0] = {};
+    }
+    current = current[0];
   }
-  return false
+  if (value === undefined) {
+    delete current[lastKey];
+  } else {
+    current[lastKey] = value;
+  }
+  return obj;
 }
 
 /**
- * 系列类型高对比度彩色 Tag 样式映射表（实心背景色 + 白色字体）。
+ * 根据 ECharts 系列类型返回对应的 Badge 配色类名
  */
-const SERIES_TYPE_BADGE_MAP: Record<string, string> = {
-  bar: 'bg-emerald-600 text-white border-emerald-500',
-  pictorialbar: 'bg-teal-600 text-white border-teal-500',
-  line: 'bg-sky-600 text-white border-sky-500',
-  lines: 'bg-blue-600 text-white border-blue-500',
-  pie: 'bg-amber-600 text-white border-amber-500',
-  sunburst: 'bg-orange-600 text-white border-orange-500',
-  funnel: 'bg-yellow-600 text-white border-yellow-500',
-  scatter: 'bg-violet-600 text-white border-violet-500',
-  effectscatter: 'bg-purple-600 text-white border-purple-500',
-  radar: 'bg-cyan-600 text-white border-cyan-500',
-  gauge: 'bg-cyan-700 text-white border-cyan-600',
-  candlestick: 'bg-rose-600 text-white border-rose-500',
-  heatmap: 'bg-red-600 text-white border-red-500',
-  boxplot: 'bg-fuchsia-600 text-white border-fuchsia-500',
-  graph: 'bg-pink-600 text-white border-pink-500',
-  sankey: 'bg-lime-600 text-white border-lime-500',
-  tree: 'bg-green-700 text-white border-green-600',
-  treemap: 'bg-emerald-700 text-white border-emerald-600',
-  chord: 'bg-purple-700 text-white border-purple-600',
-  themeriver: 'bg-sky-700 text-white border-sky-600',
-  parallel: 'bg-slate-600 text-white border-slate-500'
-}
-
 export function getSeriesTypeBadgeClass(type?: string): string {
-  const key = (type || 'bar').toLowerCase()
-  if (SERIES_TYPE_BADGE_MAP[key]) return SERIES_TYPE_BADGE_MAP[key]
-  if (key.includes('3d')) return 'bg-indigo-600 text-white border-indigo-500'
-  return 'bg-zinc-600 text-white border-zinc-500'
+  switch (type) {
+    case 'line':
+      return 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+    case 'bar':
+    case 'pictorialBar':
+      return 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30';
+    case 'pie':
+    case 'funnel':
+    case 'sunburst':
+      return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+    case 'scatter':
+    case 'effectScatter':
+      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+    case 'radar':
+    case 'gauge':
+      return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+    case 'candlestick':
+    case 'boxplot':
+      return 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+    case 'heatmap':
+    case 'treemap':
+      return 'bg-orange-500/15 text-orange-400 border-orange-500/30';
+    default:
+      return 'bg-primary/15 text-primary border-primary/30';
+  }
 }

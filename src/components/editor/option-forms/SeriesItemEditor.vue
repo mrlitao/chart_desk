@@ -212,6 +212,53 @@ const seriesDataJson = computed({
       </div>
     </div>
 
+    <div
+      v-if="
+        ['bar', 'line', 'scatter', 'effectScatter', 'candlestick', 'boxplot', 'heatmap', 'pictorialBar'].includes(
+          props.seriesItem.type
+        ) &&
+        (!props.seriesItem.coordinateSystem || props.seriesItem.coordinateSystem === 'cartesian2d')
+      "
+      class="grid grid-cols-2 gap-2.5"
+    >
+      <div class="space-y-1.5">
+        <label class="text-xs font-medium text-foreground/85">X 轴索引 (xAxisIndex)</label>
+        <Input
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          :model-value="props.seriesItem.xAxisIndex ?? 0"
+          @update:model-value="
+            if (String($event).trim() === '') {
+              delete props.seriesItem.xAxisIndex;
+            } else {
+              props.seriesItem.xAxisIndex = Math.max(0, Math.floor(Number($event) || 0));
+            }
+            emit('change')
+          "
+        />
+      </div>
+      <div class="space-y-1.5">
+        <label class="text-xs font-medium text-foreground/85">Y 轴索引 (yAxisIndex)</label>
+        <Input
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          :model-value="props.seriesItem.yAxisIndex ?? 0"
+          @update:model-value="
+            if (String($event).trim() === '') {
+              delete props.seriesItem.yAxisIndex;
+            } else {
+              props.seriesItem.yAxisIndex = Math.max(0, Math.floor(Number($event) || 0));
+            }
+            emit('change')
+          "
+        />
+      </div>
+    </div>
+
     <!-- ========================================================= -->
     <!-- 2A. BAR CHART SPECIFIC OPTIONS (type === 'bar')            -->
     <!-- ========================================================= -->
@@ -225,8 +272,16 @@ const seriesDataJson = computed({
           <label class="text-xs font-medium text-foreground/85">柱条宽度 (barWidth)</label>
           <Input
             :model-value="props.seriesItem.barWidth ?? '42%'"
-            placeholder="42% 或 24"
-            @update:model-value="props.seriesItem.barWidth = String($event); emit('change')"
+            placeholder="默认自适应 / 42% / 24"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.barWidth;
+              } else {
+                const raw = String($event).trim();
+                props.seriesItem.barWidth = !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="space-y-1">
@@ -234,7 +289,14 @@ const seriesDataJson = computed({
           <Input
             :model-value="props.seriesItem.stack ?? ''"
             placeholder="留空不堆叠，如 total"
-            @update:model-value="props.seriesItem.stack = String($event) || undefined; emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.stack;
+              } else {
+                props.seriesItem.stack = String($event).trim();
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="space-y-1">
@@ -242,15 +304,30 @@ const seriesDataJson = computed({
           <Input
             :model-value="props.seriesItem.barGap ?? '20%'"
             placeholder="20% 或 -100%"
-            @update:model-value="props.seriesItem.barGap = String($event); emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.barGap;
+              } else {
+                props.seriesItem.barGap = String($event).trim();
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">最大柱宽 (barMaxWidth)</label>
           <Input
             type="number"
+            placeholder="60"
             :model-value="props.seriesItem.barMaxWidth ?? 60"
-            @update:model-value="props.seriesItem.barMaxWidth = Number($event); emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '' || Number($event) <= 0) {
+                delete props.seriesItem.barMaxWidth;
+              } else {
+                props.seriesItem.barMaxWidth = Number($event);
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="space-y-1">
@@ -258,8 +335,16 @@ const seriesDataJson = computed({
           <Input
             type="number"
             min="0"
+            placeholder="0"
             :model-value="props.seriesItem.barMinHeight ?? 0"
-            @update:model-value="props.seriesItem.barMinHeight = Number($event); emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.barMinHeight;
+              } else {
+                props.seriesItem.barMinHeight = Math.max(0, Number($event) || 0);
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="flex items-center justify-between pt-4">
@@ -390,8 +475,9 @@ const seriesDataJson = computed({
         <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">面积填充色 (areaStyle.color)</label>
           <ColorPicker
-            :model-value="getNested(['areaStyle', 'color'], 'rgba(59, 130, 246, 0.25)')"
-            @update:model-value="setNested(['areaStyle', 'color'], $event)"
+            :model-value="getNested(['areaStyle', 'color'], '')"
+            placeholder="默认跟随系列色"
+            @update:model-value="setNested(['areaStyle', 'color'], String($event).trim() === '' ? undefined : $event)"
           />
         </div>
         <div class="space-y-1">

@@ -34,7 +34,12 @@ function updateField<K extends keyof SeriesLabelConfig>(
   key: K,
   value: SeriesLabelConfig[K]
 ) {
-  const next: SeriesLabelConfig = { ...(props.modelValue || {}), [key]: value }
+  const next: SeriesLabelConfig = { ...(props.modelValue || {}) }
+  if (value === undefined || value === '') {
+    delete next[key]
+  } else {
+    next[key] = value
+  }
   emit('update:modelValue', next)
   emit('change')
 }
