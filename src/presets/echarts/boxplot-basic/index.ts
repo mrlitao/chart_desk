@@ -14,34 +14,14 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "xAxis": {
-      "type": "category",
       "data": [
         "网关",
         "鉴权",
         "订单",
         "支付",
         "推送"
-      ],
-      "axisLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#52525b"
-        }
-      }
-    },
-    "yAxis": {
-      "type": "value",
-      "splitLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#27272a",
-          "type": "dashed"
-        }
-      }
+      ]
     },
     "series": [
       {
