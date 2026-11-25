@@ -18,6 +18,10 @@ export const router = createRouter({
       path: '/preview',
       name: 'ChartPreviewPage',
       component: PreviewPage
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/editor'
     }
   ]
 })
