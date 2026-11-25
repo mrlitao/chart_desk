@@ -14,16 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
-    "grid": {
-      "top": 48,
-      "left": 16,
-      "right": 16,
-      "bottom": 52,
-      "containLabel": true
-    },
     "xAxis": {
       "type": "category",
       "data": [
@@ -69,9 +59,6 @@ export const preset: PresetItem = {
           "#22C55E",
           "#bbf7d0"
         ]
-      },
-      "textStyle": {
-        "color": "#a1a1aa"
       }
     },
     "series": [
