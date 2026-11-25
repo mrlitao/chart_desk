@@ -47,3 +47,8 @@ export const FONT_FAMILY_PRESETS: FontPresetOption[] = [
 ]
 
 export const DEFAULT_FONT_FAMILY = FONT_FAMILY_PRESETS[0].value
+
+export function findFontPresetByValue(fontFamily: string | undefined): FontPresetOption | undefined {
+  if (!fontFamily) return undefined
+  return FONT_FAMILY_PRESETS.find((item) => item.value === fontFamily)
+}
