@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '按钮',
   description: 'datav-vue3 风格六边翼展流光按钮，常用于大屏导航切换',
   defaultSize: { width: 168, height: 44 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'button',
     variant: 'button-scifi-2',
