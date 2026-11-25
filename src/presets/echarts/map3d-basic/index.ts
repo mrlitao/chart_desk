@@ -11,10 +11,6 @@ export const preset: PresetItem = {
     "title": {
       "text": "3D 区域示意地图"
     },
-    "tooltip": {},
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "map3D",
@@ -29,7 +25,6 @@ export const preset: PresetItem = {
         "label": {
           "show": true,
           "textStyle": {
-            "color": "#fff",
             "fontSize": 12
           }
         },
