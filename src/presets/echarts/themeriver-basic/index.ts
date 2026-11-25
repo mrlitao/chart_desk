@@ -22,10 +22,7 @@ export const preset: PresetItem = {
       "bottom": 30,
       "left": 24,
       "right": 24,
-      "type": "time",
-      "axisLabel": {
-        "color": "#a1a1aa"
-      }
+      "type": "time"
     },
     "series": [
       {
@@ -35,9 +32,6 @@ export const preset: PresetItem = {
             "shadowBlur": 20,
             "shadowColor": "rgba(0,0,0,0.6)"
           }
-        },
-        "label": {
-          "color": "#e4e4e7"
         },
         "data": [
           [
