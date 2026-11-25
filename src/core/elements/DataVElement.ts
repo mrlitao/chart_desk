@@ -10,6 +10,10 @@ export class DataVElement extends BaseElement<DataVElementSchema> {
     this.datavConfig = { ...schema.datavConfig }
   }
 
+  public updateConfig(patch: Partial<DataVElementConfig>): void {
+    this.datavConfig = { ...this.datavConfig, ...patch }
+  }
+
   public toJSON(): DataVElementSchema {
     return {
       ...this.toBaseJSON(),
