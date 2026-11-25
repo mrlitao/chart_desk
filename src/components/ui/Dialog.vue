@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { onKeyStroke } from '@vueuse/core'
 import { X, Maximize2, Minimize2, GripHorizontal } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import SvgIcon from './SvgIcon.vue'
@@ -72,12 +73,21 @@ function startDrag(event: MouseEvent) {
   window.addEventListener('mousemove', onMouseMove)
   window.addEventListener('mouseup', onMouseUp)
 }
+onKeyStroke('Escape', (e) => {
+  if (props.open && props.closeOnBackdrop) {
+    e.preventDefault()
+    emit('update:open', false)
+  }
+})
 </script>
 
 <template>
   <Teleport to="body">
     <div
       v-if="props.open"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="props.title"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-[2px]"
       :class="isScreenFull ? 'p-0' : 'p-4'"
       @mousedown.self="props.closeOnBackdrop && emit('update:open', false)"
