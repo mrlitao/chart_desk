@@ -60,9 +60,11 @@ export const ChartDeskPlugin: Plugin = {
   install(app: App) {
     app.component('ChartEditor', ChartEditor)
     app.component('ChartRenderer', ChartRenderer)
+    app.component('ElementNodeView', ElementNodeView)
     app.component('MonacoCodeEditor', MonacoCodeEditor)
     app.component('DataVNodeRenderer', DataVNodeRenderer)
     app.component('ColorPicker', ColorPicker)
+    app.component('SvgIcon', SvgIcon)
   }
 }
 
