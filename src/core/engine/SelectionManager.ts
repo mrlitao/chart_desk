@@ -30,6 +30,12 @@ export class SelectionManager {
   }
 
   public selectMultiple(ids: string[]): void {
-    this.selectedIds = Array.from(new Set(ids))
+    this.selectedIds = Array.from(new Set(ids.filter(Boolean)))
+  }
+
+  public removeId(id: string): void {
+    if (this.selectedIds.includes(id)) {
+      this.selectedIds = this.selectedIds.filter((item) => item !== id)
+    }
   }
 }
