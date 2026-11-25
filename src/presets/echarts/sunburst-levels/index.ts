@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "sunburst",
@@ -91,11 +88,7 @@ export const preset: PresetItem = {
               "fontSize": 10
             }
           }
-        ],
-        "itemStyle": {
-          "borderWidth": 1.5,
-          "borderColor": "#0b1220"
-        }
+        ]
       }
     ]
   }
