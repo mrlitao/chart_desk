@@ -7,6 +7,7 @@ export const preset: PresetItem = {
   subCategory: '监控状态',
   description: '高优先级异常或阈值告警指示器',
   defaultSize: { width: 96, height: 96 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 8 },
   svgConfig: {
     iconKey: 'alert',
     strokeColor: '#f59e0b',
