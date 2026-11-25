@@ -49,12 +49,6 @@ export const preset: PresetItem = {
     title: {
       text: '3D 地球全球航线'
     },
-    tooltip: {
-      show: true
-    },
-    legend: {
-      show: false
-    },
     globe: {
       baseTexture: GLOBE_SVG_TEXTURE,
       shading: 'lambert',
