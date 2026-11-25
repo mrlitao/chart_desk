@@ -18,10 +18,8 @@ export const preset: PresetItem = {
         center: ['50%', '56%'],
         padAngle: 2,
         itemStyle: {
-          borderRadius: 6,
-          borderWidth: 2
+          borderRadius: 6
         },
-        label: { show: true },
         data: [
           { value: 1048, name: 'AI 推理节点' },
           { value: 735, name: '实时流处理' },
