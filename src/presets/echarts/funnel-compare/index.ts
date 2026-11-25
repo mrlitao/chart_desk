@@ -23,8 +23,7 @@ export const preset: PresetItem = {
         "top": 60,
         "bottom": 16,
         "label": {
-          "position": "inside",
-          "color": "#fff"
+          "position": "inside"
         },
         "data": [
           {
@@ -49,8 +48,7 @@ export const preset: PresetItem = {
         "top": 60,
         "bottom": 16,
         "label": {
-          "position": "inside",
-          "color": "#fff"
+          "position": "inside"
         },
         "data": [
           {
