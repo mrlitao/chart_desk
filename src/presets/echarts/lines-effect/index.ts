@@ -14,32 +14,15 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "xAxis": {
       "type": "value",
       "min": 0,
-      "max": 100,
-      "splitLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#27272a",
-          "type": "dashed"
-        }
-      }
+      "max": 100
     },
     "yAxis": {
       "type": "value",
       "min": 0,
-      "max": 100,
-      "splitLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#27272a",
-          "type": "dashed"
-        }
-      }
+      "max": 100
     },
     "series": [
       {
