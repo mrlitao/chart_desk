@@ -15,11 +15,14 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
+  (e: 'change', value: boolean): void
 }>()
 
 function toggle() {
   if (props.disabled) return
-  emit('update:modelValue', !props.modelValue)
+  const next = !props.modelValue
+  emit('update:modelValue', next)
+  emit('change', next)
 }
 </script>
 
