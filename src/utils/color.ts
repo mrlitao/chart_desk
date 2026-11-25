@@ -6,7 +6,13 @@
  * 判断十六进制颜色是否为高亮度浅色（用于浅色主题下的文字对比度自适应）
  */
 export function isLightHexColor(color: string): boolean {
-  const hex = color.trim().replace(/^#/, '')
+  const raw = color.trim().replace(/^#/, '')
+  const hex =
+    raw.length === 3
+      ? `${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}`
+      : raw.length === 8
+        ? raw.slice(0, 6)
+        : raw
   if (!/^[0-9a-fA-F]{6}$/.test(hex)) return false
   const r = parseInt(hex.slice(0, 2), 16)
   const g = parseInt(hex.slice(2, 4), 16)
@@ -16,7 +22,7 @@ export function isLightHexColor(color: string): boolean {
 }
 
 /**
- * 将 #RRGGBB 或 rgba(r,g,b,a) 字符串解析为 { hex, alpha }，alpha 范围 0~100
+ * 将 #RRGGBB、#RRGGBBAA 或 rgba(r,g,b,a) 字符串解析为 { hex, alpha }，alpha 范围 0~100
  */
 export function parseColorToHexAndAlpha(
   raw: string | undefined,
@@ -28,6 +34,11 @@ export function parseColorToHexAndAlpha(
   }
   if (/^#[0-9a-fA-F]{6}$/.test(str)) {
     return { hex: str.toLowerCase(), alpha: 100 }
+  }
+  if (/^#[0-9a-fA-F]{8}$/.test(str)) {
+    const hex = str.slice(0, 7).toLowerCase()
+    const a = parseInt(str.slice(7, 9), 16) / 255
+    return { hex, alpha: Math.round(a * 100) }
   }
   if (/^#[0-9a-fA-F]{3}$/.test(str)) {
     const r = str[1]
