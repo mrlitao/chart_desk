@@ -15,9 +15,6 @@ export const preset: PresetItem = {
       "trigger": "axis"
     },
     "legend": {
-      "show": true,
-      "top": 6,
-      "right": 8,
       "data": [
         "日志",
         "指标",
@@ -30,10 +27,7 @@ export const preset: PresetItem = {
       "bottom": 30,
       "left": 24,
       "right": 24,
-      "type": "time",
-      "axisLabel": {
-        "color": "#a1a1aa"
-      }
+      "type": "time"
     },
     "series": [
       {
