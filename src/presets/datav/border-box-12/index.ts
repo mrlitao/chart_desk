@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '边框',
   description: '经典 dv-border-box-12 圆角四角高光科技卡片边框',
   defaultSize: { width: 420, height: 280 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'border',
     variant: 'border-box-12',
