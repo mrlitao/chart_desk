@@ -37,7 +37,7 @@ export const FORM_SUBCARD_CLASS = 'rounded-md border border-border bg-muted/20 p
  * 分段切换按钮通用样式（如 选择/抓手、编辑/预览）
  */
 export const SEGMENT_BTN_BASE_CLASS =
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer'
+  'inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
 
 export const SEGMENT_BTN_ACTIVE_CLASS = 'bg-[#22C55E] text-white shadow-sm'
 
