@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '装饰',
   description: '经典 dv-decoration-3 均衡器式矩阵排灯交替闪烁装饰',
   defaultSize: { width: 260, height: 44 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'decoration',
     variant: 'decoration-3',
