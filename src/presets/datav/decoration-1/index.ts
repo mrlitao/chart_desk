@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '装饰',
   description: '经典 dv-decoration-1 科技感闪烁点阵与折线装饰条',
   defaultSize: { width: 220, height: 50 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'decoration',
     variant: 'decoration-1',
