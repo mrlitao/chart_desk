@@ -7,6 +7,15 @@ import type { SseSessionOptions, SseSession } from "@/types/comm";
 
 export type { SseSessionOptions, SseSession };
 
+function resolveSseAuthToken(): string {
+  if (typeof window === "undefined" || !window.localStorage) return "";
+  return (
+    window.localStorage.getItem("CHART-DESK_AUTHORIZATION") ||
+    window.localStorage.getItem("CHART-DESK-AUTHORIZATION") ||
+    ""
+  );
+}
+
 /** 创建一条 SSE 会话（非组件环境也可用） */
 export function createSseSession(options: SseSessionOptions): SseSession {
   let controller: AbortController | null = null;
@@ -23,9 +32,12 @@ export function createSseSession(options: SseSessionOptions): SseSession {
     controller = new AbortController();
     const signal = controller.signal;
     options.onStatus?.("connecting");
+    const token = resolveSseAuthToken();
     const headers: Record<string, string> = {
       Accept: "text/event-stream",
-      "Authorization-X": `Bearer ${localStorage.getItem("CHART-DESK_AUTHORIZATION") || ""}`,
+      ...(token
+        ? { "Authorization-X": token.startsWith("Bearer ") ? token : `Bearer ${token}` }
+        : {}),
       ...(options.headers || {}),
     };
     const isPost = (options.method || "GET").toUpperCase() === "POST";
@@ -100,6 +112,7 @@ export function useSSE(getOptions: () => SseSessionOptions): {
     onStatus: (next, message) => {
       status.value = next;
       if (message) error.value = message;
+      else if (next === "connected") error.value = "";
     },
   });
 
