@@ -15,29 +15,12 @@ export const preset: PresetItem = {
       "trigger": "item"
     },
     "xAxis": {
-      "type": "category",
       "data": [
         "P1",
         "P2",
         "P3",
         "P4"
-      ],
-      "axisLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#52525b"
-        }
-      }
-    },
-    "yAxis": {
-      "type": "value",
-      "splitLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#27272a",
-          "type": "dashed"
-        }
-      }
+      ]
     },
     "series": [
       {
