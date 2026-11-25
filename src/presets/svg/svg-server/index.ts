@@ -7,6 +7,7 @@ export const preset: PresetItem = {
   subCategory: '基础设施',
   description: '矢量服务器节点图标，支持自定义描边与填充色',
   defaultSize: { width: 96, height: 96 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 8 },
   svgConfig: {
     iconKey: 'server',
     strokeColor: '#3b82f6',
