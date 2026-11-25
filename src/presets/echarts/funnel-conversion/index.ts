@@ -25,7 +25,6 @@ export const preset: PresetItem = {
         sort: 'descending',
         gap: 3,
         label: { show: true, position: 'inside' },
-        itemStyle: { borderWidth: 1 },
         data: [
           { value: 100, name: '网关请求接入' },
           { value: 82, name: '鉴权校验通过' },
