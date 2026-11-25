@@ -24,8 +24,6 @@ export const preset: PresetItem = {
     isDateTime: true,
     dateTimeFormat: 'YYYY-MM-DD HH:mm:ss',
     refreshInterval: 1000,
-    prefixText: '',
-    suffixText: '',
     enableGradient: true,
     gradientType: 'linear',
     gradientAngle: 90,
