@@ -36,8 +36,7 @@ function buildCalendarPieData() {
       label: {
         formatter: '{c}',
         position: 'inside',
-        fontSize: 9,
-        color: '#ffffff'
+        fontSize: 9
       },
       data: [
         { name: '工作', value: work },
@@ -82,8 +81,7 @@ export const preset: PresetItem = {
       dayLabel: {
         margin: 12,
         firstDay: 1,
-        nameMap: ['日', '一', '二', '三', '四', '五', '六'],
-        color: '#a1a1aa'
+        nameMap: ['日', '一', '二', '三', '四', '五', '六']
       },
       monthLabel: {
         show: false
@@ -103,8 +101,7 @@ export const preset: PresetItem = {
             return val.slice(-2)
           },
           offset: [-18, -18],
-          fontSize: 10,
-          color: '#a1a1aa'
+          fontSize: 10
         },
         data: scatterData
       },
