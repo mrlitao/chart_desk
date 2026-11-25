@@ -22,7 +22,6 @@ export const preset: PresetItem = {
         type: 'bar',
         barWidth: '45%',
         itemStyle: { borderRadius: 4 },
-        label: { show: true, position: 'right' },
         data: [180, 240, 310, 420, 560]
       }
     ]
