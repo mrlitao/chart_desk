@@ -19,7 +19,7 @@ const variants = {
   <span
     :class="
       cn(
-        'inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium transition-colors',
+        'inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium transition-colors select-none',
         variants[props.variant],
         props.class
       )
