@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "sunburst",
@@ -74,14 +71,10 @@ export const preset: PresetItem = {
           "56%"
         ],
         "label": {
-          "rotate": "radial",
-          "color": "#fff",
-          "fontSize": 11
+          "rotate": "radial"
         },
         "itemStyle": {
-          "borderRadius": 4,
-          "borderWidth": 2,
-          "borderColor": "#0b1220"
+          "borderRadius": 4
         }
       }
     ]
