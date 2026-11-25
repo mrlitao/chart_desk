@@ -33,6 +33,7 @@ function handleFileUpload(event: Event) {
   const reader = new FileReader()
   reader.onload = () => {
     cachedSchemaJson.value = String(reader.result || '')
+    input.value = ''
   }
   reader.readAsText(file)
 }
