@@ -11,10 +11,6 @@ export const preset: PresetItem = {
     "title": {
       "text": "3D 柱状图"
     },
-    "tooltip": {},
-    "legend": {
-      "show": false
-    },
     "visualMap": {
       "show": false,
       "max": 16,
