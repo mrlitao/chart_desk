@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "treemap",
@@ -31,16 +28,13 @@ export const preset: PresetItem = {
         },
         "label": {
           "show": true,
-          "formatter": "{b}",
-          "color": "#fff"
+          "formatter": "{b}"
         },
         "upperLabel": {
           "show": true,
-          "height": 22,
-          "color": "#fff"
+          "height": 22
         },
         "itemStyle": {
-          "borderColor": "#0b1220",
           "borderWidth": 2,
           "gapWidth": 2
         },
