@@ -10,6 +10,7 @@ export const preset: PresetItem = {
   defaultSize: { width: 520, height: 56 },
   defaultStyle: {
     backgroundColor: 'rgba(24, 24, 27, 0.5)',
+    borderWidth: 0,
     padding: 10
   },
   textConfig: {
