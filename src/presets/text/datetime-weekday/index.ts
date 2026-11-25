@@ -24,8 +24,6 @@ export const preset: PresetItem = {
     isDateTime: true,
     dateTimeFormat: 'YYYY年MM月DD日 dddd HH:mm:ss',
     refreshInterval: 1000,
-    prefixText: '',
-    suffixText: '',
     enableGradient: false
   }
 }
