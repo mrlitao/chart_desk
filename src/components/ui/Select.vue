@@ -14,6 +14,7 @@ const props = withDefaults(defineProps<SelectProps>(), {
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
+  (e: 'change', value: string): void
   (e: 'clear'): void
 }>()
 
@@ -24,10 +25,12 @@ const hasValue = computed(() => {
 function onChange(event: Event) {
   const target = event.target as HTMLSelectElement
   emit('update:modelValue', target.value)
+  emit('change', target.value)
 }
 
 function onClear() {
   emit('update:modelValue', '')
+  emit('change', '')
   emit('clear')
 }
 </script>
