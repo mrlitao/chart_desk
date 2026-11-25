@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "graph",
@@ -25,9 +22,7 @@ export const preset: PresetItem = {
         "draggable": true,
         "symbolSize": 36,
         "label": {
-          "show": true,
-          "color": "#e4e4e7",
-          "fontSize": 12
+          "show": true
         },
         "force": {
           "repulsion": 260,
