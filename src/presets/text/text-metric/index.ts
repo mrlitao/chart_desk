@@ -8,6 +8,11 @@ export const preset: PresetItem = {
   subCategory: '指标卡片',
   description: '大字号核心数字展示，支持鎏金镜像渐变与协议动态刷新',
   defaultSize: { width: 240, height: 88 },
+  defaultStyle: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    padding: 8
+  },
   textConfig: {
     content: '99.98%',
     fontFamily: FONT_FAMILY_PRESETS[5].value,
