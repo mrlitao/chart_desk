@@ -10,6 +10,10 @@ export class SvgElement extends BaseElement<SvgElementSchema> {
     this.svgConfig = { ...schema.svgConfig }
   }
 
+  public updateConfig(patch: Partial<SvgElementConfig>): void {
+    this.svgConfig = { ...this.svgConfig, ...patch }
+  }
+
   public toJSON(): SvgElementSchema {
     return {
       ...this.toBaseJSON(),
