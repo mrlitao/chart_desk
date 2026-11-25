@@ -7,6 +7,7 @@ export const preset: PresetItem = {
   subCategory: '基础设施',
   description: '代表核心计算单元与边缘网关节点',
   defaultSize: { width: 96, height: 96 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 8 },
   svgConfig: {
     iconKey: 'cpu',
     strokeColor: '#8b5cf6',
