@@ -55,9 +55,11 @@ function onAfterLeave(el: Element) {
     @before-enter="onBeforeEnter"
     @enter="onEnter"
     @after-enter="onAfterEnter"
+    @enter-cancelled="onAfterEnter"
     @before-leave="onBeforeLeave"
     @leave="onLeave"
     @after-leave="onAfterLeave"
+    @leave-cancelled="onAfterLeave"
   >
     <slot />
   </Transition>
