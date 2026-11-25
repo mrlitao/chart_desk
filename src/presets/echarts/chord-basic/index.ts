@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "series": [
       {
         "type": "chord",
@@ -28,9 +25,6 @@ export const preset: PresetItem = {
           "58%",
           "70%"
         ],
-        "label": {
-          "color": "#e4e4e7"
-        },
         "lineStyle": {
           "color": "gradient",
           "opacity": 0.5
