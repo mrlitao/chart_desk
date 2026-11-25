@@ -29,6 +29,11 @@ function showTooltip() {
       top: rect.top + rect.height / 2,
       left: Math.min(window.innerWidth - 250, rect.right + gap)
     }
+  } else if (props.placement === 'left') {
+    coords.value = {
+      top: rect.top + rect.height / 2,
+      left: Math.max(12, rect.left - gap)
+    }
   } else if (props.placement === 'bottom') {
     coords.value = {
       top: rect.bottom + gap,
@@ -64,11 +69,13 @@ onBeforeUnmount(() => {
     <Teleport to="body">
       <div
         v-if="visible"
+        role="tooltip"
         class="pointer-events-none fixed z-[9999] rounded-md border border-[#22C55E]/40 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-[0_4px_20px_rgba(0,0,0,0.5)] backdrop-blur-sm"
         :class="{
           '-translate-x-1/2 -translate-y-full': props.placement === 'top',
           '-translate-x-1/2': props.placement === 'bottom',
-          '-translate-y-1/2': props.placement === 'right'
+          '-translate-y-1/2': props.placement === 'right',
+          '-translate-x-full -translate-y-1/2': props.placement === 'left'
         }"
         :style="{
           top: `${coords.top}px`,
