@@ -8,6 +8,11 @@ export const preset: PresetItem = {
   subCategory: '辅助文本',
   description: '显示在线状态、数据来源或备注信息',
   defaultSize: { width: 220, height: 42 },
+  defaultStyle: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    padding: 6
+  },
   textConfig: {
     content: '● 实时数据流同步正常',
     fontFamily: FONT_FAMILY_PRESETS[0].value,
