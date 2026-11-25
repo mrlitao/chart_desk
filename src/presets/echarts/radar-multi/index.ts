@@ -28,9 +28,6 @@ export const preset: PresetItem = {
       {
         name: '健康度',
         type: 'radar',
-        symbol: 'circle',
-        symbolSize: 6,
-        lineStyle: { width: 2 },
         areaStyle: { opacity: 0.25 },
         data: [{ value: [92, 98, 90, 86, 84], name: '生产集群 A' }]
       }
