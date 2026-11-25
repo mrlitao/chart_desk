@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "calendar": {
       "top": 80,
       "left": 36,
@@ -34,12 +31,6 @@ export const preset: PresetItem = {
       },
       "yearLabel": {
         "show": false
-      },
-      "dayLabel": {
-        "color": "#a1a1aa"
-      },
-      "monthLabel": {
-        "color": "#a1a1aa"
       }
     },
     "series": [
