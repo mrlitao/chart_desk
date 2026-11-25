@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '边框',
   description: '经典 dv-border-box-1 科技感四角切角发光边框',
   defaultSize: { width: 420, height: 280 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'border',
     variant: 'border-box-1',
