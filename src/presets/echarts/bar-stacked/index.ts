@@ -10,11 +10,7 @@ export const preset: PresetItem = {
   option: {
     title: { text: '多渠道流量构成' },
     xAxis: {
-      type: 'category',
       data: ['周一', '周二', '周三', '周四', '周五']
-    },
-    yAxis: {
-      type: 'value'
     },
     series: [
       {
