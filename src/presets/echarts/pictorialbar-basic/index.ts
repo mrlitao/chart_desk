@@ -18,29 +18,12 @@ export const preset: PresetItem = {
       }
     },
     "xAxis": {
-      "type": "category",
       "data": [
         "网关",
         "传感器",
         "摄像头",
         "终端"
-      ],
-      "axisLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#52525b"
-        }
-      }
-    },
-    "yAxis": {
-      "type": "value",
-      "splitLine": {
-        "show": true,
-        "lineStyle": {
-          "color": "#27272a",
-          "type": "dashed"
-        }
-      }
+      ]
     },
     "series": [
       {
