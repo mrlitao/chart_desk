@@ -22,6 +22,7 @@ const canvasModel = ref<CanvasModel>(new CanvasModel())
 function loadFromSchema(raw: ChartDeskSchema | string) {
   if (!raw) return
   try {
+    dataSources.disposeAll()
     const model = serializer.deserialize(raw)
     canvasModel.value = model
     dataSources.syncGlobalSources(model.globalDataSources)
@@ -67,11 +68,6 @@ const stageStyle = computed(() => {
     backgroundSize: c.backgroundSize || 'cover',
     backgroundPosition: 'center'
   }
-})
-
-onMounted(() => {
-  dataSources.syncGlobalSources(canvasModel.value.globalDataSources)
-  dataSources.connectEnabledGlobalSources()
 })
 
 onBeforeUnmount(() => {
