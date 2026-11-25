@@ -10,11 +10,9 @@ export const preset: PresetItem = {
   option: {
     title: { text: '月度核心营收对比', subtext: '单位：万元' },
     xAxis: {
-      type: 'category',
       data: ['1月', '2月', '3月', '4月', '5月', '6月']
     },
     yAxis: {
-      type: 'value',
       name: '万元'
     },
     series: [
@@ -23,9 +21,7 @@ export const preset: PresetItem = {
         type: 'bar',
         barWidth: '42%',
         showBackground: true,
-        backgroundStyle: { color: 'rgba(161, 161, 170, 0.08)' },
         itemStyle: { borderRadius: 4 },
-        label: { show: false, position: 'top' },
         data: [120, 200, 150, 80, 170, 240]
       }
     ]
