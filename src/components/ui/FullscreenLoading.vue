@@ -15,6 +15,9 @@ const { isLoading, loadingMessage } = useGlobalLoading()
     >
       <div
         v-if="isLoading"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
         class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm select-none"
       >
         <div class="flex flex-col items-center gap-3 rounded-xl border border-border bg-card/95 px-6 py-5 shadow-2xl">
