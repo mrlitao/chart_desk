@@ -7,6 +7,7 @@ export const preset: PresetItem = {
   subCategory: '监控状态',
   description: '网络安全与访问控制状态矢量徽标',
   defaultSize: { width: 96, height: 96 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 8 },
   svgConfig: {
     iconKey: 'shield',
     strokeColor: '#06b6d4',
