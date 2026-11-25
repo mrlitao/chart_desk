@@ -48,6 +48,13 @@ export class CanvasModel {
     this.globalOption = config?.globalOption
       ? JSON.parse(JSON.stringify(config.globalOption))
       : createDefaultGlobalOption()
+    if (
+      this.globalOption.grid &&
+      typeof this.globalOption.grid === 'object' &&
+      !Array.isArray(this.globalOption.grid)
+    ) {
+      this.globalOption.grid = [this.globalOption.grid]
+    }
     if (!this.globalOption.textStyle) {
       this.globalOption.textStyle = {}
     }

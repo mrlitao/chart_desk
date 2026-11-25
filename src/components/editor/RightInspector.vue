@@ -161,7 +161,7 @@ function handleCanvasUnitChange(axis: 'width' | 'height', nextUnit: SizeUnit) {
 
 function handleElementUnitChange(prop: 'x' | 'y' | 'width' | 'height', nextUnit: SizeUnit) {
   const el = activeElement.value
-  if (!el) return
+  if (!el || el.frame.locked) return
   const ctx = props.engine.getUnitContext()
   if (prop === 'x') {
     const prevUnit = el.frame.xUnit || 'px'
@@ -539,8 +539,13 @@ function updateMultiStyle(key: string, val: any) {
               <label class="text-sm font-medium text-foreground/85">网格大小 (px)</label>
               <Input
                 type="number"
+                min="5"
+                max="200"
                 :model-value="props.engine.canvas.gridSize"
-                @update:model-value="props.engine.canvas.gridSize = Number($event); emit('change')"
+                @update:model-value="
+                  props.engine.canvas.gridSize = Math.max(5, Math.min(200, Number($event) || 30));
+                  emit('change')
+                "
               />
             </div>
           </div>
@@ -847,8 +852,12 @@ function updateMultiStyle(key: string, val: any) {
                 <label class="text-sm font-medium text-foreground/85">字号 (px)</label>
                 <Input
                   type="number"
+                  min="8"
                   :model-value="activeElement.textConfig.fontSize"
-                  @update:model-value="activeElement.textConfig.fontSize = Number($event); emit('change')"
+                  @update:model-value="
+                    activeElement.textConfig.fontSize = Math.max(8, Number($event) || 18);
+                    emit('change')
+                  "
                 />
               </div>
               <div class="space-y-1.5">
@@ -1067,7 +1076,10 @@ function updateMultiStyle(key: string, val: any) {
                     min="200"
                     step="500"
                     :model-value="activeElement.textConfig.refreshInterval ?? 1000"
-                    @update:model-value="activeElement.textConfig.refreshInterval = Number($event); emit('change')"
+                    @update:model-value="
+                      activeElement.textConfig.refreshInterval = Math.max(200, Number($event) || 1000);
+                      emit('change')
+                    "
                   />
                 </div>
                 <div class="space-y-1">
@@ -1106,7 +1118,15 @@ function updateMultiStyle(key: string, val: any) {
                   { label: '按钮 2 - 流光护盾按钮 (button-scifi-2)', value: 'button-scifi-2' },
                   { label: '按钮 3 - 全息告警按钮 (button-scifi-3)', value: 'button-scifi-3' }
                 ]"
-                @update:model-value="activeElement.datavConfig.variant = $event; emit('change')"
+                @update:model-value="
+                  activeElement.datavConfig.variant = $event;
+                  activeElement.datavConfig.datavType = String($event).startsWith('button-')
+                    ? 'button'
+                    : String($event).startsWith('decoration-')
+                      ? 'decoration'
+                      : 'border';
+                  emit('change')
+                "
               />
             </div>
 
@@ -1189,7 +1209,10 @@ function updateMultiStyle(key: string, val: any) {
                   step="0.5"
                   min="0.5"
                   :model-value="activeElement.datavConfig.duration ?? 3"
-                  @update:model-value="activeElement.datavConfig.duration = Number($event); emit('change')"
+                  @update:model-value="
+                    activeElement.datavConfig.duration = Math.max(0.5, Number($event) || 3);
+                    emit('change')
+                  "
                 />
               </div>
               <div
@@ -1365,8 +1388,9 @@ function updateMultiStyle(key: string, val: any) {
               </label>
             </div>
             <Input
+              :model-value="selectedElements[0]?.style.backgroundImage || ''"
               placeholder="输入背景图 URL 批量应用..."
-              @change="updateMultiStyle('backgroundImage', String($event))"
+              @update:model-value="updateMultiStyle('backgroundImage', String($event))"
             />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -1374,16 +1398,18 @@ function updateMultiStyle(key: string, val: any) {
               <label class="text-sm font-medium text-foreground/85">批量圆角 (px)</label>
               <Input
                 type="number"
+                min="0"
                 :model-value="selectedElements[0]?.style.borderRadius ?? 8"
-                @update:model-value="updateMultiStyle('borderRadius', Number($event))"
+                @update:model-value="updateMultiStyle('borderRadius', Math.max(0, Number($event) || 0))"
               />
             </div>
             <div class="space-y-1.5">
               <label class="text-sm font-medium text-foreground/85">批量内边距 (px)</label>
               <Input
                 type="number"
+                min="0"
                 :model-value="selectedElements[0]?.style.padding ?? 12"
-                @update:model-value="updateMultiStyle('padding', Number($event))"
+                @update:model-value="updateMultiStyle('padding', Math.max(0, Number($event) || 0))"
               />
             </div>
           </div>

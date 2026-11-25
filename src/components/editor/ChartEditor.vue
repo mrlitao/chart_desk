@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useThemeMode, type ThemePreference } from '@/composables/useThemeMode'
 import {
@@ -250,7 +250,19 @@ watch(
   }
 )
 
+function handleGlobalEditorKeyDown(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    handleSave()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleGlobalEditorKeyDown)
+})
+
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleGlobalEditorKeyDown)
   if (!props.engine) {
     engineInstance.dispose()
   }
@@ -340,7 +352,7 @@ defineExpose({
             size="sm"
             class="rounded-r-none"
             :disabled="isSaving"
-            title="保存：向外部抛出最终 JSON 与绘制区缩略图 (PNG)"
+            title="保存 (Ctrl+S)：向外部抛出最终 JSON 与绘制区缩略图 (PNG)"
             @click="handleSave"
           >
             <SvgIcon :icon="Save" class="text-base" />

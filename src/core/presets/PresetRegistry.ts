@@ -75,7 +75,7 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
     delete clean.tooltip.textStyle
   }
 
-  for (const axisKey of ['xAxis', 'yAxis'] as const) {
+  for (const axisKey of ['xAxis', 'yAxis', 'singleAxis'] as const) {
     const axis = clean[axisKey]
     if (!axis) continue
     const list = Array.isArray(axis) ? axis : [axis]
@@ -85,6 +85,15 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
       delete item.axisLine
       delete item.splitLine
       delete item.nameTextStyle
+    }
+  }
+
+  if (clean.radar) {
+    const radars = Array.isArray(clean.radar) ? clean.radar : [clean.radar]
+    for (const r of radars) {
+      if (r && typeof r === 'object' && r.axisName && typeof r.axisName === 'object') {
+        delete r.axisName.color
+      }
     }
   }
 

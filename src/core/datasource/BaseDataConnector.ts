@@ -63,6 +63,17 @@ export abstract class BaseDataConnector {
     this.onStatusChange?.()
   }
 
+  public getListeners(): DataListener[] {
+    return Array.from(this.listeners)
+  }
+
+  public unsubscribe(listener: DataListener): void {
+    this.listeners.delete(listener)
+    if (this.listeners.size === 0) {
+      this.disconnect()
+    }
+  }
+
   public subscribe(listener: DataListener): () => void {
     this.listeners.add(listener)
     if (this.lastPayload !== undefined) {
@@ -72,10 +83,7 @@ export abstract class BaseDataConnector {
       this.connect()
     }
     return () => {
-      this.listeners.delete(listener)
-      if (this.listeners.size === 0) {
-        this.disconnect()
-      }
+      this.unsubscribe(listener)
     }
   }
 

@@ -9,6 +9,31 @@ import { OptionMerger } from '../option/OptionMerger'
 
 const defaultMerger = new OptionMerger()
 
+function compileFormatterString(formatter: unknown): unknown {
+  if (typeof formatter !== 'string') return formatter
+  const raw = formatter.trim()
+  if (!raw) return formatter
+  const looksLikeArrowOrFn =
+    raw.startsWith('(') ||
+    raw.startsWith('function') ||
+    /^[a-zA-Z_$][\w$]*\s*=>/.test(raw)
+  if (looksLikeArrowOrFn) {
+    try {
+      const fn = new Function(`return (${raw})`)()
+      if (typeof fn === 'function') return fn
+    } catch (err) {
+      console.warn(`[ChartDesk] formatter compile error:`, err)
+    }
+  } else if (/\breturn\b/.test(raw)) {
+    try {
+      return new Function('params', 'ticket', 'callback', raw)
+    } catch (err) {
+      console.warn(`[ChartDesk] formatter body compile error:`, err)
+    }
+  }
+  return formatter
+}
+
 export class ChartElement extends BaseElement<ChartElementSchema> {
   public readonly type = 'echarts' as const
   public option: EChartsOptionRecord
@@ -19,6 +44,13 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
   constructor(schema: ChartElementSchema) {
     super(schema)
     this.option = defaultMerger.clone(schema.option)
+    if (
+      this.option.grid &&
+      typeof this.option.grid === 'object' &&
+      !Array.isArray(this.option.grid)
+    ) {
+      this.option.grid = [this.option.grid]
+    }
     this.inheritGlobalOption = schema.inheritGlobalOption ?? true
     this.renderer = schema.renderer || 'canvas'
     this.setOptionOpts = schema.setOptionOpts
@@ -44,40 +76,31 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
   }
 
   /**
-   * Compiles serializable string expressions/callbacks in `tooltip.formatter`
-   * and `series[].itemStyle.__customStyleCode` into runtime JS functions.
+   * Compiles serializable string expressions/callbacks in `tooltip.formatter`,
+   * `series[].label.formatter`, `axisLabel.formatter`, and `series[].itemStyle.__customStyleCode`
+   * into runtime JS functions.
    */
   public compileOptionFunctions(option: EChartsOptionRecord): EChartsOptionRecord {
     const compiled = defaultMerger.clone(option)
 
     // 1. Compile tooltip.formatter when written as a JS callback string
-    if (compiled.tooltip && typeof compiled.tooltip.formatter === 'string') {
-      const raw = compiled.tooltip.formatter.trim()
-      if (raw) {
-        const looksLikeArrowOrFn =
-          raw.startsWith('(') ||
-          raw.startsWith('function') ||
-          /^[a-zA-Z_$][\w$]*\s*=>/.test(raw)
-        if (looksLikeArrowOrFn) {
-          try {
-            const fn = new Function(`return (${raw})`)()
-            if (typeof fn === 'function') {
-              compiled.tooltip.formatter = fn
-            }
-          } catch (err) {
-            console.warn(`[ChartDesk] tooltip.formatter compile error:`, err)
-          }
-        } else if (/\breturn\b/.test(raw)) {
-          try {
-            compiled.tooltip.formatter = new Function('params', 'ticket', 'callback', raw)
-          } catch (err) {
-            console.warn(`[ChartDesk] tooltip.formatter body compile error:`, err)
-          }
+    if (compiled.tooltip && typeof compiled.tooltip === 'object' && !Array.isArray(compiled.tooltip)) {
+      compiled.tooltip.formatter = compileFormatterString(compiled.tooltip.formatter)
+    }
+
+    // 1b. Compile xAxis / yAxis axisLabel.formatter when written as a JS callback string
+    for (const axisKey of ['xAxis', 'yAxis'] as const) {
+      const axis = compiled[axisKey]
+      if (!axis) continue
+      const list = Array.isArray(axis) ? axis : [axis]
+      for (const item of list) {
+        if (item && typeof item === 'object' && item.axisLabel && typeof item.axisLabel === 'object') {
+          item.axisLabel.formatter = compileFormatterString(item.axisLabel.formatter)
         }
       }
     }
 
-    // 2. Compile series[].itemStyle.__customStyleCode(itemData, itemIndex)
+    // 2. Compile series[].label.formatter & series[].itemStyle.__customStyleCode(itemData, itemIndex)
     const seriesList = Array.isArray(compiled.series)
       ? compiled.series
       : compiled.series
@@ -86,9 +109,16 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
 
     for (const s of seriesList) {
       if (!s || typeof s !== 'object') continue
+      if (s.label && typeof s.label === 'object') {
+        s.label.formatter = compileFormatterString(s.label.formatter)
+      }
       const customCode = s.itemStyle?.__customStyleCode
       if (typeof customCode === 'string' && customCode.trim()) {
         const code = customCode.trim()
+        const fallbackColor =
+          typeof s.itemStyle?.color === 'string' && s.itemStyle.color
+            ? s.itemStyle.color
+            : undefined
         delete s.itemStyle.__customStyleCode
         try {
           const looksLikeFn =
@@ -105,6 +135,12 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
               s.data = s.data.map((d: any, idx: number) => {
                 try {
                   const res = userFn(d, idx, { data: d, dataIndex: idx, value: d })
+                  if (typeof res === 'string') {
+                    if (d && typeof d === 'object' && !Array.isArray(d)) {
+                      return { ...d, itemStyle: { ...(d.itemStyle || {}), color: res } }
+                    }
+                    return { value: d, itemStyle: { color: res } }
+                  }
                   if (res && typeof res === 'object' && !('colorStops' in res)) {
                     if (d && typeof d === 'object' && !Array.isArray(d)) {
                       return { ...d, itemStyle: { ...(d.itemStyle || {}), ...res } }
@@ -129,7 +165,7 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
               } catch (err) {
                 console.warn(`[ChartDesk] itemStyle custom code error:`, err)
               }
-              return '#22C55E'
+              return fallbackColor ?? params?.color ?? '#3b82f6'
             }
           }
         } catch (err) {

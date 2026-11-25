@@ -444,10 +444,13 @@ function handleElementMouseDown(event: MouseEvent, elementId: string) {
   )
 
   const canvasPx = getCanvasPixelSize()
+  let hasMoved = false
 
   const onMouseMove = (moveEvt: MouseEvent) => {
     const dx = (moveEvt.clientX - startClientX) / scale.value
     const dy = (moveEvt.clientY - startClientY) / scale.value
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !hasMoved) return
+    hasMoved = true
 
     const vGuides: number[] = []
     const hGuides: number[] = []
@@ -558,7 +561,9 @@ function handleElementMouseDown(event: MouseEvent, elementId: string) {
     guideLines.value = { vertical: [], horizontal: [] }
     window.removeEventListener('mousemove', onMouseMove)
     window.removeEventListener('mouseup', onMouseUp)
-    emit('change')
+    if (hasMoved) {
+      emit('change')
+    }
   }
 
   window.addEventListener('mousemove', onMouseMove)
@@ -762,25 +767,65 @@ function hideSelected() {
   emit('change')
 }
 
-// Check if keyboard event originated inside an editable input/textarea/Monaco editor
-function isEditableTarget(target: EventTarget | null): boolean {
+const NON_TEXT_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit'
+])
+
+function isInsideModalOrCodeEditor(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
+  return Boolean(target.closest('.monaco-editor') || target.closest('[role="dialog"]'))
+}
+
+// Check if keyboard event originated inside a text-typing input/textarea/Monaco editor or open modal dialog
+function isTextEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (isInsideModalOrCodeEditor(target)) return true
+  if (target.isContentEditable) return true
   const tag = target.tagName.toLowerCase()
-  if (tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable) {
-    return true
-  }
-  if (target.closest('.monaco-editor')) {
-    return true
+  if (tag === 'textarea') return true
+  if (tag === 'input') {
+    const inputType = ((target as HTMLInputElement).type || 'text').toLowerCase()
+    return !NON_TEXT_INPUT_TYPES.has(inputType)
   }
   return false
 }
 
 function handleKeyDown(event: KeyboardEvent) {
-  if (isEditableTarget(event.target)) return
+  // Always let Monaco code editor or open modal dialogs handle their own keyboard events
+  if (isInsideModalOrCodeEditor(event.target)) return
+
+  // Global Undo / Redo (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y): works globally even right after clicking buttons/controls in right/left panels
+  if (event.ctrlKey || event.metaKey) {
+    const key = event.key.toLowerCase()
+    if (key === 'z') {
+      event.preventDefault()
+      if (event.shiftKey) doRedo()
+      else doUndo()
+      return
+    }
+    if (key === 'y') {
+      event.preventDefault()
+      doRedo()
+      return
+    }
+  }
+
+  if (isTextEditableTarget(event.target)) return
 
   // Hold Space for Hand pan mode
   if (event.code === 'Space') {
     event.preventDefault()
+    if (event.target instanceof HTMLElement && event.target.tagName.toLowerCase() === 'button') {
+      event.target.blur()
+    }
     isSpacePressed.value = true
     return
   }
@@ -810,6 +855,9 @@ function handleKeyDown(event: KeyboardEvent) {
 
   // Arrow keys -> move selected elements (Shift + Arrow accelerates by 10px)
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    if (event.target instanceof HTMLElement && event.target.tagName.toLowerCase() === 'select') {
+      return
+    }
     if (props.engine.selection.selectedIds.length > 0) {
       event.preventDefault()
       const step = event.shiftKey ? 10 : 1
@@ -828,14 +876,7 @@ function handleKeyDown(event: KeyboardEvent) {
   // Ctrl / Cmd shortcuts: Copy (C), Paste (V), Duplicate (D), Select All (A)
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase()
-    if (key === 'z') {
-      event.preventDefault()
-      if (event.shiftKey) doRedo()
-      else doUndo()
-    } else if (key === 'y') {
-      event.preventDefault()
-      doRedo()
-    } else if (key === 'c') {
+    if (key === 'c') {
       if (props.engine.selection.selectedIds.length > 0) {
         event.preventDefault()
         props.engine.copySelected()
@@ -866,9 +907,15 @@ function handleKeyUp(event: KeyboardEvent) {
   }
 }
 
+function handleWindowBlur() {
+  isSpacePressed.value = false
+  isPanning.value = false
+}
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown)
   window.addEventListener('keyup', handleKeyUp)
+  window.addEventListener('blur', handleWindowBlur)
   // Auto fit canvas on initial mount
   requestAnimationFrame(() => {
     fitToViewport()
@@ -878,6 +925,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeyDown)
   window.removeEventListener('keyup', handleKeyUp)
+  window.removeEventListener('blur', handleWindowBlur)
 })
 
 function getHandlePositionClass(dir: ResizeDir): string {
@@ -1224,7 +1272,8 @@ function getHandlePositionClass(dir: ResizeDir): string {
             ['Delete / Backspace', '删除选中组件'],
             ['Ctrl+C / Ctrl+V', '复制 / 粘贴'],
             ['Ctrl+D / Ctrl+A', '创建副本 / 全选'],
-            ['Ctrl+Z / Ctrl+Shift+Z', '撤销 / 重做 (亦可 Ctrl+Y)'],
+            ['Ctrl+Z / Ctrl+Shift+Z', '撤销 / 重做 (亦可 Ctrl+Y，全局生效)'],
+            ['Ctrl+S', '保存当前图纸 (全局生效)'],
             ['Shift / Ctrl + 点击', '多选组件'],
             ['右键', '图层顺序、复制粘贴、锁定、删除菜单']
           ]"

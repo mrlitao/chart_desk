@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { X } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import type { ComboInputProps } from './types'
 
@@ -57,6 +58,16 @@ function onBlur(event: Event) {
   target.value = String(props.modelValue ?? '')
 }
 
+const hasValue = computed(() => {
+  return props.modelValue !== '' && props.modelValue !== undefined && props.modelValue !== null
+})
+
+function onClear() {
+  if (props.disabled) return
+  emit('update:modelValue', '')
+  emit('change')
+}
+
 function onSelectChange(event: Event) {
   const target = event.target as HTMLSelectElement
   if (target.value === '') return
@@ -69,24 +80,41 @@ function onSelectChange(event: Event) {
   <div
     :class="
       cn(
-        'flex h-8 w-full items-center overflow-hidden rounded-md border border-input bg-background shadow-sm transition-colors focus-within:ring-1 focus-within:ring-ring',
+        'group/combo flex h-8 w-full items-center overflow-hidden rounded-md border border-input bg-background shadow-sm transition-colors focus-within:ring-1 focus-within:ring-ring',
         props.disabled ? 'cursor-not-allowed opacity-50' : '',
         props.class
       )
     "
   >
-    <input
-      :type="props.valueType === 'number' ? 'number' : 'text'"
-      :value="props.modelValue ?? ''"
-      :min="props.min"
-      :max="props.max"
-      :step="props.step"
-      :placeholder="props.placeholder"
-      :disabled="props.disabled"
-      class="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground"
-      @input="onInput"
-      @blur="onBlur"
-    />
+    <div class="relative flex h-full min-w-0 flex-1 items-center">
+      <input
+        :type="props.valueType === 'number' ? 'number' : 'text'"
+        :value="props.modelValue ?? ''"
+        :min="props.min"
+        :max="props.max"
+        :step="props.step"
+        :placeholder="props.placeholder"
+        :disabled="props.disabled"
+        :class="
+          cn(
+            'h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground',
+            hasValue && !props.disabled ? 'pr-6' : ''
+          )
+        "
+        @input="onInput"
+        @blur="onBlur"
+      />
+      <button
+        v-if="hasValue && !props.disabled"
+        type="button"
+        tabindex="-1"
+        title="清除内容"
+        class="absolute right-1 inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/combo:opacity-100 focus:opacity-100 cursor-pointer"
+        @click.stop="onClear"
+      >
+        <X class="h-3 w-3" />
+      </button>
+    </div>
     <select
       :value="selectedOptionValue"
       :disabled="props.disabled || props.options.length === 0"

@@ -275,9 +275,19 @@ function toggleVisible(id: string) {
   }
 }
 
+const sortedLayers = computed(() => {
+  return [...props.engine.canvas.elements].sort((a, b) => b.frame.zIndex - a.frame.zIndex)
+})
+
 function removeLayer(id: string) {
+  props.engine.dataSources.unbindCustomElement(id)
   props.engine.canvas.removeElements([id])
-  props.engine.selection.selectedIds = props.engine.selection.selectedIds.filter((x) => x !== id)
+  const remaining = props.engine.selection.selectedIds.filter((x) => x !== id)
+  if (remaining.length > 0) {
+    props.engine.selection.selectMultiple(remaining)
+  } else {
+    props.engine.selection.selectCanvas()
+  }
   emit('change')
 }
 </script>
@@ -502,7 +512,7 @@ function removeLayer(id: string) {
       </div>
 
       <div
-        v-for="el in [...props.engine.canvas.elements].reverse()"
+        v-for="el in sortedLayers"
         :key="el.id"
         class="flex items-center justify-between rounded-md border px-2.5 py-2 text-sm cursor-pointer transition-colors"
         :class="

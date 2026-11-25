@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ensureEchartsExtensions } from '@/core/option/echartsExtensions'
+import { OptionMerger } from '@/core/option/OptionMerger'
 import type { EChartsOptionRecord } from '@/core/types/schema'
 import type { AnyElementInstance } from '@/core/engine/CanvasModel'
 import { ChartElement } from '@/core/elements/ChartElement'
@@ -17,6 +18,7 @@ const props = withDefaults(defineProps<ElementNodeViewProps>(), {
   globalFontFamily: ''
 })
 
+const snapshotCloner = new OptionMerger()
 const chartDomRef = ref<HTMLElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
 let activeRenderer: 'canvas' | 'svg' | null = null
@@ -170,7 +172,7 @@ function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
       }
     }
   }
-  for (const axisKey of ['xAxis', 'yAxis'] as const) {
+  for (const axisKey of ['xAxis', 'yAxis', 'singleAxis', 'angleAxis', 'radiusAxis'] as const) {
     const axis = opt[axisKey]
     if (!axis) continue
     const list = Array.isArray(axis) ? axis : [axis]
@@ -251,7 +253,7 @@ async function renderChart() {
   }
   try {
     chartInstance.setOption(finalOption, setOptionOpts)
-    lastRenderedOption = JSON.parse(JSON.stringify(finalOption))
+    lastRenderedOption = snapshotCloner.clone(finalOption)
   } catch (err) {
     console.warn(`[ChartDesk] ECharts setOption error:`, err)
   }

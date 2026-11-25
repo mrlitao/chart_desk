@@ -51,9 +51,13 @@ export class DataSourceManager {
       const prevSerialized = existing ? JSON.stringify(existing.config) : ''
       const nextSerialized = JSON.stringify(cfg)
       if (!existing || existing.protocol !== cfg.protocol) {
+        const prevListeners = existing ? existing.getListeners() : []
         existing?.disconnect()
         const created = DataSourceManager.createConnector(cfg, this.bumpStatus)
         this.globalConnectors.set(cfg.id, created)
+        for (const listener of prevListeners) {
+          created.subscribe(listener)
+        }
       } else if (prevSerialized !== nextSerialized) {
         existing.setOnStatusChange(this.bumpStatus)
         existing.config = JSON.parse(nextSerialized)
@@ -130,9 +134,13 @@ export class DataSourceManager {
     }
 
     if (binding.mode === 'global' && binding.globalSourceId) {
-      const connector = this.globalConnectors.get(binding.globalSourceId)
+      const sourceId = binding.globalSourceId
+      const connector = this.globalConnectors.get(sourceId)
       if (!connector) return () => {}
-      return connector.subscribe(listener)
+      connector.subscribe(listener)
+      return () => {
+        this.globalConnectors.get(sourceId)?.unsubscribe(listener)
+      }
     }
 
     if (binding.mode === 'custom' && binding.customSource) {

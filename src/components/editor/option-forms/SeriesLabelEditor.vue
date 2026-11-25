@@ -161,10 +161,10 @@ function updateOffset(idx: 0 | 1, val: number) {
             <label class="block truncate text-xs font-medium text-foreground/85" title="水平偏移 (label.offset[0])">
               水平偏移 X
             </label>
-            <UnitInput
+            <Input
+              type="number"
+              placeholder="0"
               :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[0] ?? 0 : 0"
-              unit="px"
-              :unit-options="PX_ONLY_UNIT_OPTIONS"
               @update:model-value="updateOffset(0, Number($event))"
             />
           </div>
@@ -172,10 +172,10 @@ function updateOffset(idx: 0 | 1, val: number) {
             <label class="block truncate text-xs font-medium text-foreground/85" title="垂直偏移 (label.offset[1])">
               垂直偏移 Y
             </label>
-            <UnitInput
+            <Input
+              type="number"
+              placeholder="0"
               :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[1] ?? 0 : 0"
-              unit="px"
-              :unit-options="PX_ONLY_UNIT_OPTIONS"
               @update:model-value="updateOffset(1, Number($event))"
             />
           </div>

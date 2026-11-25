@@ -166,25 +166,29 @@ function clearLabelLayout() {
         <!-- Row 4: dx / dy 偏移 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="X 方向像素偏移 (labelLayout.dx)">
+            <label class="block truncate text-xs font-medium text-foreground/85" title="X 方向偏移 (labelLayout.dx)">
               水平偏移 (dx)
             </label>
-            <UnitInput
+            <Input
+              type="number"
+              placeholder="0"
               :model-value="props.modelValue?.dx ?? 0"
-              unit="px"
-              :unit-options="PX_ONLY_UNIT_OPTIONS"
-              @update:model-value="updateField('dx', Number($event) || 0)"
+              @update:model-value="
+                updateField('dx', String($event).trim() === '' ? undefined : Number($event) || 0)
+              "
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="Y 方向像素偏移 (labelLayout.dy)">
+            <label class="block truncate text-xs font-medium text-foreground/85" title="Y 方向偏移 (labelLayout.dy)">
               垂直偏移 (dy)
             </label>
-            <UnitInput
+            <Input
+              type="number"
+              placeholder="0"
               :model-value="props.modelValue?.dy ?? 0"
-              unit="px"
-              :unit-options="PX_ONLY_UNIT_OPTIONS"
-              @update:model-value="updateField('dy', Number($event) || 0)"
+              @update:model-value="
+                updateField('dy', String($event).trim() === '' ? undefined : Number($event) || 0)
+              "
             />
           </div>
         </div>
@@ -196,9 +200,9 @@ function clearLabelLayout() {
               水平对齐
             </label>
             <Select
-              :model-value="String(props.modelValue?.align || 'left')"
-              :options="TEXT_ALIGN_OPTIONS"
-              @update:model-value="updateField('align', $event as SeriesLabelLayoutConfig['align'])"
+              :model-value="String(props.modelValue?.align || '')"
+              :options="[{ label: '自动默认', value: '' }, ...TEXT_ALIGN_OPTIONS]"
+              @update:model-value="updateField('align', ($event || undefined) as SeriesLabelLayoutConfig['align'])"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -206,9 +210,9 @@ function clearLabelLayout() {
               垂直对齐
             </label>
             <Select
-              :model-value="String(props.modelValue?.verticalAlign || 'top')"
-              :options="VERTICAL_ALIGN_OPTIONS"
-              @update:model-value="updateField('verticalAlign', $event as SeriesLabelLayoutConfig['verticalAlign'])"
+              :model-value="String(props.modelValue?.verticalAlign || '')"
+              :options="[{ label: '自动默认', value: '' }, ...VERTICAL_ALIGN_OPTIONS]"
+              @update:model-value="updateField('verticalAlign', ($event || undefined) as SeriesLabelLayoutConfig['verticalAlign'])"
             />
           </div>
         </div>

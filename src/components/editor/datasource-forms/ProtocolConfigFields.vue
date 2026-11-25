@@ -155,8 +155,13 @@ const headersText = computed({
           <label class="text-sm font-medium text-foreground/85">轮询间隔 (ms, 0 为单次)</label>
           <Input
             type="number"
+            min="0"
+            step="500"
             :model-value="props.source.http.interval ?? 0"
-            @update:model-value="props.source.http.interval = Number($event); emit('change')"
+            @update:model-value="
+              props.source.http.interval = (Number($event) || 0) <= 0 ? 0 : Math.max(500, Number($event) || 0);
+              emit('change')
+            "
           />
         </div>
       </div>
@@ -199,8 +204,13 @@ const headersText = computed({
           <label class="text-sm font-medium text-foreground/85">流间隔(ms)</label>
           <Input
             type="number"
+            min="500"
+            step="500"
             :model-value="props.source.sse.retryInterval ?? 5000"
-            @update:model-value="props.source.sse.retryInterval = Number($event); emit('change')"
+            @update:model-value="
+              props.source.sse.retryInterval = Math.max(500, Number($event) || 5000);
+              emit('change')
+            "
           />
         </div>
       </div>

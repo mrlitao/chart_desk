@@ -51,7 +51,14 @@ function setTupleField(key: string, idx: 0 | 1, val: string, defaults: [string, 
   const current = Array.isArray(props.seriesItem[key])
     ? [...props.seriesItem[key]]
     : [...defaults]
-  current[idx] = val
+  const trimmed = val.trim()
+  if (trimmed === '') {
+    current[idx] = defaults[idx]
+  } else if (!Number.isNaN(Number(trimmed))) {
+    current[idx] = Number(trimmed)
+  } else {
+    current[idx] = trimmed
+  }
   props.seriesItem[key] = current
   emit('change')
 }
@@ -125,10 +132,11 @@ const pieInnerRadius = computed({
     return '0%'
   },
   set(val: string) {
+    const trimmed = val.trim()
     const r = Array.isArray(props.seriesItem.radius)
       ? [...props.seriesItem.radius]
       : ['0%', props.seriesItem.radius || '70%']
-    r[0] = val
+    r[0] = trimmed === '' ? '0%' : !Number.isNaN(Number(trimmed)) ? Number(trimmed) : trimmed
     props.seriesItem.radius = r
     emit('change')
   }
@@ -141,10 +149,11 @@ const pieOuterRadius = computed({
     return String(r ?? '70%')
   },
   set(val: string) {
+    const trimmed = val.trim()
     const r = Array.isArray(props.seriesItem.radius)
       ? [...props.seriesItem.radius]
       : ['0%', '70%']
-    r[1] = val
+    r[1] = trimmed === '' ? '70%' : !Number.isNaN(Number(trimmed)) ? Number(trimmed) : trimmed
     props.seriesItem.radius = r
     emit('change')
   }
@@ -512,6 +521,22 @@ const seriesDataJson = computed({
           <Input v-model="pieOuterRadius" placeholder="70%" />
         </div>
         <div class="space-y-1">
+          <label class="text-xs font-medium text-foreground/85">圆心 X (center[0])</label>
+          <Input
+            :model-value="getTupleField('center', 0, ['50%', '50%'])"
+            placeholder="50%"
+            @update:model-value="setTupleField('center', 0, String($event), ['50%', '50%'])"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-medium text-foreground/85">圆心 Y (center[1])</label>
+          <Input
+            :model-value="getTupleField('center', 1, ['50%', '50%'])"
+            placeholder="50%"
+            @update:model-value="setTupleField('center', 1, String($event), ['50%', '50%'])"
+          />
+        </div>
+        <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">玫瑰图模式 (roseType)</label>
           <Select
             :model-value="String(props.seriesItem.roseType || 'false')"
@@ -663,14 +688,30 @@ const seriesDataJson = computed({
           <label class="text-xs font-medium text-foreground/85">最小宽度 (minSize)</label>
           <Input
             :model-value="props.seriesItem.minSize ?? '0%'"
-            @update:model-value="props.seriesItem.minSize = String($event); emit('change')"
+            placeholder="0%"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.minSize;
+              } else {
+                props.seriesItem.minSize = String($event).trim();
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="space-y-1">
           <label class="text-xs font-medium text-foreground/85">最大宽度 (maxSize)</label>
           <Input
             :model-value="props.seriesItem.maxSize ?? '100%'"
-            @update:model-value="props.seriesItem.maxSize = String($event); emit('change')"
+            placeholder="100%"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.maxSize;
+              } else {
+                props.seriesItem.maxSize = String($event).trim();
+              }
+              emit('change')
+            "
           />
         </div>
       </div>
@@ -991,7 +1032,14 @@ const seriesDataJson = computed({
             min="1"
             :model-value="props.seriesItem.leafDepth ?? ''"
             placeholder="全部"
-            @update:model-value="props.seriesItem.leafDepth = $event === '' ? undefined : Math.max(1, Number($event)); emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '' || Number($event) <= 0) {
+                delete props.seriesItem.leafDepth;
+              } else {
+                props.seriesItem.leafDepth = Math.max(1, Math.floor(Number($event)));
+              }
+              emit('change')
+            "
           />
         </div>
       </div>
@@ -1113,6 +1161,17 @@ const seriesDataJson = computed({
         <span class="text-xs text-muted-foreground">启用雷达区域填充 (areaStyle)</span>
         <Switch :model-value="hasAreaStyle" @update:model-value="toggleAreaStyle" />
       </div>
+      <div v-if="hasAreaStyle" class="space-y-1 pt-1">
+        <label class="text-xs font-medium text-foreground/85">区域填充透明度 (areaStyle.opacity 0~1)</label>
+        <Input
+          type="number"
+          step="0.05"
+          min="0"
+          max="1"
+          :model-value="getNested(['areaStyle', 'opacity'], 0.25)"
+          @update:model-value="setNested(['areaStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+        />
+      </div>
     </div>
 
     <div
@@ -1182,8 +1241,9 @@ const seriesDataJson = computed({
           <label class="text-xs font-medium text-foreground/85">刻度段数</label>
           <Input
             type="number"
+            min="1"
             :model-value="props.seriesItem.splitNumber ?? 10"
-            @update:model-value="props.seriesItem.splitNumber = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.splitNumber = Math.max(1, Math.floor(Number($event) || 10)); emit('change')"
           />
         </div>
       </div>
@@ -1192,10 +1252,11 @@ const seriesDataJson = computed({
           <label class="text-xs font-medium text-foreground/85">环宽 (progress.width)</label>
           <Input
             type="number"
+            min="1"
             :model-value="getNested(['progress', 'width'], 10)"
             @update:model-value="
-              setNested(['progress', 'width'], Number($event));
-              setNested(['axisLine', 'lineStyle', 'width'], Number($event))
+              setNested(['progress', 'width'], Math.max(1, Number($event) || 10));
+              setNested(['axisLine', 'lineStyle', 'width'], Math.max(1, Number($event) || 10))
             "
           />
         </div>
@@ -1212,7 +1273,15 @@ const seriesDataJson = computed({
           <label class="text-xs font-medium text-foreground/85">半径 (radius)</label>
           <Input
             :model-value="String(props.seriesItem.radius ?? '75%')"
-            @update:model-value="props.seriesItem.radius = String($event); emit('change')"
+            placeholder="75%"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.radius;
+              } else {
+                props.seriesItem.radius = String($event).trim();
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="space-y-1">
@@ -1272,7 +1341,15 @@ const seriesDataJson = computed({
           <Input
             :model-value="props.seriesItem.barWidth ?? ''"
             placeholder="自动"
-            @update:model-value="props.seriesItem.barWidth = $event || undefined; emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '') {
+                delete props.seriesItem.barWidth;
+              } else {
+                const raw = String($event).trim();
+                props.seriesItem.barWidth = !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+              }
+              emit('change')
+            "
           />
         </div>
       </div>
@@ -1316,7 +1393,14 @@ const seriesDataJson = computed({
             min="1"
             :model-value="props.seriesItem.barMinWidth ?? ''"
             placeholder="默认"
-            @update:model-value="props.seriesItem.barMinWidth = $event === '' ? undefined : Number($event); emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '' || Number($event) <= 0) {
+                delete props.seriesItem.barMinWidth;
+              } else {
+                props.seriesItem.barMinWidth = Number($event);
+              }
+              emit('change')
+            "
           />
         </div>
         <div class="space-y-1">
@@ -1326,7 +1410,14 @@ const seriesDataJson = computed({
             min="1"
             :model-value="props.seriesItem.barMaxWidth ?? ''"
             placeholder="默认"
-            @update:model-value="props.seriesItem.barMaxWidth = $event === '' ? undefined : Number($event); emit('change')"
+            @update:model-value="
+              if (String($event).trim() === '' || Number($event) <= 0) {
+                delete props.seriesItem.barMaxWidth;
+              } else {
+                props.seriesItem.barMaxWidth = Number($event);
+              }
+              emit('change')
+            "
           />
         </div>
       </div>

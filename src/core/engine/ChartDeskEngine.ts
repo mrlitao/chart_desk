@@ -62,6 +62,9 @@ export class ChartDeskEngine {
   }
 
   public undo(): boolean {
+    if (!this.history.canRedo) {
+      this.commitHistory()
+    }
     return this.restoreSnapshot(this.history.undo())
   }
 
@@ -100,13 +103,28 @@ export class ChartDeskEngine {
     const duplicated: AnyElementInstance[] = []
     const maxZ = this.canvas.elements.reduce((max, el) => Math.max(max, el.frame.zIndex), 0)
     let offsetZ = 1
+    const ctx = this.getUnitContext()
 
     for (const el of this.selectedElements) {
       const clonedSchema = el.toJSON()
       clonedSchema.id = `el_${el.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
       clonedSchema.name = `${el.name} (副本)`
-      clonedSchema.frame.x += 24
-      clonedSchema.frame.y += 24
+      const dx = pxDeltaToUnit(
+        24,
+        clonedSchema.frame.xUnit,
+        ctx.canvasWidthPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+      const dy = pxDeltaToUnit(
+        24,
+        clonedSchema.frame.yUnit,
+        ctx.canvasHeightPx,
+        ctx.viewportWidthPx,
+        ctx.viewportHeightPx
+      )
+      clonedSchema.frame.x = Math.round((clonedSchema.frame.x + dx) * 100) / 100
+      clonedSchema.frame.y = Math.round((clonedSchema.frame.y + dy) * 100) / 100
       clonedSchema.frame.zIndex = maxZ + offsetZ++
       const inst = CanvasModel.instantiateElement(clonedSchema)
       this.canvas.addElement(inst)
@@ -183,6 +201,7 @@ export class ChartDeskEngine {
     const pasted: AnyElementInstance[] = []
     const maxZ = this.canvas.elements.reduce((max, el) => Math.max(max, el.frame.zIndex), 0)
     let offsetZ = 1
+    const ctx = this.getUnitContext()
 
     const minX = Math.min(...this.clipboard.map((s) => s.frame.x))
     const minY = Math.min(...this.clipboard.map((s) => s.frame.y))
@@ -192,11 +211,39 @@ export class ChartDeskEngine {
       cloned.id = `el_${cloned.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
       cloned.name = `${item.name} (粘贴)`
       if (targetPosition) {
-        cloned.frame.x = Math.round(targetPosition.x + (item.frame.x - minX))
-        cloned.frame.y = Math.round(targetPosition.y + (item.frame.y - minY))
+        const targetXInUnit = pxDeltaToUnit(
+          targetPosition.x,
+          cloned.frame.xUnit,
+          ctx.canvasWidthPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+        const targetYInUnit = pxDeltaToUnit(
+          targetPosition.y,
+          cloned.frame.yUnit,
+          ctx.canvasHeightPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+        cloned.frame.x = Math.round((targetXInUnit + (item.frame.x - minX)) * 100) / 100
+        cloned.frame.y = Math.round((targetYInUnit + (item.frame.y - minY)) * 100) / 100
       } else {
-        cloned.frame.x += 24
-        cloned.frame.y += 24
+        const dx = pxDeltaToUnit(
+          24,
+          cloned.frame.xUnit,
+          ctx.canvasWidthPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+        const dy = pxDeltaToUnit(
+          24,
+          cloned.frame.yUnit,
+          ctx.canvasHeightPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+        cloned.frame.x = Math.round((cloned.frame.x + dx) * 100) / 100
+        cloned.frame.y = Math.round((cloned.frame.y + dy) * 100) / 100
       }
       cloned.frame.zIndex = maxZ + offsetZ++
       const inst = CanvasModel.instantiateElement(cloned)
@@ -207,8 +254,22 @@ export class ChartDeskEngine {
     // Update clipboard offset so consecutive Ctrl+V cascades nicely
     if (!targetPosition) {
       for (const item of this.clipboard) {
-        item.frame.x += 24
-        item.frame.y += 24
+        const dx = pxDeltaToUnit(
+          24,
+          item.frame.xUnit,
+          ctx.canvasWidthPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+        const dy = pxDeltaToUnit(
+          24,
+          item.frame.yUnit,
+          ctx.canvasHeightPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+        item.frame.x = Math.round((item.frame.x + dx) * 100) / 100
+        item.frame.y = Math.round((item.frame.y + dy) * 100) / 100
       }
     }
 

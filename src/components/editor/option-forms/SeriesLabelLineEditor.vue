@@ -34,7 +34,12 @@ function updateField<K extends keyof SeriesLabelLineConfig>(
   key: K,
   value: SeriesLabelLineConfig[K]
 ) {
-  const next: SeriesLabelLineConfig = { ...(props.modelValue || {}), [key]: value }
+  const next: SeriesLabelLineConfig = { ...(props.modelValue || {}) }
+  if (value === undefined) {
+    delete next[key]
+  } else {
+    next[key] = value
+  }
   emit('update:modelValue', next)
   emit('change')
 }
@@ -57,6 +62,7 @@ function handleInnerLineStyleUpdate(val: SeriesLineStyleConfig | undefined) {
     next.lineStyle = val
   }
   emit('update:modelValue', next)
+  emit('change')
 }
 
 function addLabelLine() {
@@ -169,8 +175,16 @@ function clearLabelLine() {
               type="number"
               min="0"
               max="180"
-              :model-value="props.modelValue?.minTurnAngle ?? 90"
-              @update:model-value="updateField('minTurnAngle', Math.min(180, Math.max(0, Number($event) || 0)))"
+              placeholder="默认 (0~180)"
+              :model-value="props.modelValue?.minTurnAngle ?? ''"
+              @update:model-value="
+                updateField(
+                  'minTurnAngle',
+                  String($event).trim() === ''
+                    ? undefined
+                    : Math.min(180, Math.max(0, Number($event) || 0))
+                )
+              "
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -181,8 +195,16 @@ function clearLabelLine() {
               type="number"
               min="0"
               max="180"
-              :model-value="props.modelValue?.maxSurfaceAngle ?? 90"
-              @update:model-value="updateField('maxSurfaceAngle', Math.min(180, Math.max(0, Number($event) || 0)))"
+              placeholder="默认 (0~180)"
+              :model-value="props.modelValue?.maxSurfaceAngle ?? ''"
+              @update:model-value="
+                updateField(
+                  'maxSurfaceAngle',
+                  String($event).trim() === ''
+                    ? undefined
+                    : Math.min(180, Math.max(0, Number($event) || 0))
+                )
+              "
             />
           </div>
         </div>
