@@ -7,7 +7,7 @@ export const preset: PresetItem = {
   subCategory: '按钮',
   description: 'datav-vue3 风格高对比琥珀/赤红应急指令按钮',
   defaultSize: { width: 160, height: 44 },
-  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, padding: 0 },
+  defaultStyle: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   datavConfig: {
     datavType: 'button',
     variant: 'button-scifi-3',
