@@ -22,13 +22,12 @@ export const preset: PresetItem = {
         progress: { show: true, width: 10, roundCap: true },
         axisLine: { lineStyle: { width: 10 } },
         axisTick: { show: false },
-        splitLine: { length: 8, lineStyle: { width: 1.5, color: '#71717a' } },
-        axisLabel: { distance: 14, color: '#a1a1aa', fontSize: 10 },
+        splitLine: { length: 8, lineStyle: { width: 1.5 } },
+        axisLabel: { distance: 14, fontSize: 10 },
         pointer: { show: true, length: '60%', width: 5 },
         detail: {
           valueAnimation: true,
           formatter: '{value}%',
-          color: '#f4f4f5',
           fontSize: 20,
           offsetCenter: [0, '65%']
         },
