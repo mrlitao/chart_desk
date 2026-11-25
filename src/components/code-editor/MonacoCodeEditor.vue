@@ -8,6 +8,7 @@ import { Code2, Maximize2, Wand2, Copy, Check } from 'lucide-vue-next'
 import Dialog from '@/components/ui/Dialog.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
+import { useThemeMode } from '@/composables/useThemeMode'
 
 export interface MonacoCodeEditorProps {
   modelValue: string
@@ -30,9 +31,13 @@ const props = withDefaults(defineProps<MonacoCodeEditorProps>(), {
   height: '130px',
   readOnly: false,
   minimap: false,
-  theme: 'vs-dark',
   direct: false,
   title: 'VS Code Monaco 代码编辑器'
+})
+
+const { isDark } = useThemeMode()
+const resolvedMonacoTheme = computed<'vs-dark' | 'vs'>(() => {
+  return props.theme ?? (isDark.value ? 'vs-dark' : 'vs')
 })
 
 const emit = defineEmits<{
@@ -79,7 +84,7 @@ function createMonacoInDom(
   const editor = monaco.editor.create(dom, {
     value: initialValue,
     language: props.language,
-    theme: props.theme,
+    theme: resolvedMonacoTheme.value,
     readOnly,
     automaticLayout: true,
     minimap: { enabled: props.minimap },
@@ -147,6 +152,10 @@ watch(
     }
   }
 )
+
+watch(resolvedMonacoTheme, (nextTheme) => {
+  monaco.editor.setTheme(nextTheme)
+})
 
 watch(
   () => props.language,
