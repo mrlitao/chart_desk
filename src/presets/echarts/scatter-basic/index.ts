@@ -21,9 +21,7 @@ export const preset: PresetItem = {
       {
         name: '采样点',
         type: 'scatter',
-        symbol: 'circle',
         symbolSize: 12,
-        itemStyle: { opacity: 0.85 },
         data: [
           [10, 18],
           [24, 29],
