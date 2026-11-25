@@ -48,6 +48,8 @@ const sanitizedSvg = computed(() => {
 <template>
   <span
     :title="props.title"
+    :role="props.title ? 'img' : undefined"
+    :aria-label="props.title || undefined"
     :aria-hidden="props.title ? undefined : 'true'"
     :class="
       cn(
