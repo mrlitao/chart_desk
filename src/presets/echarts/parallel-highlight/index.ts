@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "parallelAxis": [
       {
         "dim": 0,
@@ -41,13 +38,7 @@ export const preset: PresetItem = {
       "right": 50,
       "bottom": 30,
       "parallelAxisDefault": {
-        "realtime": false,
-        "axisLabel": {
-          "color": "#a1a1aa"
-        },
-        "nameTextStyle": {
-          "color": "#a1a1aa"
-        }
+        "realtime": false
       }
     },
     "series": [
