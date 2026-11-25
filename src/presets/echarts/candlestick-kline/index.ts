@@ -10,11 +10,9 @@ export const preset: PresetItem = {
   option: {
     title: { text: '算力指数日 K 线走势' },
     xAxis: {
-      type: 'category',
       data: ['11-12', '11-13', '11-14', '11-15', '11-18']
     },
     yAxis: {
-      type: 'value',
       scale: true
     },
     series: [
