@@ -2,16 +2,23 @@ import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
 
 export const CHART_DESK_AUTH_STORAGE_KEY = 'CHART-DESK-AUTHORIZATION'
+export const CHART_DESK_AUTH_UNDERSCORE_KEY = 'CHART-DESK_AUTHORIZATION'
 
 /**
- * 构建带身份认证的请求头，自动读取 localStorage['CHART-DESK-AUTHORIZATION'] 写入 Authorization-X
+ * 构建带身份认证的请求头，自动读取 localStorage['CHART-DESK-AUTHORIZATION'] 或 ['CHART-DESK_AUTHORIZATION'] 写入 Authorization-X
  */
 export function buildAuthHeaders(baseHeaders?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = { ...(baseHeaders || {}) }
   if (typeof window !== 'undefined' && window.localStorage) {
-    const token = window.localStorage.getItem(CHART_DESK_AUTH_STORAGE_KEY)
-    if (token && !headers['Authorization-X']) {
-      headers['Authorization-X'] = token
+    try {
+      const token =
+        window.localStorage.getItem(CHART_DESK_AUTH_STORAGE_KEY) ||
+        window.localStorage.getItem(CHART_DESK_AUTH_UNDERSCORE_KEY)
+      if (token && !headers['Authorization-X']) {
+        headers['Authorization-X'] = token
+      }
+    } catch {
+      // ignore storage access errors
     }
   }
   return headers
