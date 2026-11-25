@@ -103,7 +103,7 @@ export function createHttpSession(options: HttpSessionOptions): HttpSession {
     void fetchOnce()
 
     const interval = Number(options.interval ?? 0)
-    if (interval >= 1000) {
+    if (interval >= 500) {
       timer = setInterval(() => {
         if (running) void fetchOnce()
       }, interval)
