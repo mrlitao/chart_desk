@@ -21,8 +21,7 @@ export const preset: PresetItem = {
     color: '#93c5fd',
     textAlign: 'left',
     letterSpacing: 0.5,
-    lineHeight: 1.4,
-    enableGradient: false
+    lineHeight: 1.4
   }
 }
 
