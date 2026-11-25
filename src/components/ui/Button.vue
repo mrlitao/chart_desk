@@ -40,7 +40,12 @@ const classes = computed(() => {
 </script>
 
 <template>
-  <button :type="props.type" :disabled="props.disabled" :class="classes">
+  <button
+    :type="props.type"
+    :disabled="props.disabled"
+    :aria-pressed="props.active ? 'true' : undefined"
+    :class="classes"
+  >
     <slot />
   </button>
 </template>
