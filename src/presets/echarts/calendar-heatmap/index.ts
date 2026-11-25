@@ -14,9 +14,6 @@ export const preset: PresetItem = {
     "tooltip": {
       "trigger": "item"
     },
-    "legend": {
-      "show": false
-    },
     "visualMap": {
       "min": 0,
       "max": 1000,
@@ -24,9 +21,6 @@ export const preset: PresetItem = {
       "orient": "horizontal",
       "left": "center",
       "top": 30,
-      "textStyle": {
-        "color": "#a1a1aa"
-      },
       "inRange": {
         "color": [
           "#14532d",
@@ -49,12 +43,6 @@ export const preset: PresetItem = {
       },
       "yearLabel": {
         "show": false
-      },
-      "dayLabel": {
-        "color": "#a1a1aa"
-      },
-      "monthLabel": {
-        "color": "#a1a1aa"
       }
     },
     "series": [
