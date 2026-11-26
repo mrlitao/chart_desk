@@ -89,7 +89,7 @@ function clearLineStyle() {
         <!-- Row 1: 线条颜色 + 线宽 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="线条颜色 (lineStyle.color)">
+            <label class="block truncate text-sm font-medium inspector-label" title="线条颜色 (lineStyle.color)">
               线条颜色
             </label>
             <ColorPicker
@@ -99,7 +99,7 @@ function clearLineStyle() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="线宽 (lineStyle.width)">
+            <label class="block truncate text-sm font-medium inspector-label" title="线宽 (lineStyle.width)">
               线条宽度
             </label>
             <UnitInput
@@ -116,7 +116,7 @@ function clearLineStyle() {
         <!-- Row 2: 线型 + 透明度 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="线型 (lineStyle.type)">
+            <label class="block truncate text-sm font-medium inspector-label" title="线型 (lineStyle.type)">
               线条类型
             </label>
             <Select
@@ -126,7 +126,7 @@ function clearLineStyle() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="不透明度 (lineStyle.opacity 0~1)">
+            <label class="block truncate text-sm font-medium inspector-label" title="不透明度 (lineStyle.opacity 0~1)">
               不透明度
             </label>
             <Input
@@ -143,7 +143,7 @@ function clearLineStyle() {
         <!-- Row 3: 端点形状 + 拐点形状 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="线段末端形状 (lineStyle.cap)">
+            <label class="block truncate text-sm font-medium inspector-label" title="线段末端形状 (lineStyle.cap)">
               端点形状
             </label>
             <Select
@@ -153,7 +153,7 @@ function clearLineStyle() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="线段拐点连接 (lineStyle.join)">
+            <label class="block truncate text-sm font-medium inspector-label" title="线段拐点连接 (lineStyle.join)">
               拐点形状
             </label>
             <Select
@@ -167,7 +167,7 @@ function clearLineStyle() {
         <!-- Row 3.5: 虚线偏移 + 斜接限制 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="虚线偏移量 (lineStyle.dashOffset)">
+            <label class="block truncate text-sm font-medium inspector-label" title="虚线偏移量 (lineStyle.dashOffset)">
               虚线偏移
             </label>
             <UnitInput
@@ -178,7 +178,7 @@ function clearLineStyle() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="斜接面限制比例 (lineStyle.miterLimit，join=miter时生效)">
+            <label class="block truncate text-sm font-medium inspector-label" title="斜接面限制比例 (lineStyle.miterLimit，join=miter时生效)">
               斜接限制
             </label>
             <Input
@@ -194,7 +194,7 @@ function clearLineStyle() {
         <!-- Row 4: 阴影颜色 + 阴影模糊 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="阴影颜色 (lineStyle.shadowColor)">
+            <label class="block truncate text-sm font-medium inspector-label" title="阴影颜色 (lineStyle.shadowColor)">
               阴影颜色
             </label>
             <ColorPicker
@@ -203,7 +203,7 @@ function clearLineStyle() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="阴影模糊 (lineStyle.shadowBlur)">
+            <label class="block truncate text-sm font-medium inspector-label" title="阴影模糊 (lineStyle.shadowBlur)">
               阴影模糊
             </label>
             <Input
@@ -218,7 +218,7 @@ function clearLineStyle() {
         <!-- Row 5: 阴影 X/Y 偏移 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="阴影 X 偏移 (lineStyle.shadowOffsetX)">
+            <label class="block truncate text-sm font-medium inspector-label" title="阴影 X 偏移 (lineStyle.shadowOffsetX)">
               阴影 X 偏移
             </label>
             <UnitInput
@@ -229,7 +229,7 @@ function clearLineStyle() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="阴影 Y 偏移 (lineStyle.shadowOffsetY)">
+            <label class="block truncate text-sm font-medium inspector-label" title="阴影 Y 偏移 (lineStyle.shadowOffsetY)">
               阴影 Y 偏移
             </label>
             <UnitInput
@@ -243,7 +243,7 @@ function clearLineStyle() {
 
         <!-- Optional Curveness for edge/path/chord/sankey -->
         <div v-if="props.showCurveness" class="space-y-1 min-w-0">
-          <label class="block truncate text-xs font-medium text-foreground/85" title="边曲度 (lineStyle.curveness 0~1)">
+          <label class="block truncate text-sm font-medium inspector-label" title="边曲度 (lineStyle.curveness 0~1)">
             曲度 (curveness)
           </label>
           <Input

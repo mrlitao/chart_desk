@@ -17,6 +17,12 @@ export { DataVElement } from './core/elements/DataVElement'
 
 // 3. Option Merger, Themes, Fonts & Presets
 export { OptionMerger } from './core/option/OptionMerger'
+export {
+  stringifyJsObject,
+  parseRelaxedObject,
+  formatRelaxedObjectCode,
+  isUnquotedKeyAllowed
+} from './utils/jsObjectCodec'
 export { createDefaultGlobalOption } from './core/option/defaultGlobalOption'
 export { ECHARTS_THEME_PRESETS, type EChartsThemeStylePreset } from './core/option/echartsThemes'
 export { FONT_FAMILY_PRESETS, DEFAULT_FONT_FAMILY, type FontPresetOption } from './core/presets/fontPresets'

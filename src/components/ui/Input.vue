@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X } from 'lucide-vue-next'
+import { X, ChevronUp, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import type { InputProps } from './types'
 
@@ -26,6 +26,27 @@ const hasValue = computed(() => {
 const showClearButton = computed(() => {
   return props.clearable && props.type !== 'number' && hasValue.value && !props.disabled
 })
+
+function stepNumber(direction: 1 | -1) {
+  if (props.disabled) return
+  const stepVal = props.step !== undefined && props.step !== '' ? Number(props.step) : 1
+  const validStep = Number.isFinite(stepVal) && stepVal > 0 ? stepVal : 1
+  const currentNum =
+    props.modelValue === '' || props.modelValue === undefined || props.modelValue === null
+      ? 0
+      : Number(props.modelValue)
+  const base = Number.isFinite(currentNum) ? currentNum : 0
+  const precision = (String(validStep).split('.')[1] || '').length
+  let next = Number((base + direction * validStep).toFixed(Math.max(precision, 4)))
+  if (props.min !== undefined && props.min !== '' && Number.isFinite(Number(props.min))) {
+    next = Math.max(Number(props.min), next)
+  }
+  if (props.max !== undefined && props.max !== '' && Number.isFinite(Number(props.max))) {
+    next = Math.min(Number(props.max), next)
+  }
+  emit('update:modelValue', next)
+  emit('change', next)
+}
 
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
@@ -58,7 +79,10 @@ function onClear() {
       :step="props.step"
       :class="
         cn(
-          'flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+          props.type === 'number'
+            ? '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none pr-6'
+            : '',
           showClearButton ? 'pr-7' : '',
           props.class
         )
@@ -66,6 +90,43 @@ function onClear() {
       @input="onInput"
       @change="onChange"
     />
+    <!-- Theme-adaptive custom spin buttons for number inputs (prevents white background in dark mode) -->
+    <div
+      v-if="props.type === 'number'"
+      class="
+        absolute right-[1px] top-[1px] bottom-[1px] flex w-5 flex-col overflow-hidden rounded-r-[5px]
+        border-l border-input bg-muted/40
+      "
+    >
+      <button
+        type="button"
+        tabindex="-1"
+        :disabled="props.disabled"
+        aria-label="增加数值"
+        class="
+          flex flex-1 items-center justify-center text-muted-foreground transition-colors
+          hover:bg-accent hover:text-foreground active:bg-accent/80 disabled:pointer-events-none
+          cursor-pointer
+        "
+        @click.stop="stepNumber(1)"
+      >
+        <ChevronUp class="h-2.5 w-2.5" />
+      </button>
+      <button
+        type="button"
+        tabindex="-1"
+        :disabled="props.disabled"
+        aria-label="减少数值"
+        class="
+          flex flex-1 items-center justify-center border-t border-input/70 text-muted-foreground
+          transition-colors hover:bg-accent hover:text-foreground active:bg-accent/80
+          disabled:pointer-events-none cursor-pointer
+        "
+        @click.stop="stepNumber(-1)"
+      >
+        <ChevronDown class="h-2.5 w-2.5" />
+      </button>
+    </div>
     <button
       v-if="showClearButton"
       type="button"

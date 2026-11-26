@@ -104,7 +104,7 @@ function updateOffset(idx: 0 | 1, val: number) {
         <!-- Row 1: 位置 + 格式器 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="位置 (label.position)">
+            <label class="block truncate text-sm font-medium inspector-label" title="位置 (label.position)">
               标签位置
             </label>
             <Select
@@ -114,7 +114,7 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="内容格式 (label.formatter)">
+            <label class="block truncate text-sm font-medium inspector-label" title="内容格式 (label.formatter)">
               格式器
             </label>
             <Input
@@ -128,7 +128,7 @@ function updateOffset(idx: 0 | 1, val: number) {
         <!-- Row 2: 距离 + 旋转角度/模式 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="距离图形距离 (label.distance)">
+            <label class="block truncate text-sm font-medium inspector-label" title="距离图形距离 (label.distance)">
               间距距离
             </label>
             <UnitInput
@@ -140,7 +140,7 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="旋转角度/模式 (label.rotate: -90~90 / radial / tangential)">
+            <label class="block truncate text-sm font-medium inspector-label" title="旋转角度/模式 (label.rotate: -90~90 / radial / tangential)">
               旋转角度
             </label>
             <ComboInput
@@ -158,7 +158,7 @@ function updateOffset(idx: 0 | 1, val: number) {
         <!-- Row 3: 水平偏移 + 垂直偏移 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="水平偏移 (label.offset[0])">
+            <label class="block truncate text-sm font-medium inspector-label" title="水平偏移 (label.offset[0])">
               水平偏移 X
             </label>
             <Input
@@ -169,7 +169,7 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="垂直偏移 (label.offset[1])">
+            <label class="block truncate text-sm font-medium inspector-label" title="垂直偏移 (label.offset[1])">
               垂直偏移 Y
             </label>
             <Input
@@ -184,7 +184,7 @@ function updateOffset(idx: 0 | 1, val: number) {
         <!-- Row 4: 文字颜色 + 字号 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="文字颜色 (label.color)">
+            <label class="block truncate text-sm font-medium inspector-label" title="文字颜色 (label.color)">
               文字颜色
             </label>
             <ColorPicker
@@ -193,7 +193,7 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="字号 (label.fontSize)">
+            <label class="block truncate text-sm font-medium inspector-label" title="字号 (label.fontSize)">
               字号大小
             </label>
             <UnitInput
@@ -209,7 +209,7 @@ function updateOffset(idx: 0 | 1, val: number) {
         <!-- Row 5: 字重 + 字体风格 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="字体粗细 (label.fontWeight)">
+            <label class="block truncate text-sm font-medium inspector-label" title="字体粗细 (label.fontWeight)">
               字体粗细
             </label>
             <Select
@@ -219,7 +219,7 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="字体风格 (label.fontStyle)">
+            <label class="block truncate text-sm font-medium inspector-label" title="字体风格 (label.fontStyle)">
               字体风格
             </label>
             <Select
@@ -233,7 +233,7 @@ function updateOffset(idx: 0 | 1, val: number) {
         <!-- Row 6: 文字块背景色 + 边框色 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="文字块背景色 (label.backgroundColor)">
+            <label class="block truncate text-sm font-medium inspector-label" title="文字块背景色 (label.backgroundColor)">
               背景色
             </label>
             <ColorPicker
@@ -242,7 +242,7 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="文字块边框色 (label.borderColor)">
+            <label class="block truncate text-sm font-medium inspector-label" title="文字块边框色 (label.borderColor)">
               边框色
             </label>
             <ColorPicker
@@ -255,7 +255,7 @@ function updateOffset(idx: 0 | 1, val: number) {
         <!-- Row 7: 边框宽 + 圆角 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="文字块边框宽 (label.borderWidth)">
+            <label class="block truncate text-sm font-medium inspector-label" title="文字块边框宽 (label.borderWidth)">
               边框宽度
             </label>
             <UnitInput
@@ -267,7 +267,7 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="文字块圆角 (label.borderRadius)">
+            <label class="block truncate text-sm font-medium inspector-label" title="文字块圆角 (label.borderRadius)">
               边框圆角
             </label>
             <UnitInput

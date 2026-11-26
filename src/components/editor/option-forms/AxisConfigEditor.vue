@@ -177,7 +177,7 @@ const categoryDataText = computed({
       <div class="flex items-center gap-1">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-xs font-medium text-foreground/85 hover:bg-accent cursor-pointer"
+          class="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-sm font-medium inspector-label hover:bg-accent cursor-pointer"
           :title="`新增${props.axisType === 'xAxis' ? 'X' : 'Y'}轴`"
           @click="addAxis"
         >
@@ -197,7 +197,7 @@ const categoryDataText = computed({
     </div>
 
     <div class="flex items-center justify-between">
-      <span class="text-xs font-medium text-foreground/85">
+      <span class="text-sm font-medium inspector-label">
         显示 {{ props.axisType === 'xAxis' ? 'X' : 'Y' }} 轴 (show)
       </span>
       <Switch
@@ -208,7 +208,7 @@ const categoryDataText = computed({
 
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">坐标轴类型 (type)</label>
+        <label class="text-sm font-medium inspector-label">坐标轴类型 (type)</label>
         <Select
           :model-value="getNested(['type'], defaultAxisType)"
           :options="axisTypeOptions"
@@ -216,7 +216,7 @@ const categoryDataText = computed({
         />
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">坐标轴名称 (name)</label>
+        <label class="text-sm font-medium inspector-label">坐标轴名称 (name)</label>
         <Input
           :model-value="getNested(['name'], '')"
           :placeholder="props.axisType === 'xAxis' ? '如：月份 / 时间' : '如：单位(万元)'"
@@ -226,7 +226,7 @@ const categoryDataText = computed({
 
       <template v-if="props.axisType === 'xAxis'">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">轴位置 (position)</label>
+          <label class="text-sm font-medium inspector-label">轴位置 (position)</label>
           <Select
             :model-value="getNested(['position'], activeAxisIndex === 0 ? 'bottom' : 'top')"
             :options="[
@@ -237,7 +237,7 @@ const categoryDataText = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">标签旋转角 (rotate)</label>
+          <label class="text-sm font-medium inspector-label">标签旋转角 (rotate)</label>
           <Input
             type="number"
             min="-90"
@@ -247,7 +247,7 @@ const categoryDataText = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">标签字号</label>
+          <label class="text-sm font-medium inspector-label">标签字号</label>
           <UnitInput
             :model-value="getNested(['axisLabel', 'fontSize'], 12)"
             unit="px"
@@ -260,7 +260,7 @@ const categoryDataText = computed({
 
       <template v-else>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">轴位置 (position)</label>
+          <label class="text-sm font-medium inspector-label">轴位置 (position)</label>
           <Select
             :model-value="getNested(['position'], activeAxisIndex === 0 ? 'left' : 'right')"
             :options="[
@@ -271,7 +271,7 @@ const categoryDataText = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">分割线样式</label>
+          <label class="text-sm font-medium inspector-label">分割线样式</label>
           <Select
             :model-value="getNested(['splitLine', 'lineStyle', 'type'], 'dashed')"
             :options="LINE_TYPE_OPTIONS"
@@ -282,13 +282,13 @@ const categoryDataText = computed({
     </div>
 
     <div v-if="props.axisType !== 'xAxis' && getNested(['type'], defaultAxisType) === 'category'" class="space-y-1">
-      <label class="text-xs font-medium text-foreground/85">类目数据 (逗号分隔)</label>
+      <label class="text-sm font-medium inspector-label">类目数据 (逗号分隔)</label>
       <Input v-model="categoryDataText" placeholder="1月, 2月, 3月, 4月, 5月, 6月" />
     </div>
 
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">所属网格索引 (gridIndex)</label>
+        <label class="text-sm font-medium inspector-label">所属网格索引 (gridIndex)</label>
         <Input
           type="number"
           min="0"
@@ -306,7 +306,7 @@ const categoryDataText = computed({
         />
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">位置偏移 (offset)</label>
+        <label class="text-sm font-medium inspector-label">位置偏移 (offset)</label>
         <Input
           type="number"
           placeholder="0"
@@ -323,7 +323,7 @@ const categoryDataText = computed({
 
     <div class="flex items-center justify-between pt-0.5">
       <span
-        class="text-xs font-medium text-foreground/85"
+        class="text-sm font-medium inspector-label"
         title="若未关闭 onZero，position 在存在 0 刻度时可能无法生效"
       >
         轴线在 0 刻度上 (axisLine.onZero)
@@ -343,7 +343,7 @@ const categoryDataText = computed({
     >
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">刻度最小值 (min)</label>
+          <label class="text-sm font-medium inspector-label">刻度最小值 (min)</label>
           <Input
             :model-value="getNested(['min'], '')"
             placeholder="auto / dataMin"
@@ -351,7 +351,7 @@ const categoryDataText = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">刻度最大值 (max)</label>
+          <label class="text-sm font-medium inspector-label">刻度最大值 (max)</label>
           <Input
             :model-value="getNested(['max'], '')"
             placeholder="auto / dataMax"
@@ -363,14 +363,14 @@ const categoryDataText = computed({
 
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1">
-        <label class="block truncate text-xs font-medium text-foreground/85">轴线颜色</label>
+        <label class="block truncate text-sm font-medium inspector-label">轴线颜色</label>
         <ColorPicker
           :model-value="getNested(['axisLine', 'lineStyle', 'color'], '#52525b')"
           @update:model-value="setNested(['axisLine', 'lineStyle', 'color'], $event)"
         />
       </div>
       <div class="space-y-1">
-        <label class="block truncate text-xs font-medium text-foreground/85">刻度文字颜色</label>
+        <label class="block truncate text-sm font-medium inspector-label">刻度文字颜色</label>
         <ColorPicker
           :model-value="getNested(['axisLabel', 'color'], '#a1a1aa')"
           @update:model-value="setNested(['axisLabel', 'color'], $event)"
@@ -379,21 +379,21 @@ const categoryDataText = computed({
     </div>
 
     <div v-if="props.axisType === 'xAxis'" class="flex items-center justify-between pt-1">
-      <span class="text-xs font-medium text-foreground/85">两侧留白 (boundaryGap)</span>
+      <span class="text-sm font-medium inspector-label">两侧留白 (boundaryGap)</span>
       <Switch
         :model-value="getNested(['boundaryGap'], true)"
         @update:model-value="setNested(['boundaryGap'], $event)"
       />
     </div>
     <div v-if="props.axisType === 'xAxis'" class="flex items-center justify-between">
-      <span class="text-xs font-medium text-foreground/85">显示坐标轴刻度 (axisTick.show)</span>
+      <span class="text-sm font-medium inspector-label">显示坐标轴刻度 (axisTick.show)</span>
       <Switch
         :model-value="getNested(['axisTick', 'show'], true)"
         @update:model-value="setNested(['axisTick', 'show'], $event)"
       />
     </div>
     <div class="flex items-center justify-between">
-      <span class="text-xs font-medium text-foreground/85">
+      <span class="text-sm font-medium inspector-label">
         显示{{ props.axisType === 'xAxis' ? '垂直' : '水平' }}网格分割线 (splitLine.show)
       </span>
       <Switch
@@ -402,7 +402,7 @@ const categoryDataText = computed({
       />
     </div>
     <div v-if="props.axisType === 'yAxis'" class="space-y-1">
-      <label class="block truncate text-xs font-medium text-foreground/85">分割线颜色</label>
+      <label class="block truncate text-sm font-medium inspector-label">分割线颜色</label>
       <ColorPicker
         :model-value="getNested(['splitLine', 'lineStyle', 'color'], '#27272a')"
         @update:model-value="setNested(['splitLine', 'lineStyle', 'color'], $event)"

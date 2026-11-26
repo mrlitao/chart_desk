@@ -9,14 +9,32 @@ import Dialog from '@/components/ui/Dialog.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import { useThemeMode } from '@/composables/useThemeMode'
+import {
+  formatRelaxedObjectCode,
+  parseRelaxedObject,
+  stringifyJsObject
+} from '@/utils/jsObjectCodec'
 
 export interface MonacoCodeEditorProps {
-  modelValue: string
-  language?: 'json' | 'javascript' | 'typescript' | 'html'
+  modelValue?: string
+  /**
+   * Optional reactive JS Object / Array value binding (`v-model:objectValue`).
+   * When provided (or when language is 'json' / 'object'), automatically formats
+   * single-word object keys without quotes and string values with double quotes,
+   * while accepting unquoted keys, single quotes, or double quotes during editing.
+   */
+  objectValue?: unknown
+  language?: 'json' | 'object' | 'javascript' | 'typescript' | 'html'
   height?: string
   readOnly?: boolean
   minimap?: boolean
   theme?: 'vs-dark' | 'vs'
+  /**
+   * When true (default for 'json' / 'object'), defaults to unquoted single-word keys
+   * and double-quoted string values, and uses Monaco's JavaScript language service
+   * so unquoted keys and single/double quotes never trigger false JSON syntax errors.
+   */
+  unquotedKeyPreset?: boolean
   /**
    * When false (default in sidebar inspector), renders a structure preview card
    * with a hover mask that opens a full Monaco modal when clicked.
@@ -27,10 +45,12 @@ export interface MonacoCodeEditorProps {
 }
 
 const props = withDefaults(defineProps<MonacoCodeEditorProps>(), {
+  modelValue: '',
   language: 'json',
   height: '130px',
   readOnly: false,
   minimap: false,
+  unquotedKeyPreset: true,
   direct: false,
   title: 'VS Code Monaco 代码编辑器'
 })
@@ -40,8 +60,25 @@ const resolvedMonacoTheme = computed<'vs-dark' | 'vs'>(() => {
   return props.theme ?? (isDark.value ? 'vs-dark' : 'vs')
 })
 
+const isObjectLiteralMode = computed(() => {
+  return (
+    props.objectValue !== undefined ||
+    ((props.language === 'json' || props.language === 'object') && props.unquotedKeyPreset)
+  )
+})
+
+const resolvedMonacoLanguage = computed(() => {
+  if (props.language === 'object') return 'json'
+  return props.language || 'json'
+})
+
+const displayLanguageBadge = computed(() => {
+  return (props.language || 'json').toUpperCase()
+})
+
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
+  (e: 'update:objectValue', value: any): void
   (e: 'change', value: string): void
 }>()
 
@@ -52,8 +89,10 @@ const modalEditorInstance = shallowRef<monaco.editor.IStandaloneCodeEditor | nul
 
 const isModalOpen = ref(false)
 const draftValue = ref('')
+const modalParseError = ref<string | null>(null)
 const copied = ref(false)
 let isInternalChange = false
+let monacoDefaultsConfigured = false
 
 function ensureMonacoWorkers() {
   const globalScope = globalThis as unknown as {
@@ -72,6 +111,41 @@ function ensureMonacoWorkers() {
       }
     }
   }
+  if (!monacoDefaultsConfigured) {
+    monacoDefaultsConfigured = true
+    try {
+      const jsonLang = (monaco.languages as any).json
+      jsonLang?.jsonDefaults?.setDiagnosticsOptions({
+        validate: false,
+        allowComments: true,
+        trailingCommas: 'ignore'
+      })
+      const tsLang = (monaco.languages as any).typescript
+      tsLang?.javascriptDefaults?.setDiagnosticsOptions({
+        noSemanticValidation: true,
+        noSyntaxValidation: false
+      })
+    } catch {
+      // ignore if language defaults unavailable
+    }
+  }
+}
+
+function getNormalizedDisplayCode(): string {
+  if (props.objectValue !== undefined) {
+    return stringifyJsObject(props.objectValue, 2)
+  }
+  const raw = props.modelValue ?? ''
+  if (isObjectLiteralMode.value && raw.trim()) {
+    return formatRelaxedObjectCode(raw, 2)
+  }
+  return raw
+}
+
+function prepareEditorCode(code: string): string {
+  if (!isObjectLiteralMode.value) return code
+  const formatted = formatRelaxedObjectCode(code, 2)
+  return formatted
 }
 
 function createMonacoInDom(
@@ -83,7 +157,7 @@ function createMonacoInDom(
   ensureMonacoWorkers()
   const editor = monaco.editor.create(dom, {
     value: initialValue,
-    language: props.language,
+    language: resolvedMonacoLanguage.value,
     theme: resolvedMonacoTheme.value,
     readOnly,
     automaticLayout: true,
@@ -113,7 +187,7 @@ function createMonacoInDom(
 
 // Structure summary for sidebar preview card
 const structurePreviewText = computed(() => {
-  const raw = (props.modelValue || '').trim()
+  const raw = getNormalizedDisplayCode().trim()
   if (!raw) return '// 暂无代码内容，点击激活编辑窗口'
   const lines = raw.split('\n')
   if (lines.length <= 12) return raw
@@ -121,20 +195,43 @@ const structurePreviewText = computed(() => {
 })
 
 const lineCount = computed(() => {
-  const raw = (props.modelValue || '').trim()
+  const raw = getNormalizedDisplayCode().trim()
   return raw ? raw.split('\n').length : 0
 })
+
+function emitParsedUpdate(rawCode: string): boolean {
+  if (isObjectLiteralMode.value) {
+    try {
+      const parsed = parseRelaxedObject(rawCode)
+      const normalized = stringifyJsObject(parsed, 2)
+      modalParseError.value = null
+      emit('update:objectValue', parsed)
+      emit('update:modelValue', normalized)
+      emit('change', normalized)
+      return true
+    } catch (err) {
+      modalParseError.value = err instanceof Error ? err.message : '对象语法解析错误'
+      // Still emit raw string for callers handling custom validation
+      emit('update:modelValue', rawCode)
+      emit('change', rawCode)
+      return false
+    }
+  }
+  modalParseError.value = null
+  emit('update:modelValue', rawCode)
+  emit('change', rawCode)
+  return true
+}
 
 onMounted(() => {
   if (props.direct && containerRef.value) {
     editorInstance.value = createMonacoInDom(
       containerRef.value,
-      props.modelValue ?? '',
+      prepareEditorCode(getNormalizedDisplayCode()),
       props.readOnly,
       (val) => {
         isInternalChange = true
-        emit('update:modelValue', val)
-        emit('change', val)
+        emitParsedUpdate(val)
         queueMicrotask(() => {
           isInternalChange = false
         })
@@ -144,32 +241,32 @@ onMounted(() => {
 })
 
 watch(
-  () => props.modelValue,
-  (newVal) => {
+  () => [props.modelValue, props.objectValue],
+  () => {
     if (isInternalChange) return
-    if (editorInstance.value && editorInstance.value.getValue() !== newVal) {
-      editorInstance.value.setValue(newVal ?? '')
+    const nextCode = prepareEditorCode(getNormalizedDisplayCode())
+    if (editorInstance.value && editorInstance.value.getValue() !== nextCode) {
+      editorInstance.value.setValue(nextCode)
     }
-  }
+  },
+  { deep: true }
 )
 
 watch(resolvedMonacoTheme, (nextTheme) => {
   monaco.editor.setTheme(nextTheme)
 })
 
-watch(
-  () => props.language,
-  (newLang) => {
-    if (!newLang) return
-    const m1 = editorInstance.value?.getModel()
-    if (m1) monaco.editor.setModelLanguage(m1, newLang)
-    const m2 = modalEditorInstance.value?.getModel()
-    if (m2) monaco.editor.setModelLanguage(m2, newLang)
-  }
-)
+watch(resolvedMonacoLanguage, (newLang) => {
+  if (!newLang) return
+  const m1 = editorInstance.value?.getModel()
+  if (m1) monaco.editor.setModelLanguage(m1, newLang)
+  const m2 = modalEditorInstance.value?.getModel()
+  if (m2) monaco.editor.setModelLanguage(m2, newLang)
+})
 
 async function openEditorModal() {
-  draftValue.value = props.modelValue ?? ''
+  draftValue.value = prepareEditorCode(getNormalizedDisplayCode())
+  modalParseError.value = null
   isModalOpen.value = true
   await nextTick()
   if (modalContainerRef.value) {
@@ -180,6 +277,16 @@ async function openEditorModal() {
       props.readOnly,
       (val) => {
         draftValue.value = val
+        if (isObjectLiteralMode.value && val.trim()) {
+          try {
+            parseRelaxedObject(val)
+            modalParseError.value = null
+          } catch (err) {
+            modalParseError.value = err instanceof Error ? err.message : '对象语法错误'
+          }
+        } else {
+          modalParseError.value = null
+        }
       }
     )
   }
@@ -188,23 +295,49 @@ async function openEditorModal() {
 function closeEditorModal() {
   modalEditorInstance.value?.dispose()
   modalEditorInstance.value = null
+  modalParseError.value = null
   isModalOpen.value = false
 }
 
 function applyModalChanges() {
   if (!props.readOnly) {
-    emit('update:modelValue', draftValue.value)
-    emit('change', draftValue.value)
+    if (isObjectLiteralMode.value) {
+      try {
+        const parsed = parseRelaxedObject(draftValue.value)
+        const normalized = stringifyJsObject(parsed, 2)
+        modalParseError.value = null
+        emit('update:objectValue', parsed)
+        emit('update:modelValue', normalized)
+        emit('change', normalized)
+      } catch (err) {
+        modalParseError.value = err instanceof Error ? err.message : '对象语法解析错误，请检查括号或引号'
+        return
+      }
+    } else {
+      emit('update:modelValue', draftValue.value)
+      emit('change', draftValue.value)
+    }
   }
   closeEditorModal()
 }
 
 function formatDocument() {
-  if (modalEditorInstance.value) {
-    modalEditorInstance.value.getAction('editor.action.formatDocument')?.run()
-  } else if (editorInstance.value) {
-    editorInstance.value.getAction('editor.action.formatDocument')?.run()
+  const activeEditor = modalEditorInstance.value || editorInstance.value
+  if (!activeEditor) return
+  if (isObjectLiteralMode.value) {
+    const current = activeEditor.getValue()
+    try {
+      const parsed = parseRelaxedObject(current)
+      const formatted = stringifyJsObject(parsed, 2)
+      activeEditor.setValue(formatted)
+      draftValue.value = formatted
+      modalParseError.value = null
+      return
+    } catch (err) {
+      modalParseError.value = err instanceof Error ? err.message : '格式化失败：语法错误'
+    }
   }
+  activeEditor.getAction('editor.action.formatDocument')?.run()
 }
 
 async function copyModalCode() {
@@ -262,14 +395,14 @@ onBeforeUnmount(() => {
       <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/90 px-2.5 py-1 text-xs text-zinc-400">
         <span class="flex items-center gap-1.5 font-mono">
           <Code2 class="h-3.5 w-3.5 text-primary" />
-          <span class="uppercase">{{ props.language }}</span>
+          <span class="uppercase">{{ displayLanguageBadge }}</span>
           <span>· {{ lineCount }} 行结构预览</span>
         </span>
         <span class="text-[11px] text-zinc-500">只读结构</span>
       </div>
 
       <!-- Code Structure Outline -->
-      <pre class="overflow-hidden p-2.5 font-mono text-xs leading-relaxed text-zinc-300 select-none">{{ structurePreviewText }}</pre>
+      <pre class="overflow-hidden p-2.5 font-mono text-xs leading-relaxed text-zinc-300">{{ structurePreviewText }}</pre>
 
       <!-- Hover Mask Overlay -->
       <div
@@ -292,9 +425,9 @@ onBeforeUnmount(() => {
     >
       <template #default="{ isScreenFull }">
         <div class="space-y-3" :class="isScreenFull ? 'flex-1 flex flex-col h-full overflow-hidden' : ''">
-          <div class="flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-2">
-              <Badge variant="default" class="uppercase font-mono">{{ props.language }}</Badge>
+          <div class="flex items-center justify-between shrink-0 flex-wrap gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <Badge variant="default" class="uppercase font-mono">{{ displayLanguageBadge }}</Badge>
               <Badge v-if="props.readOnly" variant="secondary">只读模式</Badge>
             </div>
             <div class="flex items-center gap-2">
@@ -316,6 +449,10 @@ onBeforeUnmount(() => {
           >
             <div ref="modalContainerRef" class="h-full w-full" />
           </div>
+
+          <p v-if="modalParseError" class="text-xs text-destructive font-mono shrink-0">
+            {{ modalParseError }}
+          </p>
         </div>
       </template>
 

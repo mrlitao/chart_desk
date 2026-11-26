@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
         @mousedown="isOpen = false"
       >
         <div
-          class="fixed z-50 w-[296px] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-2xl space-y-3 select-none"
+          class="fixed z-50 w-[296px] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-2xl space-y-3"
           :style="{ top: `${popoverPos.top}px`, left: `${popoverPos.left}px` }"
           @mousedown.stop
         >
@@ -275,13 +275,16 @@ onBeforeUnmount(() => {
                 class="h-2 flex-1 cursor-pointer accent-primary"
                 @input="onAlphaInput"
               />
-              <input
+              <Input
                 type="number"
-                min="0"
-                max="100"
-                :value="alphaPercent"
-                class="h-7 w-14 rounded border border-input bg-background px-1.5 text-center font-mono text-xs"
-                @input="onAlphaInput"
+                :min="0"
+                :max="100"
+                :model-value="alphaPercent"
+                :clearable="false"
+                class="h-7 w-16 px-1.5 text-center font-mono text-xs"
+                @update:model-value="
+                  emitCurrent(hexPart, Math.max(0, Math.min(100, Number($event) || 0)))
+                "
               />
             </div>
           </div>

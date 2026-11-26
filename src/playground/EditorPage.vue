@@ -33,7 +33,8 @@ function handleSave(payload: ChartDeskSavePayload) {
 
 function handleOpenRoutePreview(schema: ChartDeskSchema) {
   cachedSchemaJson.value = JSON.stringify(schema)
-  router.push('/preview')
+  const routeUrl = router.resolve('/preview').href
+  window.open(routeUrl, '_blank', 'noopener,noreferrer')
 }
 </script>
 

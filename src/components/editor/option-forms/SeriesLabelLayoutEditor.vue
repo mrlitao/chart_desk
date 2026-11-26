@@ -93,7 +93,7 @@ function clearLabelLayout() {
         <!-- Row 1: 隐藏重叠 + 允许拖拽 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
-            <label class="text-xs font-medium text-foreground/85" title="隐藏重叠标签 (labelLayout.hideOverlap)">
+            <label class="text-sm font-medium inspector-label" title="隐藏重叠标签 (labelLayout.hideOverlap)">
               隐藏重叠
             </label>
             <Switch
@@ -102,7 +102,7 @@ function clearLabelLayout() {
             />
           </div>
           <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
-            <label class="text-xs font-medium text-foreground/85" title="允许用户拖拽标签二次调整位置 (labelLayout.draggable)">
+            <label class="text-sm font-medium inspector-label" title="允许用户拖拽标签二次调整位置 (labelLayout.draggable)">
               允许拖拽
             </label>
             <Switch
@@ -115,7 +115,7 @@ function clearLabelLayout() {
         <!-- Row 2: 防重叠挪动 + 旋转角度 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="标签重叠时自动挪动方向 (labelLayout.moveOverlap)">
+            <label class="block truncate text-sm font-medium inspector-label" title="标签重叠时自动挪动方向 (labelLayout.moveOverlap)">
               重叠偏移策略
             </label>
             <Select
@@ -125,7 +125,7 @@ function clearLabelLayout() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="标签旋转角度 (labelLayout.rotate)">
+            <label class="block truncate text-sm font-medium inspector-label" title="标签旋转角度 (labelLayout.rotate)">
               旋转角度 (°)
             </label>
             <Input
@@ -142,7 +142,7 @@ function clearLabelLayout() {
         <!-- Row 3: X / Y 位置 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="固定 X 坐标 (px 或百分比，如 20%)">
+            <label class="block truncate text-sm font-medium inspector-label" title="固定 X 坐标 (px 或百分比，如 20%)">
               位置 X
             </label>
             <Input
@@ -152,7 +152,7 @@ function clearLabelLayout() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="固定 Y 坐标 (px 或百分比，如 20%)">
+            <label class="block truncate text-sm font-medium inspector-label" title="固定 Y 坐标 (px 或百分比，如 20%)">
               位置 Y
             </label>
             <Input
@@ -166,7 +166,7 @@ function clearLabelLayout() {
         <!-- Row 4: dx / dy 偏移 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="X 方向偏移 (labelLayout.dx)">
+            <label class="block truncate text-sm font-medium inspector-label" title="X 方向偏移 (labelLayout.dx)">
               水平偏移 (dx)
             </label>
             <Input
@@ -179,7 +179,7 @@ function clearLabelLayout() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="Y 方向偏移 (labelLayout.dy)">
+            <label class="block truncate text-sm font-medium inspector-label" title="Y 方向偏移 (labelLayout.dy)">
               垂直偏移 (dy)
             </label>
             <Input
@@ -196,7 +196,7 @@ function clearLabelLayout() {
         <!-- Row 5: 水平对齐 + 垂直对齐 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="水平对齐 (labelLayout.align)">
+            <label class="block truncate text-sm font-medium inspector-label" title="水平对齐 (labelLayout.align)">
               水平对齐
             </label>
             <Select
@@ -206,7 +206,7 @@ function clearLabelLayout() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="垂直对齐 (labelLayout.verticalAlign)">
+            <label class="block truncate text-sm font-medium inspector-label" title="垂直对齐 (labelLayout.verticalAlign)">
               垂直对齐
             </label>
             <Select
@@ -220,7 +220,7 @@ function clearLabelLayout() {
         <!-- Row 6: 显示宽度 / 高度 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="标签宽度 (labelLayout.width)">
+            <label class="block truncate text-sm font-medium inspector-label" title="标签宽度 (labelLayout.width)">
               标签宽度 (px)
             </label>
             <Input
@@ -232,7 +232,7 @@ function clearLabelLayout() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="标签高度 (labelLayout.height)">
+            <label class="block truncate text-sm font-medium inspector-label" title="标签高度 (labelLayout.height)">
               标签高度 (px)
             </label>
             <Input
@@ -248,7 +248,7 @@ function clearLabelLayout() {
         <!-- Row 7: 字体大小 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="标签字号 (labelLayout.fontSize)">
+            <label class="block truncate text-sm font-medium inspector-label" title="标签字号 (labelLayout.fontSize)">
               字体大小
             </label>
             <UnitInput

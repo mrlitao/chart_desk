@@ -11,6 +11,7 @@ import {
   EMPHASIS_FOCUS_OPTIONS
 } from '@/libs/options'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
+import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -161,17 +162,17 @@ const pieOuterRadius = computed({
 
 const seriesDataJson = computed({
   get() {
-    return JSON.stringify(props.seriesItem.data ?? [], null, 2)
+    return stringifyJsObject(props.seriesItem.data ?? [], 2)
   },
   set(val: string) {
     try {
-      const parsed = JSON.parse(val)
+      const parsed = parseRelaxedObject(val)
       if (Array.isArray(parsed)) {
         props.seriesItem.data = parsed
         emit('change')
       }
     } catch {
-      // ignore invalid json
+      // ignore invalid object/json
     }
   }
 })
@@ -182,7 +183,7 @@ const seriesDataJson = computed({
     <!-- 1. Basic Series Metadata -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-foreground/85">系列名称 (series.name)</label>
+        <label class="text-sm font-medium inspector-label">系列名称 (series.name)</label>
         <Input
           :model-value="props.seriesItem.name || ''"
           placeholder="如：营收额"
@@ -190,7 +191,7 @@ const seriesDataJson = computed({
         />
       </div>
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-foreground/85">图表类型 (series.type)</label>
+        <label class="text-sm font-medium inspector-label">图表类型 (series.type)</label>
         <Select
           :model-value="props.seriesItem.type || 'bar'"
           :options="seriesTypeOptions"
@@ -201,7 +202,7 @@ const seriesDataJson = computed({
 
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-foreground/85">取色策略 (colorBy)</label>
+        <label class="text-sm font-medium inspector-label">取色策略 (colorBy)</label>
         <Select
           :model-value="props.seriesItem.colorBy || 'series'"
           :options="[
@@ -212,7 +213,7 @@ const seriesDataJson = computed({
         />
       </div>
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-foreground/85">高亮聚焦 (emphasis.focus)</label>
+        <label class="text-sm font-medium inspector-label">高亮聚焦 (emphasis.focus)</label>
         <Select
           :model-value="getNested(['emphasis', 'focus'], 'none')"
           :options="EMPHASIS_FOCUS_OPTIONS"
@@ -231,7 +232,7 @@ const seriesDataJson = computed({
       class="grid grid-cols-2 gap-2.5"
     >
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-foreground/85">X 轴索引 (xAxisIndex)</label>
+        <label class="text-sm font-medium inspector-label">X 轴索引 (xAxisIndex)</label>
         <Input
           type="number"
           min="0"
@@ -249,7 +250,7 @@ const seriesDataJson = computed({
         />
       </div>
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-foreground/85">Y 轴索引 (yAxisIndex)</label>
+        <label class="text-sm font-medium inspector-label">Y 轴索引 (yAxisIndex)</label>
         <Input
           type="number"
           min="0"
@@ -278,7 +279,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">柱状图专属参数 (series-bar)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">柱条宽度 (barWidth)</label>
+          <label class="text-sm font-medium inspector-label">柱条宽度 (barWidth)</label>
           <Input
             :model-value="props.seriesItem.barWidth ?? '42%'"
             placeholder="默认自适应 / 42% / 24"
@@ -294,7 +295,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">堆叠分组 (stack)</label>
+          <label class="text-sm font-medium inspector-label">堆叠分组 (stack)</label>
           <Input
             :model-value="props.seriesItem.stack ?? ''"
             placeholder="留空不堆叠，如 total"
@@ -309,7 +310,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">柱间距离 (barGap)</label>
+          <label class="text-sm font-medium inspector-label">柱间距离 (barGap)</label>
           <Input
             :model-value="props.seriesItem.barGap ?? '20%'"
             placeholder="20% 或 -100%"
@@ -324,7 +325,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最大柱宽 (barMaxWidth)</label>
+          <label class="text-sm font-medium inspector-label">最大柱宽 (barMaxWidth)</label>
           <Input
             type="number"
             placeholder="60"
@@ -340,7 +341,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最小柱高 (barMinHeight)</label>
+          <label class="text-sm font-medium inspector-label">最小柱高 (barMinHeight)</label>
           <Input
             type="number"
             min="0"
@@ -357,7 +358,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="flex items-center justify-between pt-4">
-          <span class="text-xs text-muted-foreground">动态排序 (realtimeSort)</span>
+          <span class="text-sm font-medium inspector-label">动态排序 (realtimeSort)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.realtimeSort)"
             @update:model-value="props.seriesItem.realtimeSort = $event; emit('change')"
@@ -366,14 +367,14 @@ const seriesDataJson = computed({
       </div>
 
       <div class="flex items-center justify-between pt-1">
-        <span class="text-xs text-muted-foreground">显示柱条背景槽 (showBackground)</span>
+        <span class="text-sm font-medium inspector-label">显示柱条背景槽 (showBackground)</span>
         <Switch
           :model-value="Boolean(props.seriesItem.showBackground)"
           @update:model-value="props.seriesItem.showBackground = $event; emit('change')"
         />
       </div>
       <div v-if="props.seriesItem.showBackground" class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">背景槽颜色 (backgroundStyle.color)</label>
+        <label class="text-sm font-medium inspector-label">背景槽颜色 (backgroundStyle.color)</label>
         <ColorPicker
           :model-value="getNested(['backgroundStyle', 'color'], 'rgba(161, 161, 170, 0.1)')"
           @update:model-value="setNested(['backgroundStyle', 'color'], $event)"
@@ -390,28 +391,28 @@ const seriesDataJson = computed({
     >
       <div class="text-xs font-semibold text-primary">折线图专属参数 (series-line)</div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">平滑曲线 (smooth)</span>
+        <span class="text-sm font-medium inspector-label">平滑曲线 (smooth)</span>
         <Switch
           :model-value="Boolean(props.seriesItem.smooth)"
           @update:model-value="props.seriesItem.smooth = $event; emit('change')"
         />
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">显示数据拐点标记 (showSymbol)</span>
+        <span class="text-sm font-medium inspector-label">显示数据拐点标记 (showSymbol)</span>
         <Switch
           :model-value="props.seriesItem.showSymbol !== false"
           @update:model-value="props.seriesItem.showSymbol = $event; emit('change')"
         />
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">连接空数据点 (connectNulls)</span>
+        <span class="text-sm font-medium inspector-label">连接空数据点 (connectNulls)</span>
         <Switch
           :model-value="Boolean(props.seriesItem.connectNulls)"
           @update:model-value="props.seriesItem.connectNulls = $event; emit('change')"
         />
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">堆叠分组 (stack，留空不堆叠)</label>
+        <label class="text-sm font-medium inspector-label">堆叠分组 (stack，留空不堆叠)</label>
         <Input
           :model-value="props.seriesItem.stack ?? ''"
           placeholder="如：total"
@@ -420,7 +421,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">拐点形状 (symbol)</label>
+          <label class="text-sm font-medium inspector-label">拐点形状 (symbol)</label>
           <Select
             :model-value="props.seriesItem.symbol || 'circle'"
             :options="symbolOptions"
@@ -428,7 +429,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">拐点大小 (symbolSize)</label>
+          <label class="text-sm font-medium inspector-label">拐点大小 (symbolSize)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.symbolSize ?? 6"
@@ -436,7 +437,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">线条宽度 (lineStyle.width)</label>
+          <label class="text-sm font-medium inspector-label">线条宽度 (lineStyle.width)</label>
           <Input
             type="number"
             step="0.5"
@@ -445,7 +446,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">线条类型 (lineStyle.type)</label>
+          <label class="text-sm font-medium inspector-label">线条类型 (lineStyle.type)</label>
           <Select
             :model-value="getNested(['lineStyle', 'type'], 'solid')"
             :options="[
@@ -459,7 +460,7 @@ const seriesDataJson = computed({
       </div>
 
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">阶梯线模式 (step)</label>
+        <label class="text-sm font-medium inspector-label">阶梯线模式 (step)</label>
         <Select
           :model-value="String(props.seriesItem.step || 'false')"
           :options="[
@@ -477,12 +478,12 @@ const seriesDataJson = computed({
 
       <!-- Area Style Toggle -->
       <div class="flex items-center justify-between pt-1">
-        <span class="text-xs text-muted-foreground">启用面积填充 (areaStyle)</span>
+        <span class="text-sm font-medium inspector-label">启用面积填充 (areaStyle)</span>
         <Switch :model-value="hasAreaStyle" @update:model-value="toggleAreaStyle" />
       </div>
       <div v-if="hasAreaStyle" class="space-y-2 pt-1">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">面积填充色 (areaStyle.color)</label>
+          <label class="text-sm font-medium inspector-label">面积填充色 (areaStyle.color)</label>
           <ColorPicker
             :model-value="getNested(['areaStyle', 'color'], '')"
             placeholder="默认跟随系列色"
@@ -490,7 +491,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">面积透明度 (areaStyle.opacity 0~1)</label>
+          <label class="text-sm font-medium inspector-label">面积透明度 (areaStyle.opacity 0~1)</label>
           <Input
             type="number"
             step="0.05"
@@ -513,15 +514,15 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">饼图/环形/玫瑰图专属参数 (series-pie)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">内半径 (radius[0])</label>
+          <label class="text-sm font-medium inspector-label">内半径 (radius[0])</label>
           <Input v-model="pieInnerRadius" placeholder="0% 或 42%" />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">外半径 (radius[1])</label>
+          <label class="text-sm font-medium inspector-label">外半径 (radius[1])</label>
           <Input v-model="pieOuterRadius" placeholder="70%" />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">圆心 X (center[0])</label>
+          <label class="text-sm font-medium inspector-label">圆心 X (center[0])</label>
           <Input
             :model-value="getTupleField('center', 0, ['50%', '50%'])"
             placeholder="50%"
@@ -529,7 +530,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">圆心 Y (center[1])</label>
+          <label class="text-sm font-medium inspector-label">圆心 Y (center[1])</label>
           <Input
             :model-value="getTupleField('center', 1, ['50%', '50%'])"
             placeholder="50%"
@@ -537,7 +538,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">玫瑰图模式 (roseType)</label>
+          <label class="text-sm font-medium inspector-label">玫瑰图模式 (roseType)</label>
           <Select
             :model-value="String(props.seriesItem.roseType || 'false')"
             :options="[
@@ -552,7 +553,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">扇区间隙角 (padAngle)</label>
+          <label class="text-sm font-medium inspector-label">扇区间隙角 (padAngle)</label>
           <Input
             type="number"
             min="0"
@@ -563,7 +564,7 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">显示视觉引导线 (labelLine.show)</span>
+        <span class="text-sm font-medium inspector-label">显示视觉引导线 (labelLine.show)</span>
         <Switch
           :model-value="getNested(['labelLine', 'show'], true)"
           @update:model-value="setNested(['labelLine', 'show'], $event)"
@@ -571,7 +572,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">起始角度 (startAngle)</label>
+          <label class="text-sm font-medium inspector-label">起始角度 (startAngle)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.startAngle ?? 90"
@@ -579,7 +580,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="flex items-center justify-between pt-4">
-          <span class="text-xs text-muted-foreground">顺时针排布</span>
+          <span class="text-sm font-medium inspector-label">顺时针排布</span>
           <Switch
             :model-value="props.seriesItem.clockwise ?? true"
             @update:model-value="props.seriesItem.clockwise = $event; emit('change')"
@@ -598,7 +599,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">散点图专属参数 (series-{{ props.seriesItem.type }})</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">点形状 (symbol)</label>
+          <label class="text-sm font-medium inspector-label">点形状 (symbol)</label>
           <Select
             :model-value="props.seriesItem.symbol || 'circle'"
             :options="symbolOptions"
@@ -606,7 +607,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">点大小 (symbolSize)</label>
+          <label class="text-sm font-medium inspector-label">点大小 (symbolSize)</label>
           <Input
             type="number"
             min="2"
@@ -617,7 +618,7 @@ const seriesDataJson = computed({
       </div>
       <div v-if="props.seriesItem.type === 'effectScatter'" class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">波纹缩放 (rippleEffect.scale)</label>
+          <label class="text-sm font-medium inspector-label">波纹缩放 (rippleEffect.scale)</label>
           <Input
             type="number"
             step="0.5"
@@ -627,7 +628,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">波纹绘制 (brushType)</label>
+          <label class="text-sm font-medium inspector-label">波纹绘制 (brushType)</label>
           <Select
             :model-value="getNested(['rippleEffect', 'brushType'], 'stroke')"
             :options="[
@@ -650,7 +651,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">漏斗图专属参数 (series-funnel)</div>
       <div class="grid grid-cols-3 gap-2">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">排序 (sort)</label>
+          <label class="text-sm font-medium inspector-label">排序 (sort)</label>
           <Select
             :model-value="props.seriesItem.sort || 'descending'"
             :options="[
@@ -662,7 +663,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">对齐 (funnelAlign)</label>
+          <label class="text-sm font-medium inspector-label">对齐 (funnelAlign)</label>
           <Select
             :model-value="props.seriesItem.funnelAlign || 'center'"
             :options="[
@@ -674,7 +675,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">间距 (gap)</label>
+          <label class="text-sm font-medium inspector-label">间距 (gap)</label>
           <Input
             type="number"
             min="0"
@@ -685,7 +686,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最小宽度 (minSize)</label>
+          <label class="text-sm font-medium inspector-label">最小宽度 (minSize)</label>
           <Input
             :model-value="props.seriesItem.minSize ?? '0%'"
             placeholder="0%"
@@ -700,7 +701,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最大宽度 (maxSize)</label>
+          <label class="text-sm font-medium inspector-label">最大宽度 (maxSize)</label>
           <Input
             :model-value="props.seriesItem.maxSize ?? '100%'"
             placeholder="100%"
@@ -727,7 +728,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">关系图专属参数 (series-graph)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">布局方式 (layout)</label>
+          <label class="text-sm font-medium inspector-label">布局方式 (layout)</label>
           <Select
             :model-value="props.seriesItem.layout || 'none'"
             :options="[
@@ -739,7 +740,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">节点大小 (symbolSize)</label>
+          <label class="text-sm font-medium inspector-label">节点大小 (symbolSize)</label>
           <Input
             type="number"
             min="4"
@@ -750,14 +751,14 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">缩放拖拽 (roam)</span>
+          <span class="text-sm font-medium inspector-label">缩放拖拽 (roam)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.roam)"
             @update:model-value="props.seriesItem.roam = $event; emit('change')"
           />
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">节点可拖拽 (draggable)</span>
+          <span class="text-sm font-medium inspector-label">节点可拖拽 (draggable)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.draggable)"
             @update:model-value="props.seriesItem.draggable = $event; emit('change')"
@@ -766,7 +767,7 @@ const seriesDataJson = computed({
       </div>
       <div v-if="props.seriesItem.layout === 'force'" class="grid grid-cols-3 gap-2 pt-1 border-t border-border/50">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">斥力 (repulsion)</label>
+          <label class="text-sm font-medium inspector-label">斥力 (repulsion)</label>
           <Input
             type="number"
             min="0"
@@ -775,7 +776,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">边长 (edgeLength)</label>
+          <label class="text-sm font-medium inspector-label">边长 (edgeLength)</label>
           <Input
             type="number"
             min="10"
@@ -784,7 +785,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">向心力 (gravity)</label>
+          <label class="text-sm font-medium inspector-label">向心力 (gravity)</label>
           <Input
             type="number"
             min="0"
@@ -797,7 +798,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">边曲度 (curveness)</label>
+          <label class="text-sm font-medium inspector-label">边曲度 (curveness)</label>
           <Input
             type="number"
             min="0"
@@ -808,7 +809,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">边线宽 (lineStyle.width)</label>
+          <label class="text-sm font-medium inspector-label">边线宽 (lineStyle.width)</label>
           <Input
             type="number"
             min="0.5"
@@ -830,7 +831,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">桑基图专属参数 (series-sankey)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">方向 (orient)</label>
+          <label class="text-sm font-medium inspector-label">方向 (orient)</label>
           <Select
             :model-value="props.seriesItem.orient || 'horizontal'"
             :options="ORIENT_OPTIONS"
@@ -838,7 +839,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">节点对齐 (nodeAlign)</label>
+          <label class="text-sm font-medium inspector-label">节点对齐 (nodeAlign)</label>
           <Select
             :model-value="props.seriesItem.nodeAlign || 'justify'"
             :options="[
@@ -852,7 +853,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">节点宽度 (nodeWidth)</label>
+          <label class="text-sm font-medium inspector-label">节点宽度 (nodeWidth)</label>
           <Input
             type="number"
             min="4"
@@ -861,7 +862,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">节点间距 (nodeGap)</label>
+          <label class="text-sm font-medium inspector-label">节点间距 (nodeGap)</label>
           <Input
             type="number"
             min="0"
@@ -872,7 +873,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">流向颜色</label>
+          <label class="text-sm font-medium inspector-label">流向颜色</label>
           <Select
             :model-value="String(getNested(['lineStyle', 'color'], 'gradient'))"
             :options="chordLineColorOptions"
@@ -880,7 +881,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">边曲度</label>
+          <label class="text-sm font-medium inspector-label">边曲度</label>
           <Input
             type="number"
             min="0"
@@ -891,7 +892,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">边透明度</label>
+          <label class="text-sm font-medium inspector-label">边透明度</label>
           <Input
             type="number"
             min="0"
@@ -903,7 +904,7 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">允许节点拖拽 (draggable)</span>
+        <span class="text-sm font-medium inspector-label">允许节点拖拽 (draggable)</span>
         <Switch
           :model-value="props.seriesItem.draggable !== false"
           @update:model-value="props.seriesItem.draggable = $event; emit('change')"
@@ -921,7 +922,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">树图专属参数 (series-tree)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">布局方式 (layout)</label>
+          <label class="text-sm font-medium inspector-label">布局方式 (layout)</label>
           <Select
             :model-value="props.seriesItem.layout || 'orthogonal'"
             :options="[
@@ -932,7 +933,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">展开方向 (orient)</label>
+          <label class="text-sm font-medium inspector-label">展开方向 (orient)</label>
           <Select
             :model-value="props.seriesItem.orient || 'LR'"
             :options="[
@@ -947,7 +948,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">连线形状 (edgeShape)</label>
+          <label class="text-sm font-medium inspector-label">连线形状 (edgeShape)</label>
           <Select
             :model-value="props.seriesItem.edgeShape || 'curve'"
             :options="[
@@ -958,7 +959,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">初始展开层 (initialTreeDepth)</label>
+          <label class="text-sm font-medium inspector-label">初始展开层 (initialTreeDepth)</label>
           <Input
             type="number"
             min="-1"
@@ -969,7 +970,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">节点图形 (symbol)</label>
+          <label class="text-sm font-medium inspector-label">节点图形 (symbol)</label>
           <Select
             :model-value="props.seriesItem.symbol || 'emptyCircle'"
             :options="symbolOptions"
@@ -977,7 +978,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">节点大小 (symbolSize)</label>
+          <label class="text-sm font-medium inspector-label">节点大小 (symbolSize)</label>
           <Input
             type="number"
             min="2"
@@ -988,14 +989,14 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">缩放拖拽 (roam)</span>
+          <span class="text-sm font-medium inspector-label">缩放拖拽 (roam)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.roam)"
             @update:model-value="props.seriesItem.roam = $event; emit('change')"
           />
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">点击折叠 (expandAndCollapse)</span>
+          <span class="text-sm font-medium inspector-label">点击折叠 (expandAndCollapse)</span>
           <Switch
             :model-value="props.seriesItem.expandAndCollapse !== false"
             @update:model-value="props.seriesItem.expandAndCollapse = $event; emit('change')"
@@ -1014,7 +1015,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">矩形树图专属参数 (series-treemap)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">点击交互 (nodeClick)</label>
+          <label class="text-sm font-medium inspector-label">点击交互 (nodeClick)</label>
           <Select
             :model-value="String(props.seriesItem.nodeClick ?? 'zoomToNode')"
             :options="[
@@ -1026,7 +1027,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">展示层级 (leafDepth)</label>
+          <label class="text-sm font-medium inspector-label">展示层级 (leafDepth)</label>
           <Input
             type="number"
             min="1"
@@ -1045,14 +1046,14 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">缩放拖拽 (roam)</span>
+          <span class="text-sm font-medium inspector-label">缩放拖拽 (roam)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.roam)"
             @update:model-value="props.seriesItem.roam = $event; emit('change')"
           />
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">面包屑导航 (breadcrumb)</span>
+          <span class="text-sm font-medium inspector-label">面包屑导航 (breadcrumb)</span>
           <Switch
             :model-value="getNested(['breadcrumb', 'show'], true)"
             @update:model-value="setNested(['breadcrumb', 'show'], $event)"
@@ -1071,14 +1072,14 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">旭日图专属参数 (series-sunburst)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">内半径 (radius[0])</label>
+          <label class="text-sm font-medium inspector-label">内半径 (radius[0])</label>
           <Input
             :model-value="getTupleField('radius', 0, ['0%', '90%'])"
             @update:model-value="setTupleField('radius', 0, String($event), ['0%', '90%'])"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">外半径 (radius[1])</label>
+          <label class="text-sm font-medium inspector-label">外半径 (radius[1])</label>
           <Input
             :model-value="getTupleField('radius', 1, ['0%', '90%'])"
             @update:model-value="setTupleField('radius', 1, String($event), ['0%', '90%'])"
@@ -1087,7 +1088,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">扇区排序 (sort)</label>
+          <label class="text-sm font-medium inspector-label">扇区排序 (sort)</label>
           <Select
             :model-value="String(props.seriesItem.sort ?? 'desc')"
             :options="[
@@ -1099,7 +1100,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">点击下钻 (nodeClick)</label>
+          <label class="text-sm font-medium inspector-label">点击下钻 (nodeClick)</label>
           <Select
             :model-value="String(props.seriesItem.nodeClick ?? 'rootToNode')"
             :options="[
@@ -1113,7 +1114,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5 items-center">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">起始角度 (startAngle)</label>
+          <label class="text-sm font-medium inspector-label">起始角度 (startAngle)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.startAngle ?? 90"
@@ -1121,7 +1122,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="flex items-center justify-between pt-4">
-          <span class="text-xs text-muted-foreground">顺时针 (clockwise)</span>
+          <span class="text-sm font-medium inspector-label">顺时针 (clockwise)</span>
           <Switch
             :model-value="props.seriesItem.clockwise !== false"
             @update:model-value="props.seriesItem.clockwise = $event; emit('change')"
@@ -1140,7 +1141,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">雷达图专属参数 (series-radar)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">拐点形状 (symbol)</label>
+          <label class="text-sm font-medium inspector-label">拐点形状 (symbol)</label>
           <Select
             :model-value="props.seriesItem.symbol || 'circle'"
             :options="symbolOptions"
@@ -1148,7 +1149,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">线条宽度 (lineStyle.width)</label>
+          <label class="text-sm font-medium inspector-label">线条宽度 (lineStyle.width)</label>
           <Input
             type="number"
             step="0.5"
@@ -1158,11 +1159,11 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="flex items-center justify-between pt-1">
-        <span class="text-xs text-muted-foreground">启用雷达区域填充 (areaStyle)</span>
+        <span class="text-sm font-medium inspector-label">启用雷达区域填充 (areaStyle)</span>
         <Switch :model-value="hasAreaStyle" @update:model-value="toggleAreaStyle" />
       </div>
       <div v-if="hasAreaStyle" class="space-y-1 pt-1">
-        <label class="text-xs font-medium text-foreground/85">区域填充透明度 (areaStyle.opacity 0~1)</label>
+        <label class="text-sm font-medium inspector-label">区域填充透明度 (areaStyle.opacity 0~1)</label>
         <Input
           type="number"
           step="0.05"
@@ -1181,7 +1182,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">象形柱图专属参数 (series-pictorialBar)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">图形 (symbol)</label>
+          <label class="text-sm font-medium inspector-label">图形 (symbol)</label>
           <Select
             :model-value="props.seriesItem.symbol || 'roundRect'"
             :options="symbolOptions"
@@ -1189,7 +1190,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">图形间隔 (symbolMargin)</label>
+          <label class="text-sm font-medium inspector-label">图形间隔 (symbolMargin)</label>
           <Input
             :model-value="props.seriesItem.symbolMargin ?? 2"
             @update:model-value="props.seriesItem.symbolMargin = Number($event); emit('change')"
@@ -1197,14 +1198,14 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">重复平铺图形 (symbolRepeat)</span>
+        <span class="text-sm font-medium inspector-label">重复平铺图形 (symbolRepeat)</span>
         <Switch
           :model-value="Boolean(props.seriesItem.symbolRepeat)"
           @update:model-value="props.seriesItem.symbolRepeat = $event; emit('change')"
         />
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">裁剪图形填充 (symbolClip)</span>
+        <span class="text-sm font-medium inspector-label">裁剪图形填充 (symbolClip)</span>
         <Switch
           :model-value="Boolean(props.seriesItem.symbolClip)"
           @update:model-value="props.seriesItem.symbolClip = $event; emit('change')"
@@ -1222,7 +1223,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">仪表盘专属参数 (series-gauge)</div>
       <div class="grid grid-cols-3 gap-2">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最小值 (min)</label>
+          <label class="text-sm font-medium inspector-label">最小值 (min)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.min ?? 0"
@@ -1230,7 +1231,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最大值 (max)</label>
+          <label class="text-sm font-medium inspector-label">最大值 (max)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.max ?? 100"
@@ -1238,7 +1239,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">刻度段数</label>
+          <label class="text-sm font-medium inspector-label">刻度段数</label>
           <Input
             type="number"
             min="1"
@@ -1249,7 +1250,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">环宽 (progress.width)</label>
+          <label class="text-sm font-medium inspector-label">环宽 (progress.width)</label>
           <Input
             type="number"
             min="1"
@@ -1261,7 +1262,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">详情格式 (detail.formatter)</label>
+          <label class="text-sm font-medium inspector-label">详情格式 (detail.formatter)</label>
           <Input
             :model-value="getNested(['detail', 'formatter'], '{value}%')"
             @update:model-value="setNested(['detail', 'formatter'], String($event))"
@@ -1270,7 +1271,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">半径 (radius)</label>
+          <label class="text-sm font-medium inspector-label">半径 (radius)</label>
           <Input
             :model-value="String(props.seriesItem.radius ?? '75%')"
             placeholder="75%"
@@ -1285,7 +1286,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">起始角 (startAngle)</label>
+          <label class="text-sm font-medium inspector-label">起始角 (startAngle)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.startAngle ?? 225"
@@ -1293,7 +1294,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">结束角 (endAngle)</label>
+          <label class="text-sm font-medium inspector-label">结束角 (endAngle)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.endAngle ?? -45"
@@ -1303,14 +1304,14 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">显示指针 (pointer)</span>
+          <span class="text-sm font-medium inspector-label">显示指针 (pointer)</span>
           <Switch
             :model-value="getNested(['pointer', 'show'], true)"
             @update:model-value="setNested(['pointer', 'show'], $event)"
           />
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-xs text-muted-foreground">显示进度条 (progress)</span>
+          <span class="text-sm font-medium inspector-label">显示进度条 (progress)</span>
           <Switch
             :model-value="Boolean(getNested(['progress', 'show'], false))"
             @update:model-value="setNested(['progress', 'show'], $event)"
@@ -1329,7 +1330,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">K 线图专属参数 (series-candlestick)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">排布方向 (layout)</label>
+          <label class="text-sm font-medium inspector-label">排布方向 (layout)</label>
           <Select
             :model-value="props.seriesItem.layout || 'horizontal'"
             :options="layoutDirectionOptions"
@@ -1337,7 +1338,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">柱宽 (barWidth)</label>
+          <label class="text-sm font-medium inspector-label">柱宽 (barWidth)</label>
           <Input
             :model-value="props.seriesItem.barWidth ?? ''"
             placeholder="自动"
@@ -1355,14 +1356,14 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">阳线填充 (color)</label>
+          <label class="text-sm font-medium inspector-label">阳线填充 (color)</label>
           <ColorPicker
             :model-value="getNested(['itemStyle', 'color'], '#ef4444')"
             @update:model-value="setNested(['itemStyle', 'color'], $event)"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">阴线填充 (color0)</label>
+          <label class="text-sm font-medium inspector-label">阴线填充 (color0)</label>
           <ColorPicker
             :model-value="getNested(['itemStyle', 'color0'], '#10b981')"
             @update:model-value="setNested(['itemStyle', 'color0'], $event)"
@@ -1371,14 +1372,14 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">阳线描边 (borderColor)</label>
+          <label class="text-sm font-medium inspector-label">阳线描边 (borderColor)</label>
           <ColorPicker
             :model-value="getNested(['itemStyle', 'borderColor'], '#ef4444')"
             @update:model-value="setNested(['itemStyle', 'borderColor'], $event)"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">阴线描边 (borderColor0)</label>
+          <label class="text-sm font-medium inspector-label">阴线描边 (borderColor0)</label>
           <ColorPicker
             :model-value="getNested(['itemStyle', 'borderColor0'], '#10b981')"
             @update:model-value="setNested(['itemStyle', 'borderColor0'], $event)"
@@ -1387,7 +1388,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最小柱宽 (barMinWidth)</label>
+          <label class="text-sm font-medium inspector-label">最小柱宽 (barMinWidth)</label>
           <Input
             type="number"
             min="1"
@@ -1404,7 +1405,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最大柱宽 (barMaxWidth)</label>
+          <label class="text-sm font-medium inspector-label">最大柱宽 (barMaxWidth)</label>
           <Input
             type="number"
             min="1"
@@ -1432,7 +1433,7 @@ const seriesDataJson = computed({
     >
       <div class="text-xs font-semibold text-primary">热力图专属参数 (series-heatmap)</div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">坐标系 (coordinateSystem)</label>
+        <label class="text-sm font-medium inspector-label">坐标系 (coordinateSystem)</label>
         <Select
           :model-value="props.seriesItem.coordinateSystem || 'cartesian2d'"
           :options="coordinateSystemOptions"
@@ -1441,7 +1442,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">点大小 (pointSize)</label>
+          <label class="text-sm font-medium inspector-label">点大小 (pointSize)</label>
           <Input
             type="number"
             min="1"
@@ -1450,7 +1451,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">模糊大小 (blurSize)</label>
+          <label class="text-sm font-medium inspector-label">模糊大小 (blurSize)</label>
           <Input
             type="number"
             min="1"
@@ -1461,7 +1462,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最小透明度 (minOpacity)</label>
+          <label class="text-sm font-medium inspector-label">最小透明度 (minOpacity)</label>
           <Input
             type="number"
             step="0.05"
@@ -1472,7 +1473,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最大透明度 (maxOpacity)</label>
+          <label class="text-sm font-medium inspector-label">最大透明度 (maxOpacity)</label>
           <Input
             type="number"
             step="0.05"
@@ -1494,7 +1495,7 @@ const seriesDataJson = computed({
     >
       <div class="text-xs font-semibold text-primary">盒须图专属参数 (series-boxplot)</div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">排布方向 (layout)</label>
+        <label class="text-sm font-medium inspector-label">排布方向 (layout)</label>
         <Select
           :model-value="props.seriesItem.layout || 'horizontal'"
           :options="layoutDirectionOptions"
@@ -1503,7 +1504,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最小盒宽 (boxWidth[0])</label>
+          <label class="text-sm font-medium inspector-label">最小盒宽 (boxWidth[0])</label>
           <Input
             :model-value="getTupleField('boxWidth', 0, ['7', '50'])"
             placeholder="7 或 20%"
@@ -1511,7 +1512,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">最大盒宽 (boxWidth[1])</label>
+          <label class="text-sm font-medium inspector-label">最大盒宽 (boxWidth[1])</label>
           <Input
             :model-value="getTupleField('boxWidth', 1, ['7', '50'])"
             placeholder="50 或 60%"
@@ -1531,7 +1532,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">路径图专属参数 (series-lines)</div>
       <div class="grid grid-cols-2 gap-2.5 items-center">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">坐标系 (coordinateSystem)</label>
+          <label class="text-sm font-medium inspector-label">坐标系 (coordinateSystem)</label>
           <Select
             :model-value="props.seriesItem.coordinateSystem || 'cartesian2d'"
             :options="coordinateSystemOptions"
@@ -1539,7 +1540,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="flex items-center justify-between pt-4">
-          <span class="text-xs text-muted-foreground">多段线 (polyline)</span>
+          <span class="text-sm font-medium inspector-label">多段线 (polyline)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.polyline)"
             @update:model-value="props.seriesItem.polyline = $event; emit('change')"
@@ -1547,7 +1548,7 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="flex items-center justify-between pt-1 border-t border-border/50">
-        <span class="text-xs font-medium text-foreground">线特效 (effect.show)</span>
+        <span class="text-sm font-medium inspector-label">线特效 (effect.show)</span>
         <Switch
           :model-value="Boolean(getNested(['effect', 'show'], false))"
           @update:model-value="setNested(['effect', 'show'], $event)"
@@ -1556,7 +1557,7 @@ const seriesDataJson = computed({
       <div v-if="getNested(['effect', 'show'], false)" class="space-y-2">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">动画周期 (period s)</label>
+            <label class="text-sm font-medium inspector-label">动画周期 (period s)</label>
             <Input
               type="number"
               min="0.5"
@@ -1566,7 +1567,7 @@ const seriesDataJson = computed({
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">拖尾长度 (trailLength)</label>
+            <label class="text-sm font-medium inspector-label">拖尾长度 (trailLength)</label>
             <Input
               type="number"
               min="0"
@@ -1579,7 +1580,7 @@ const seriesDataJson = computed({
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">特效图形 (effect.symbol)</label>
+            <label class="text-sm font-medium inspector-label">特效图形 (effect.symbol)</label>
             <Select
               :model-value="getNested(['effect', 'symbol'], 'circle')"
               :options="symbolOptions"
@@ -1587,7 +1588,7 @@ const seriesDataJson = computed({
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-medium text-foreground/85">特效大小 (symbolSize)</label>
+            <label class="text-sm font-medium inspector-label">特效大小 (symbolSize)</label>
             <Input
               type="number"
               min="1"
@@ -1597,7 +1598,7 @@ const seriesDataJson = computed({
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">特效颜色 (effect.color)</label>
+          <label class="text-sm font-medium inspector-label">特效颜色 (effect.color)</label>
           <ColorPicker
             :model-value="getNested(['effect', 'color'], '#3b82f6')"
             @update:model-value="setNested(['effect', 'color'], $event)"
@@ -1606,7 +1607,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1 border-t border-border/50">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">线宽</label>
+          <label class="text-sm font-medium inspector-label">线宽</label>
           <Input
             type="number"
             min="0"
@@ -1616,7 +1617,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">透明度</label>
+          <label class="text-sm font-medium inspector-label">透明度</label>
           <Input
             type="number"
             min="0"
@@ -1627,7 +1628,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">曲度</label>
+          <label class="text-sm font-medium inspector-label">曲度</label>
           <Input
             type="number"
             min="0"
@@ -1650,7 +1651,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">平行坐标专属参数 (series-parallel)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">未选中透明度 (inactiveOpacity)</label>
+          <label class="text-sm font-medium inspector-label">未选中透明度 (inactiveOpacity)</label>
           <Input
             type="number"
             step="0.05"
@@ -1661,7 +1662,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">选中透明度 (activeOpacity)</label>
+          <label class="text-sm font-medium inspector-label">选中透明度 (activeOpacity)</label>
           <Input
             type="number"
             step="0.05"
@@ -1674,7 +1675,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5 items-center">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">线宽 (lineStyle.width)</label>
+          <label class="text-sm font-medium inspector-label">线宽 (lineStyle.width)</label>
           <Input
             type="number"
             min="0.5"
@@ -1684,7 +1685,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="flex items-center justify-between pt-4">
-          <span class="text-xs text-muted-foreground">平滑曲线 (smooth)</span>
+          <span class="text-sm font-medium inspector-label">平滑曲线 (smooth)</span>
           <Switch
             :model-value="Boolean(props.seriesItem.smooth)"
             @update:model-value="props.seriesItem.smooth = $event; emit('change')"
@@ -1692,7 +1693,7 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">实时刷新框选 (realtime)</span>
+        <span class="text-sm font-medium inspector-label">实时刷新框选 (realtime)</span>
         <Switch
           :model-value="props.seriesItem.realtime !== false"
           @update:model-value="props.seriesItem.realtime = $event; emit('change')"
@@ -1710,7 +1711,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">主题河流专属参数 (series-themeRiver)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">上留白 (boundaryGap[0])</label>
+          <label class="text-sm font-medium inspector-label">上留白 (boundaryGap[0])</label>
           <Input
             :model-value="getTupleField('boundaryGap', 0, ['10%', '10%'])"
             placeholder="10%"
@@ -1718,7 +1719,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">下留白 (boundaryGap[1])</label>
+          <label class="text-sm font-medium inspector-label">下留白 (boundaryGap[1])</label>
           <Input
             :model-value="getTupleField('boundaryGap', 1, ['10%', '10%'])"
             placeholder="10%"
@@ -1727,7 +1728,7 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-foreground/85">单轴索引 (singleAxisIndex)</label>
+        <label class="text-sm font-medium inspector-label">单轴索引 (singleAxisIndex)</label>
         <Input
           type="number"
           min="0"
@@ -1747,14 +1748,14 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">和弦图专属参数 (series-chord)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">中心 X (center[0])</label>
+          <label class="text-sm font-medium inspector-label">中心 X (center[0])</label>
           <Input
             :model-value="getTupleField('center', 0, ['50%', '50%'])"
             @update:model-value="setTupleField('center', 0, String($event), ['50%', '50%'])"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">中心 Y (center[1])</label>
+          <label class="text-sm font-medium inspector-label">中心 Y (center[1])</label>
           <Input
             :model-value="getTupleField('center', 1, ['50%', '50%'])"
             @update:model-value="setTupleField('center', 1, String($event), ['50%', '50%'])"
@@ -1763,14 +1764,14 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">内半径 (radius[0])</label>
+          <label class="text-sm font-medium inspector-label">内半径 (radius[0])</label>
           <Input
             :model-value="getTupleField('radius', 0, ['55%', '70%'])"
             @update:model-value="setTupleField('radius', 0, String($event), ['55%', '70%'])"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">外半径 (radius[1])</label>
+          <label class="text-sm font-medium inspector-label">外半径 (radius[1])</label>
           <Input
             :model-value="getTupleField('radius', 1, ['55%', '70%'])"
             @update:model-value="setTupleField('radius', 1, String($event), ['55%', '70%'])"
@@ -1779,7 +1780,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">起始角度 (startAngle)</label>
+          <label class="text-sm font-medium inspector-label">起始角度 (startAngle)</label>
           <Input
             type="number"
             :model-value="props.seriesItem.startAngle ?? 90"
@@ -1787,7 +1788,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">扇区间距 (padAngle)</label>
+          <label class="text-sm font-medium inspector-label">扇区间距 (padAngle)</label>
           <Input
             type="number"
             min="0"
@@ -1799,7 +1800,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">弦线颜色 (lineStyle.color)</label>
+          <label class="text-sm font-medium inspector-label">弦线颜色 (lineStyle.color)</label>
           <Select
             :model-value="String(getNested(['lineStyle', 'color'], 'gradient'))"
             :options="chordLineColorOptions"
@@ -1807,7 +1808,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">弦线透明度 (opacity)</label>
+          <label class="text-sm font-medium inspector-label">弦线透明度 (opacity)</label>
           <Input
             type="number"
             min="0"
@@ -1819,7 +1820,7 @@ const seriesDataJson = computed({
         </div>
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">顺时针排布 (clockwise)</span>
+        <span class="text-sm font-medium inspector-label">顺时针排布 (clockwise)</span>
         <Switch
           :model-value="props.seriesItem.clockwise !== false"
           @update:model-value="props.seriesItem.clockwise = $event; emit('change')"
@@ -1837,7 +1838,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">3D 柱状图专属参数 (series-bar3D)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">着色效果 (shading)</label>
+          <label class="text-sm font-medium inspector-label">着色效果 (shading)</label>
           <Select
             :model-value="props.seriesItem.shading || 'lambert'"
             :options="SHADING_3D_OPTIONS"
@@ -1845,7 +1846,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">堆叠分组 (stack)</label>
+          <label class="text-sm font-medium inspector-label">堆叠分组 (stack)</label>
           <Input
             :model-value="props.seriesItem.stack ?? ''"
             placeholder="留空不堆叠"
@@ -1855,7 +1856,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">倒角尺寸 (bevelSize)</label>
+          <label class="text-sm font-medium inspector-label">倒角尺寸 (bevelSize)</label>
           <Input
             type="number"
             min="0"
@@ -1865,7 +1866,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">倒角光滑度 (bevelSmoothness)</label>
+          <label class="text-sm font-medium inspector-label">倒角光滑度 (bevelSmoothness)</label>
           <Input
             type="number"
             min="0"
@@ -1883,7 +1884,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">3D 散点图专属参数 (series-scatter3D)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">点形状 (symbol)</label>
+          <label class="text-sm font-medium inspector-label">点形状 (symbol)</label>
           <Select
             :model-value="props.seriesItem.symbol || 'circle'"
             :options="symbolOptions"
@@ -1891,7 +1892,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">点大小 (symbolSize)</label>
+          <label class="text-sm font-medium inspector-label">点大小 (symbolSize)</label>
           <Input
             type="number"
             min="1"
@@ -1909,7 +1910,7 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">3D 地图专属参数 (series-map3D)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">着色效果 (shading)</label>
+          <label class="text-sm font-medium inspector-label">着色效果 (shading)</label>
           <Select
             :model-value="props.seriesItem.shading || 'lambert'"
             :options="SHADING_3D_OPTIONS"
@@ -1917,7 +1918,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">区域高度 (regionHeight)</label>
+          <label class="text-sm font-medium inspector-label">区域高度 (regionHeight)</label>
           <Input
             type="number"
             min="0.5"
@@ -1929,7 +1930,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5 items-center">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">视角距离 (distance)</label>
+          <label class="text-sm font-medium inspector-label">视角距离 (distance)</label>
           <Input
             type="number"
             min="20"
@@ -1938,7 +1939,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="flex items-center justify-between pt-4">
-          <span class="text-xs text-muted-foreground">自动旋转 (autoRotate)</span>
+          <span class="text-sm font-medium inspector-label">自动旋转 (autoRotate)</span>
           <Switch
             :model-value="Boolean(getNested(['viewControl', 'autoRotate'], false))"
             @update:model-value="setNested(['viewControl', 'autoRotate'], $event)"
@@ -1953,7 +1954,7 @@ const seriesDataJson = computed({
     >
       <div class="text-xs font-semibold text-primary">3D 航线专属参数 (series-lines3D)</div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">飞线尾迹特效 (effect.show)</span>
+        <span class="text-sm font-medium inspector-label">飞线尾迹特效 (effect.show)</span>
         <Switch
           :model-value="Boolean(getNested(['effect', 'show'], false))"
           @update:model-value="setNested(['effect', 'show'], $event)"
@@ -1961,7 +1962,7 @@ const seriesDataJson = computed({
       </div>
       <div v-if="getNested(['effect', 'show'], false)" class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">动画周期 (period)</label>
+          <label class="text-sm font-medium inspector-label">动画周期 (period)</label>
           <Input
             type="number"
             min="0.5"
@@ -1971,7 +1972,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">尾迹宽度 (trailWidth)</label>
+          <label class="text-sm font-medium inspector-label">尾迹宽度 (trailWidth)</label>
           <Input
             type="number"
             min="1"
@@ -1982,7 +1983,7 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">航线宽度 (lineStyle.width)</label>
+          <label class="text-sm font-medium inspector-label">航线宽度 (lineStyle.width)</label>
           <Input
             type="number"
             min="0.5"
@@ -1992,7 +1993,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-foreground/85">透明度 (lineStyle.opacity)</label>
+          <label class="text-sm font-medium inspector-label">透明度 (lineStyle.opacity)</label>
           <Input
             type="number"
             min="0"
@@ -2014,7 +2015,7 @@ const seriesDataJson = computed({
     >
       <div class="text-xs font-semibold text-foreground">标注点与标线 (markPoint & markLine)</div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">显示最大/最小值标注点 (markPoint)</span>
+        <span class="text-sm font-medium inspector-label">显示最大/最小值标注点 (markPoint)</span>
         <Switch
           :model-value="Boolean(props.seriesItem.markPoint)"
           @update:model-value="
@@ -2028,7 +2029,7 @@ const seriesDataJson = computed({
         />
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted-foreground">显示平均值标线 (markLine)</span>
+        <span class="text-sm font-medium inspector-label">显示平均值标线 (markLine)</span>
         <Switch
           :model-value="Boolean(props.seriesItem.markLine)"
           @update:model-value="
@@ -2084,7 +2085,7 @@ const seriesDataJson = computed({
     <!-- 4. SERIES DATA ARRAY (Hover Mask -> Click Modal Monaco)   -->
     <!-- ========================================================= -->
     <div class="space-y-1.5">
-      <label class="text-sm font-medium text-foreground/85">
+      <label class="text-sm font-medium inspector-label">
         系列数据 (data)
       </label>
       <MonacoCodeEditor

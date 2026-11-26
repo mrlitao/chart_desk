@@ -3,10 +3,14 @@
  */
 
 export interface MonacoCodeEditorProps {
-  modelValue: string
-  language?: string
+  modelValue?: string
+  objectValue?: unknown
+  language?: 'json' | 'object' | 'javascript' | 'typescript' | 'html'
   height?: string
   readOnly?: boolean
+  minimap?: boolean
+  theme?: 'vs-dark' | 'vs'
+  unquotedKeyPreset?: boolean
   title?: string
   direct?: boolean
 }

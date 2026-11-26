@@ -6,6 +6,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: 220 33% 98%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
@@ -27,9 +28,12 @@
     --input: 214 25% 86%;
     --ring: 142.1 70.6% 45.3%;
     --radius: 0.375rem;
+    /* Distinct label color for inspector forms (slate-600 in light mode) */
+    --inspector-label: 215 22% 36%;
   }
 
   .dark {
+    color-scheme: dark;
     --background: 222 47% 5.5%;
     --foreground: 210 40% 98%;
     --card: 222 42% 8%;
@@ -50,6 +54,8 @@
     --border: 216 30% 17%;
     --input: 216 30% 17%;
     --ring: 142.1 70.6% 45.3%;
+    /* Distinct label color for inspector forms (cool slate-blue in dark mode, clearly separated from bright input text) */
+    --inspector-label: 214 22% 68%;
   }
 }
 
@@ -61,9 +67,20 @@
     @apply bg-background text-foreground text-base;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+  input[type="number"] {
+    color-scheme: inherit;
+  }
 }
 
 @layer components {
+  /* Sidebar Inspector Field Label: unified text-sm & theme-adaptive color distinct from input value text */
+  .inspector-label,
+  aside label:not(.cursor-pointer) {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: hsl(var(--inspector-label));
+  }
+
   /* Distinct Tech Group Header Strip */
   .tech-group-header {
     @apply flex items-center justify-between border-l-2 border-l-[#22C55E] bg-gradient-to-r from-[#22C55E]/15 via-[#22C55E]/5 to-transparent px-2.5 py-1.5 text-xs font-semibold tracking-wide text-foreground rounded-r;

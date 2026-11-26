@@ -83,7 +83,7 @@ defineExpose({
 <template>
   <div
     ref="wrapperRef"
-    class="relative flex h-full w-full items-center justify-center overflow-auto bg-background p-3"
+    class="relative flex h-full w-full items-center justify-center overflow-auto bg-background"
   >
     <div
       class="relative shrink-0"

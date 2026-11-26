@@ -16,6 +16,7 @@ const isDark = computed<boolean>(() => {
 if (typeof document !== 'undefined') {
   watchEffect(() => {
     document.documentElement.classList.toggle('dark', isDark.value)
+    document.documentElement.style.colorScheme = isDark.value ? 'dark' : 'light'
   })
 }
 

@@ -97,7 +97,7 @@ function onSelectChange(event: Event) {
         :disabled="props.disabled"
         :class="
           cn(
-            'h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground',
+            'h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
             hasValue && !props.disabled ? 'pr-6' : ''
           )
         "

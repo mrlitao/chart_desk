@@ -117,7 +117,7 @@ function clearLabelLine() {
         <!-- Row 1: 显示在图形上方 + 平滑过渡 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
-            <label class="text-xs font-medium text-foreground/85" title="是否显示在图形上方 (labelLine.showAbove)">
+            <label class="text-sm font-medium inspector-label" title="是否显示在图形上方 (labelLine.showAbove)">
               图形上方显示
             </label>
             <Switch
@@ -126,7 +126,7 @@ function clearLabelLine() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="是否平滑视觉引导线 (labelLine.smooth)">
+            <label class="block truncate text-sm font-medium inspector-label" title="是否平滑视觉引导线 (labelLine.smooth)">
               引导线平滑
             </label>
             <Select
@@ -140,7 +140,7 @@ function clearLabelLine() {
         <!-- Row 2: 第一段长度 + 第二段长度 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="第一段引导线长度 (labelLine.length)">
+            <label class="block truncate text-sm font-medium inspector-label" title="第一段引导线长度 (labelLine.length)">
               第一段长度
             </label>
             <UnitInput
@@ -152,7 +152,7 @@ function clearLabelLine() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="第二段引导线长度 (labelLine.length2)">
+            <label class="block truncate text-sm font-medium inspector-label" title="第二段引导线长度 (labelLine.length2)">
               第二段长度
             </label>
             <UnitInput
@@ -168,7 +168,7 @@ function clearLabelLine() {
         <!-- Row 3: 最小夹角 + 最大表面夹角 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="引导线两端最小夹角 (labelLine.minTurnAngle, 0~180°)">
+            <label class="block truncate text-sm font-medium inspector-label" title="引导线两端最小夹角 (labelLine.minTurnAngle, 0~180°)">
               最小夹角 (°)
             </label>
             <Input
@@ -188,7 +188,7 @@ function clearLabelLine() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-xs font-medium text-foreground/85" title="与扇区法线最大夹角 (labelLine.maxSurfaceAngle, 0~180°)">
+            <label class="block truncate text-sm font-medium inspector-label" title="与扇区法线最大夹角 (labelLine.maxSurfaceAngle, 0~180°)">
               最大法线夹角 (°)
             </label>
             <Input

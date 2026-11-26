@@ -97,7 +97,7 @@ const customItemStyleCode = computed({
         <!-- Row 1: 图形颜色 + 描边颜色 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="图形颜色 (itemStyle.color)">
+        <label class="block truncate text-sm font-medium inspector-label" title="图形颜色 (itemStyle.color)">
           图形颜色
         </label>
         <ColorPicker
@@ -107,7 +107,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="描边颜色 (itemStyle.borderColor)">
+        <label class="block truncate text-sm font-medium inspector-label" title="描边颜色 (itemStyle.borderColor)">
           描边颜色
         </label>
         <ColorPicker
@@ -120,7 +120,7 @@ const customItemStyleCode = computed({
     <!-- Row 2: 描边宽 + 描边线型 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="描边宽 (itemStyle.borderWidth)">
+        <label class="block truncate text-sm font-medium inspector-label" title="描边宽 (itemStyle.borderWidth)">
           描边宽
         </label>
         <UnitInput
@@ -133,7 +133,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="描边线型 (itemStyle.borderType)">
+        <label class="block truncate text-sm font-medium inspector-label" title="描边线型 (itemStyle.borderType)">
           描边线型
         </label>
         <Select
@@ -147,7 +147,7 @@ const customItemStyleCode = computed({
     <!-- Row 3: 圆角 + 不透明度 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="圆角 (itemStyle.borderRadius)">
+        <label class="block truncate text-sm font-medium inspector-label" title="圆角 (itemStyle.borderRadius)">
           圆角
         </label>
         <UnitInput
@@ -159,7 +159,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="不透明度 (itemStyle.opacity 0~1)">
+        <label class="block truncate text-sm font-medium inspector-label" title="不透明度 (itemStyle.opacity 0~1)">
           不透明度
         </label>
         <Input
@@ -176,7 +176,7 @@ const customItemStyleCode = computed({
     <!-- Row 4: 阴影颜色 + 阴影模糊 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影颜色 (itemStyle.shadowColor)">
+        <label class="block truncate text-sm font-medium inspector-label" title="阴影颜色 (itemStyle.shadowColor)">
           阴影颜色
         </label>
         <ColorPicker
@@ -185,7 +185,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影模糊 (itemStyle.shadowBlur)">
+        <label class="block truncate text-sm font-medium inspector-label" title="阴影模糊 (itemStyle.shadowBlur)">
           阴影模糊
         </label>
         <Input
@@ -200,7 +200,7 @@ const customItemStyleCode = computed({
     <!-- Row 5: 阴影 X 偏移 + 阴影 Y 偏移 -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影 X 偏移 (itemStyle.shadowOffsetX)">
+        <label class="block truncate text-sm font-medium inspector-label" title="阴影 X 偏移 (itemStyle.shadowOffsetX)">
           阴影 X 偏移
         </label>
         <UnitInput
@@ -211,7 +211,7 @@ const customItemStyleCode = computed({
         />
       </div>
       <div class="space-y-1 min-w-0">
-        <label class="block truncate text-xs font-medium text-foreground/85" title="阴影 Y 偏移 (itemStyle.shadowOffsetY)">
+        <label class="block truncate text-sm font-medium inspector-label" title="阴影 Y 偏移 (itemStyle.shadowOffsetY)">
           阴影 Y 偏移
         </label>
         <UnitInput
@@ -226,7 +226,7 @@ const customItemStyleCode = computed({
     <!-- Custom JS Code Callback for itemStyle(itemData, itemIndex) -->
     <div class="space-y-1.5 pt-1 border-t border-border/60">
       <div class="flex items-center justify-between gap-2">
-        <label class="text-xs font-medium text-muted-foreground">
+        <label class="text-sm font-medium inspector-label">
           编码自定义图形样式 (接收: itemData, itemIndex, 返回 series.itemStyle)
         </label>
         <button

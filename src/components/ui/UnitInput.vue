@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronUp, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import { SIZE_UNIT_OPTIONS } from '@/libs/options'
 import type { UnitInputProps } from './types'
@@ -17,6 +18,23 @@ const emit = defineEmits<{
   (e: 'update:unit', value: string): void
   (e: 'change'): void
 }>()
+
+function stepNumber(direction: 1 | -1) {
+  if (props.disabled) return
+  const stepVal = props.step !== undefined && props.step !== '' ? Number(props.step) : 1
+  const validStep = Number.isFinite(stepVal) && stepVal > 0 ? stepVal : 1
+  const base = Number.isFinite(Number(props.modelValue)) ? Number(props.modelValue) : 0
+  const precision = (String(validStep).split('.')[1] || '').length
+  let next = Number((base + direction * validStep).toFixed(Math.max(precision, 4)))
+  if (props.min !== undefined && props.min !== '' && Number.isFinite(Number(props.min))) {
+    next = Math.max(Number(props.min), next)
+  }
+  if (props.max !== undefined && props.max !== '' && Number.isFinite(Number(props.max))) {
+    next = Math.min(Number(props.max), next)
+  }
+  emit('update:modelValue', next)
+  emit('change')
+}
 
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
@@ -64,10 +82,33 @@ function onBlur(event: Event) {
       :step="props.step"
       :placeholder="props.placeholder"
       :disabled="props.disabled"
-      class="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground"
+      class="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       @input="onInput"
       @blur="onBlur"
     />
+    <!-- Theme-adaptive custom spin buttons -->
+    <div class="flex h-full w-4.5 shrink-0 flex-col border-l border-input bg-muted/30">
+      <button
+        type="button"
+        tabindex="-1"
+        :disabled="props.disabled"
+        aria-label="增加数值"
+        class="flex flex-1 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:bg-accent/80 disabled:pointer-events-none cursor-pointer"
+        @click.stop="stepNumber(1)"
+      >
+        <ChevronUp class="h-2.5 w-2.5" />
+      </button>
+      <button
+        type="button"
+        tabindex="-1"
+        :disabled="props.disabled"
+        aria-label="减少数值"
+        class="flex flex-1 items-center justify-center border-t border-input/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:bg-accent/80 disabled:pointer-events-none cursor-pointer"
+        @click.stop="stepNumber(-1)"
+      >
+        <ChevronDown class="h-2.5 w-2.5" />
+      </button>
+    </div>
     <select
       :value="props.unit"
       :disabled="props.disabled || props.unitOptions.length <= 1"

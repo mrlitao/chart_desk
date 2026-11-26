@@ -278,7 +278,7 @@ defineExpose({
 <template>
   <div class="flex h-screen w-full flex-col overflow-hidden bg-background text-foreground text-base">
     <!-- Top Header Bar (shadcn-ui minimal style) -->
-    <header class="flex h-12 shrink-0 items-center justify-between border-b border-border bg-card px-4 select-none">
+    <header class="flex h-12 shrink-0 items-center justify-between border-b border-border bg-card px-4">
       <!-- Left: Logo & Canvas Info -->
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2 font-semibold tracking-tight text-base">

@@ -1,5 +1,6 @@
 import type { ChartDeskSchema } from '../types/schema'
 import { CanvasModel } from './CanvasModel'
+import { parseRelaxedObject, stringifyJsObject } from '../../utils/jsObjectCodec'
 
 export class SchemaSerializer {
   public static readonly CURRENT_VERSION = '1.2.1'
@@ -15,12 +16,12 @@ export class SchemaSerializer {
 
   public stringify(canvas: CanvasModel, pretty = true): string {
     const schema = this.serialize(canvas)
-    return JSON.stringify(schema, null, pretty ? 2 : 0)
+    return pretty ? stringifyJsObject(schema, 2) : JSON.stringify(schema)
   }
 
   public deserialize(input: string | ChartDeskSchema): CanvasModel {
     const parsed: ChartDeskSchema =
-      typeof input === 'string' ? (JSON.parse(input) as ChartDeskSchema) : input
+      typeof input === 'string' ? parseRelaxedObject<ChartDeskSchema>(input) : input
 
     if (!parsed || typeof parsed !== 'object' || !parsed.canvas) {
       throw new Error('Invalid ChartDesk JSON schema: missing "canvas" definition.')
