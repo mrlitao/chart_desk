@@ -4,13 +4,16 @@ import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesLabelLayoutConfig } from '@/types/schema'
 import {
   LABEL_LAYOUT_MOVE_OVERLAP_OPTIONS,
-  TEXT_ALIGN_OPTIONS,
-  VERTICAL_ALIGN_OPTIONS,
   PX_ONLY_UNIT_OPTIONS
 } from '@/libs/options'
+import {
+  VISUAL_TEXT_ALIGN_OPTIONS,
+  VISUAL_VERTICAL_ALIGN_OPTIONS
+} from '@/libs/visualOptions'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
@@ -199,20 +202,20 @@ function clearLabelLayout() {
             <label class="block truncate text-sm font-medium inspector-label" title="水平对齐 (labelLayout.align)">
               水平对齐
             </label>
-            <Select
-              :model-value="String(props.modelValue?.align || '')"
-              :options="[{ label: '自动默认', value: '' }, ...TEXT_ALIGN_OPTIONS]"
-              @update:model-value="updateField('align', ($event || undefined) as SeriesLabelLayoutConfig['align'])"
+            <SegmentedControl
+              :model-value="String(props.modelValue?.align || 'left')"
+              :options="VISUAL_TEXT_ALIGN_OPTIONS"
+              @update:model-value="updateField('align', $event as SeriesLabelLayoutConfig['align'])"
             />
           </div>
           <div class="space-y-1 min-w-0">
             <label class="block truncate text-sm font-medium inspector-label" title="垂直对齐 (labelLayout.verticalAlign)">
               垂直对齐
             </label>
-            <Select
-              :model-value="String(props.modelValue?.verticalAlign || '')"
-              :options="[{ label: '自动默认', value: '' }, ...VERTICAL_ALIGN_OPTIONS]"
-              @update:model-value="updateField('verticalAlign', ($event || undefined) as SeriesLabelLayoutConfig['verticalAlign'])"
+            <SegmentedControl
+              :model-value="String(props.modelValue?.verticalAlign || 'middle')"
+              :options="VISUAL_VERTICAL_ALIGN_OPTIONS"
+              @update:model-value="updateField('verticalAlign', $event as SeriesLabelLayoutConfig['verticalAlign'])"
             />
           </div>
         </div>

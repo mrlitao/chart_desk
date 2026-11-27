@@ -2,10 +2,11 @@
 import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesItemStyleConfig } from '@/types/schema'
-import { LINE_TYPE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { VISUAL_LINE_TYPE_OPTIONS } from '@/libs/visualOptions'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
-import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Button from '@/components/ui/Button.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
@@ -137,9 +138,9 @@ const customItemStyleCode = computed({
         <label class="block truncate text-sm font-medium inspector-label" title="描边线型 (itemStyle.borderType)">
           描边线型
         </label>
-        <Select
+        <SegmentedControl
           :model-value="String(props.modelValue?.borderType || 'solid')"
-          :options="LINE_TYPE_OPTIONS"
+          :options="VISUAL_LINE_TYPE_OPTIONS"
           @update:model-value="updateField('borderType', $event as SeriesItemStyleConfig['borderType'])"
         />
       </div>
@@ -227,8 +228,8 @@ const customItemStyleCode = computed({
     <!-- Custom JS Code Callback for itemStyle(itemData, itemIndex) -->
     <div class="space-y-1.5 pt-1 border-t border-border/60">
       <div class="flex items-center justify-between gap-2">
-        <label class="text-sm font-medium inspector-label">
-          编码自定义图形样式 (接收: itemData, itemIndex, 返回 series.itemStyle)
+        <label class="text-sm font-medium inspector-label" title="(itemData, itemIndex) => itemStyle">
+          动态样式回调 (itemData, itemIndex)
         </label>
         <button
           v-if="customItemStyleCode"
@@ -236,7 +237,7 @@ const customItemStyleCode = computed({
           class="shrink-0 text-[11px] text-destructive hover:underline"
           @click="customItemStyleCode = ''"
         >
-          清空代码
+          清空
         </button>
       </div>
       <MonacoCodeEditor
@@ -245,10 +246,6 @@ const customItemStyleCode = computed({
         height="92px"
         :title="`自定义 series[${props.seriesIndex}].itemStyle (参数: itemData, itemIndex)`"
       />
-      <pre class="rounded bg-muted/60 p-2 font-mono text-[11px] text-muted-foreground overflow-x-auto leading-relaxed">function callback (item, index) {
-  // 返回 series.itemStyle
-  return index % 2 === 0 ? { color: "#fff" } : { color: "red" }
-}</pre>
     </div>
       </div>
     </CollapseTransition>

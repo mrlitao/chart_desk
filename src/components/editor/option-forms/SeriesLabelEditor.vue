@@ -2,17 +2,15 @@
 import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesLabelConfig } from '@/types/schema'
+import { LABEL_ROTATE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
 import {
-  LABEL_POSITION_OPTIONS,
-  LABEL_ROTATE_OPTIONS,
-  FONT_WEIGHT_OPTIONS,
-  FONT_STYLE_OPTIONS,
-  PX_ONLY_UNIT_OPTIONS
-} from '@/libs/options'
+  VISUAL_FONT_WEIGHT_OPTIONS,
+  VISUAL_FONT_STYLE_OPTIONS
+} from '@/libs/visualOptions'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import ComboInput from '@/components/ui/ComboInput.vue'
-import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
@@ -29,6 +27,23 @@ const emit = defineEmits<{
 const hasLabel = computed(() => {
   return Boolean(props.modelValue && typeof props.modelValue === 'object')
 })
+
+const SPATIAL_LABEL_POSITIONS: Array<{ value: string; label: string; title: string }> = [
+  { value: 'insideLeft', label: '内左', title: '内部左侧 (insideLeft)' },
+  { value: 'top', label: '顶部', title: '外部上方 (top)' },
+  { value: 'insideTop', label: '内上', title: '内部上方 (insideTop)' },
+  { value: 'left', label: '左侧', title: '外部左侧 (left)' },
+  { value: 'inside', label: '内中', title: '内部居中 (inside)' },
+  { value: 'right', label: '右侧', title: '外部右侧 (right)' },
+  { value: 'insideBottom', label: '内下', title: '内部下方 (insideBottom)' },
+  { value: 'bottom', label: '底部', title: '外部下方 (bottom)' },
+  { value: 'insideRight', label: '内右', title: '内部右侧 (insideRight)' }
+]
+
+const EXTRA_LABEL_POSITIONS: Array<{ value: string; label: string; title: string }> = [
+  { value: 'outside', label: '外侧 (饼图)', title: '扇区外侧 (outside)' },
+  { value: 'center', label: '中心 (环图)', title: '圆心居中 (center)' }
+]
 
 function updateField<K extends keyof SeriesLabelConfig>(
   key: K,
@@ -101,35 +116,59 @@ function updateOffset(idx: 0 | 1, val: number) {
 
     <CollapseTransition>
       <div v-if="hasLabel && props.modelValue?.show !== false" class="space-y-2.5 pt-1">
-        <!-- Row 1: 位置 + 格式器 -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="位置 (label.position)">
-              标签位置
-            </label>
-            <Select
-              :model-value="String(props.modelValue?.position || 'top')"
-              :options="LABEL_POSITION_OPTIONS"
-              @update:model-value="updateField('position', $event)"
-            />
+        <!-- Spatial 3x3 Label Position Compass + Formatter & Extra Positions -->
+        <div class="flex items-stretch gap-2 rounded-lg border border-border/80 bg-background/50 p-2">
+          <!-- Left: 3x3 Spatial Compass -->
+          <div class="grid w-[116px] shrink-0 grid-cols-3 gap-1" title="空间标签方位选择器">
+            <button
+              v-for="pos in SPATIAL_LABEL_POSITIONS"
+              :key="pos.value"
+              type="button"
+              :title="pos.title"
+              class="rounded px-1 py-1 text-[11px] font-medium transition-all cursor-pointer"
+              :class="
+                (props.modelValue?.position || 'top') === pos.value
+                  ? 'bg-[#22C55E] text-white font-semibold shadow-2xs'
+                  : 'bg-muted/70 text-muted-foreground hover:bg-accent hover:text-foreground'
+              "
+              @click="updateField('position', pos.value)"
+            >
+              {{ pos.label }}
+            </button>
           </div>
-          <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="内容格式 (label.formatter)">
-              格式器
-            </label>
+
+          <!-- Right: Pie/Ring Extra Positions + Formatter Template -->
+          <div class="flex flex-1 flex-col justify-between gap-1.5 min-w-0">
+            <div class="grid grid-cols-2 gap-1">
+              <button
+                v-for="ep in EXTRA_LABEL_POSITIONS"
+                :key="ep.value"
+                type="button"
+                :title="ep.title"
+                class="rounded border px-1.5 py-1 text-[11px] font-medium transition-all cursor-pointer"
+                :class="
+                  props.modelValue?.position === ep.value
+                    ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E] font-semibold'
+                    : 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'
+                "
+                @click="updateField('position', ep.value)"
+              >
+                {{ ep.label }}
+              </button>
+            </div>
             <Input
               :model-value="String(props.modelValue?.formatter ?? '')"
-              placeholder="如 {c} 或 {b}: {c}"
+              placeholder="格式: {c} 或 {b}:{c}"
               @update:model-value="updateField('formatter', String($event) || undefined)"
             />
           </div>
         </div>
 
-        <!-- Row 2: 距离 + 旋转角度/模式 -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <!-- Row 2: 间距距离 + 旋转角度 + 字号 -->
+        <div class="grid grid-cols-3 gap-2">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="距离图形距离 (label.distance)">
-              间距距离
+            <label class="block truncate text-sm font-medium inspector-label" title="距离图形间距 (label.distance)">
+              间距
             </label>
             <UnitInput
               :model-value="props.modelValue?.distance ?? 5"
@@ -140,61 +179,8 @@ function updateOffset(idx: 0 | 1, val: number) {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="旋转角度/模式 (label.rotate: -90~90 / radial / tangential)">
-              旋转角度
-            </label>
-            <ComboInput
-              :model-value="props.modelValue?.rotate ?? 0"
-              :options="LABEL_ROTATE_OPTIONS"
-              value-type="auto"
-              :min="-90"
-              :max="90"
-              placeholder="-90~90 或 radial"
-              @update:model-value="updateField('rotate', $event as SeriesLabelConfig['rotate'])"
-            />
-          </div>
-        </div>
-
-        <!-- Row 3: 水平偏移 + 垂直偏移 -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="水平偏移 (label.offset[0])">
-              水平偏移 X
-            </label>
-            <Input
-              type="number"
-              placeholder="0"
-              :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[0] ?? 0 : 0"
-              @update:model-value="updateOffset(0, Number($event))"
-            />
-          </div>
-          <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="垂直偏移 (label.offset[1])">
-              垂直偏移 Y
-            </label>
-            <Input
-              type="number"
-              placeholder="0"
-              :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[1] ?? 0 : 0"
-              @update:model-value="updateOffset(1, Number($event))"
-            />
-          </div>
-        </div>
-
-        <!-- Row 4: 文字颜色 + 字号 -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="文字颜色 (label.color)">
-              文字颜色
-            </label>
-            <ColorPicker
-              :model-value="props.modelValue?.color || '#e4e4e7'"
-              @update:model-value="updateField('color', $event)"
-            />
-          </div>
-          <div class="space-y-1 min-w-0">
             <label class="block truncate text-sm font-medium inspector-label" title="字号 (label.fontSize)">
-              字号大小
+              字号
             </label>
             <UnitInput
               :model-value="props.modelValue?.fontSize ?? 12"
@@ -204,47 +190,60 @@ function updateOffset(idx: 0 | 1, val: number) {
               @update:model-value="updateField('fontSize', Math.max(8, Number($event) || 12))"
             />
           </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-sm font-medium inspector-label" title="旋转角度 (-90~90 / radial / tangential)">
+              旋转
+            </label>
+            <ComboInput
+              :model-value="props.modelValue?.rotate ?? 0"
+              :options="LABEL_ROTATE_OPTIONS"
+              value-type="auto"
+              :min="-90"
+              :max="90"
+              placeholder="0"
+              @update:model-value="updateField('rotate', $event as SeriesLabelConfig['rotate'])"
+            />
+          </div>
         </div>
 
-        <!-- Row 5: 字重 + 字体风格 -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <!-- Row 3: 字重 (4fr) + 字形 (3fr) -->
+        <div class="grid grid-cols-[4fr_3fr] gap-2">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="字体粗细 (label.fontWeight)">
-              字体粗细
-            </label>
-            <Select
+            <label class="block truncate text-sm font-medium inspector-label">字重</label>
+            <SegmentedControl
               :model-value="String(props.modelValue?.fontWeight || 'normal')"
-              :options="FONT_WEIGHT_OPTIONS"
+              :options="VISUAL_FONT_WEIGHT_OPTIONS"
               @update:model-value="updateField('fontWeight', $event)"
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="字体风格 (label.fontStyle)">
-              字体风格
-            </label>
-            <Select
+            <label class="block truncate text-sm font-medium inspector-label">字形</label>
+            <SegmentedControl
               :model-value="String(props.modelValue?.fontStyle || 'normal')"
-              :options="FONT_STYLE_OPTIONS"
+              :options="VISUAL_FONT_STYLE_OPTIONS"
               @update:model-value="updateField('fontStyle', $event as SeriesLabelConfig['fontStyle'])"
             />
           </div>
         </div>
 
-        <!-- Row 6: 文字块背景色 + 边框色 -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <!-- Row 4: 3-Column Color Swatch Strip (文字色 / 背景色 / 边框色) -->
+        <div class="grid grid-cols-3 gap-2">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="文字块背景色 (label.backgroundColor)">
-              背景色
-            </label>
+            <label class="block truncate text-sm font-medium inspector-label">文字色</label>
+            <ColorPicker
+              :model-value="props.modelValue?.color || '#e4e4e7'"
+              @update:model-value="updateField('color', $event)"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-sm font-medium inspector-label">背景色</label>
             <ColorPicker
               :model-value="props.modelValue?.backgroundColor || 'transparent'"
               @update:model-value="updateField('backgroundColor', $event)"
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="文字块边框色 (label.borderColor)">
-              边框色
-            </label>
+            <label class="block truncate text-sm font-medium inspector-label">边框色</label>
             <ColorPicker
               :model-value="props.modelValue?.borderColor || 'transparent'"
               @update:model-value="updateField('borderColor', $event)"
@@ -252,29 +251,41 @@ function updateOffset(idx: 0 | 1, val: number) {
           </div>
         </div>
 
-        <!-- Row 7: 边框宽 + 圆角 -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <!-- Row 5: 偏移 X/Y + 边框宽/圆角 -->
+        <div class="grid grid-cols-4 gap-1.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="文字块边框宽 (label.borderWidth)">
-              边框宽度
-            </label>
-            <UnitInput
+            <label class="block truncate text-sm font-medium inspector-label" title="水平偏移 (offset[0])">偏移 X</label>
+            <Input
+              type="number"
+              placeholder="0"
+              :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[0] ?? 0 : 0"
+              @update:model-value="updateOffset(0, Number($event))"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-sm font-medium inspector-label" title="垂直偏移 (offset[1])">偏移 Y</label>
+            <Input
+              type="number"
+              placeholder="0"
+              :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[1] ?? 0 : 0"
+              @update:model-value="updateOffset(1, Number($event))"
+            />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block truncate text-sm font-medium inspector-label">框线宽</label>
+            <Input
+              type="number"
+              min="0"
               :model-value="props.modelValue?.borderWidth ?? 0"
-              unit="px"
-              :unit-options="PX_ONLY_UNIT_OPTIONS"
-              :min="0"
               @update:model-value="updateField('borderWidth', Math.max(0, Number($event) || 0))"
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="文字块圆角 (label.borderRadius)">
-              边框圆角
-            </label>
-            <UnitInput
+            <label class="block truncate text-sm font-medium inspector-label">圆角</label>
+            <Input
+              type="number"
+              min="0"
               :model-value="props.modelValue?.borderRadius ?? 0"
-              unit="px"
-              :unit-options="PX_ONLY_UNIT_OPTIONS"
-              :min="0"
               @update:model-value="updateField('borderRadius', Math.max(0, Number($event) || 0))"
             />
           </div>

@@ -2,15 +2,15 @@
 import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesLineStyleConfig } from '@/types/schema'
+import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
 import {
-  LINE_TYPE_OPTIONS,
-  LINE_CAP_OPTIONS,
-  LINE_JOIN_OPTIONS,
-  PX_ONLY_UNIT_OPTIONS
-} from '@/libs/options'
+  VISUAL_LINE_TYPE_OPTIONS,
+  VISUAL_LINE_CAP_OPTIONS,
+  VISUAL_LINE_JOIN_OPTIONS
+} from '@/libs/visualOptions'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
-import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Button from '@/components/ui/Button.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
@@ -117,11 +117,11 @@ function clearLineStyle() {
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
             <label class="block truncate text-sm font-medium inspector-label" title="线型 (lineStyle.type)">
-              线条类型
+              线型
             </label>
-            <Select
+            <SegmentedControl
               :model-value="String(props.modelValue?.type || 'solid')"
-              :options="LINE_TYPE_OPTIONS"
+              :options="VISUAL_LINE_TYPE_OPTIONS"
               @update:model-value="updateField('type', $event as SeriesLineStyleConfig['type'])"
             />
           </div>
@@ -144,21 +144,21 @@ function clearLineStyle() {
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
             <label class="block truncate text-sm font-medium inspector-label" title="线段末端形状 (lineStyle.cap)">
-              端点形状
+              端点
             </label>
-            <Select
+            <SegmentedControl
               :model-value="String(props.modelValue?.cap || 'butt')"
-              :options="LINE_CAP_OPTIONS"
+              :options="VISUAL_LINE_CAP_OPTIONS"
               @update:model-value="updateField('cap', $event as SeriesLineStyleConfig['cap'])"
             />
           </div>
           <div class="space-y-1 min-w-0">
             <label class="block truncate text-sm font-medium inspector-label" title="线段拐点连接 (lineStyle.join)">
-              拐点形状
+              拐点
             </label>
-            <Select
+            <SegmentedControl
               :model-value="String(props.modelValue?.join || 'bevel')"
-              :options="LINE_JOIN_OPTIONS"
+              :options="VISUAL_LINE_JOIN_OPTIONS"
               @update:model-value="updateField('join', $event as SeriesLineStyleConfig['join'])"
             />
           </div>

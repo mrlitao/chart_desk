@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesLabelLineConfig, SeriesLineStyleConfig } from '@/types/schema'
-import { LABEL_LINE_SMOOTH_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
-import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
@@ -114,34 +114,35 @@ function clearLabelLine() {
 
     <CollapseTransition>
       <div v-if="hasLabelLine && props.modelValue?.show !== false" class="space-y-2.5 pt-1">
-        <!-- Row 1: 显示在图形上方 + 平滑过渡 -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
-            <label class="text-sm font-medium inspector-label" title="是否显示在图形上方 (labelLine.showAbove)">
-              图形上方显示
-            </label>
+        <!-- Row 1: 引导线平滑Segmented + 图形上方显示Switch -->
+        <div class="grid grid-cols-3 gap-2 items-end">
+          <div class="col-span-2 space-y-1 min-w-0">
+            <label class="block truncate text-sm font-medium inspector-label">平滑度</label>
+            <SegmentedControl
+              :model-value="smoothSelectValue"
+              :options="[
+                { value: 'false', label: '折线' },
+                { value: 'true', label: '平滑' },
+                { value: '0.2', label: '0.2' },
+                { value: '0.5', label: '0.5' }
+              ]"
+              @update:model-value="handleSmoothChange(String($event))"
+            />
+          </div>
+          <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2 py-1.5">
+            <label class="text-xs font-medium inspector-label" title="显示在图形上方 (showAbove)">置顶</label>
             <Switch
               :model-value="Boolean(props.modelValue?.showAbove)"
               @update:model-value="updateField('showAbove', $event)"
             />
           </div>
-          <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="是否平滑视觉引导线 (labelLine.smooth)">
-              引导线平滑
-            </label>
-            <Select
-              :model-value="smoothSelectValue"
-              :options="LABEL_LINE_SMOOTH_OPTIONS"
-              @update:model-value="handleSmoothChange(String($event))"
-            />
-          </div>
         </div>
 
-        <!-- Row 2: 第一段长度 + 第二段长度 -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <!-- Row 2: 第一段长 + 第二段长 + 最小夹角 + 法线夹角 -->
+        <div class="grid grid-cols-2 gap-2">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="第一段引导线长度 (labelLine.length)">
-              第一段长度
+            <label class="block truncate text-sm font-medium inspector-label" title="第一段引导线长度 (length)">
+              一段长 (px)
             </label>
             <UnitInput
               :model-value="props.modelValue?.length ?? 15"
@@ -152,8 +153,8 @@ function clearLabelLine() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="第二段引导线长度 (labelLine.length2)">
-              第二段长度
+            <label class="block truncate text-sm font-medium inspector-label" title="第二段引导线长度 (length2)">
+              二段长 (px)
             </label>
             <UnitInput
               :model-value="props.modelValue?.length2 ?? 15"
@@ -163,19 +164,15 @@ function clearLabelLine() {
               @update:model-value="updateField('length2', Math.max(0, Number($event) || 0))"
             />
           </div>
-        </div>
-
-        <!-- Row 3: 最小夹角 + 最大表面夹角 -->
-        <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="引导线两端最小夹角 (labelLine.minTurnAngle, 0~180°)">
-              最小夹角 (°)
+            <label class="block truncate text-sm font-medium inspector-label" title="引导线两端最小夹角 (minTurnAngle, 0~180°)">
+              最小拐角 (°)
             </label>
             <Input
               type="number"
               min="0"
               max="180"
-              placeholder="默认 (0~180)"
+              placeholder="0~180"
               :model-value="props.modelValue?.minTurnAngle ?? ''"
               @update:model-value="
                 updateField(
@@ -188,14 +185,14 @@ function clearLabelLine() {
             />
           </div>
           <div class="space-y-1 min-w-0">
-            <label class="block truncate text-sm font-medium inspector-label" title="与扇区法线最大夹角 (labelLine.maxSurfaceAngle, 0~180°)">
-              最大法线夹角 (°)
+            <label class="block truncate text-sm font-medium inspector-label" title="与扇区法线最大夹角 (maxSurfaceAngle, 0~180°)">
+              最大法角 (°)
             </label>
             <Input
               type="number"
               min="0"
               max="180"
-              placeholder="默认 (0~180)"
+              placeholder="0~180"
               :model-value="props.modelValue?.maxSurfaceAngle ?? ''"
               @update:model-value="
                 updateField(

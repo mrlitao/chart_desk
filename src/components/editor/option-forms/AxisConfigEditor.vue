@@ -1,18 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
-import {
-  X_AXIS_TYPE_OPTIONS,
-  Y_AXIS_TYPE_OPTIONS,
-  X_AXIS_POSITION_OPTIONS,
-  Y_AXIS_POSITION_OPTIONS,
-  LINE_TYPE_OPTIONS,
-  PX_ONLY_UNIT_OPTIONS
-} from '@/libs/options'
+import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { VISUAL_LINE_TYPE_OPTIONS } from '@/libs/visualOptions'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
-import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import type { AxisConfigEditorProps } from './types'
@@ -148,8 +142,19 @@ function setNested(path: string[], value: unknown) {
   emit('change')
 }
 
-const axisTypeOptions = computed(() =>
-  props.axisType === 'xAxis' ? X_AXIS_TYPE_OPTIONS : Y_AXIS_TYPE_OPTIONS
+const visualAxisTypeOptions = computed(() =>
+  props.axisType === 'xAxis'
+    ? [
+        { value: 'category', label: '类目' },
+        { value: 'value', label: '数值' },
+        { value: 'time', label: '时间' },
+        { value: 'log', label: '对数' }
+      ]
+    : [
+        { value: 'value', label: '数值' },
+        { value: 'category', label: '类目' },
+        { value: 'log', label: '对数' }
+      ]
 )
 
 const defaultAxisType = computed<string>(() => (props.axisType === 'xAxis' ? 'category' : 'value'))
@@ -171,6 +176,7 @@ const categoryDataText = computed({
 
 <template>
   <div class="space-y-2.5">
+    <!-- Top Bar: Axis Switcher Tabs + Show Switch + Add/Remove -->
     <div class="flex items-center justify-between gap-1.5 flex-wrap">
       <div class="flex items-center gap-1.5 flex-wrap">
         <button
@@ -188,10 +194,16 @@ const categoryDataText = computed({
           {{ props.axisType === 'xAxis' ? 'X轴' : 'Y轴' }} #{{ idx }}
         </button>
       </div>
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1" title="显示/隐藏当前坐标轴">
+          <Switch
+            :model-value="getNested(['show'], true)"
+            @update:model-value="setNested(['show'], $event)"
+          />
+        </div>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-sm font-medium inspector-label hover:bg-accent cursor-pointer"
+          class="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-xs font-medium inspector-label hover:bg-accent cursor-pointer"
           :title="`新增${props.axisType === 'xAxis' ? 'X' : 'Y'}轴`"
           @click="addAxis"
         >
@@ -210,79 +222,80 @@ const categoryDataText = computed({
       </div>
     </div>
 
-    <div class="flex items-center justify-between">
-      <span class="text-sm font-medium inspector-label">
-        显示 {{ props.axisType === 'xAxis' ? 'X' : 'Y' }} 轴 (show)
-      </span>
-      <Switch
-        :model-value="getNested(['show'], true)"
-        @update:model-value="setNested(['show'], $event)"
-      />
-    </div>
-
+    <!-- Visual Axis Type Pills + Axis Position -->
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">坐标轴类型 (type)</label>
-        <Select
+        <label class="text-sm font-medium inspector-label">类型</label>
+        <SegmentedControl
           :model-value="getNested(['type'], defaultAxisType)"
-          :options="axisTypeOptions"
+          :options="visualAxisTypeOptions"
           @update:model-value="setNested(['type'], $event)"
         />
       </div>
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">坐标轴名称 (name)</label>
+        <label class="text-sm font-medium inspector-label">位置</label>
+        <SegmentedControl
+          v-if="props.axisType === 'xAxis'"
+          :model-value="getNested(['position'], activeAxisIndex === 0 ? 'bottom' : 'top')"
+          :options="[
+            { value: 'bottom', label: '底部' },
+            { value: 'top', label: '顶部' }
+          ]"
+          @update:model-value="setNested(['position'], $event)"
+        />
+        <SegmentedControl
+          v-else
+          :model-value="getNested(['position'], activeAxisIndex === 0 ? 'left' : 'right')"
+          :options="[
+            { value: 'left', label: '左侧' },
+            { value: 'right', label: '右侧' }
+          ]"
+          @update:model-value="setNested(['position'], $event)"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">轴名称 (name)</label>
         <Input
           :model-value="getNested(['name'], '')"
-          :placeholder="props.axisType === 'xAxis' ? '如：月份 / 时间' : '如：单位(万元)'"
+          :placeholder="props.axisType === 'xAxis' ? '如：月份' : '如：万元'"
           @update:model-value="setNested(['name'], String($event))"
         />
       </div>
 
       <template v-if="props.axisType === 'xAxis'">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">轴位置 (position)</label>
-          <Select
-            :model-value="getNested(['position'], activeAxisIndex === 0 ? 'bottom' : 'top')"
-            :options="X_AXIS_POSITION_OPTIONS"
-            @update:model-value="setNested(['position'], $event)"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">标签旋转角 (rotate)</label>
-          <Input
-            type="number"
-            min="-90"
-            max="90"
-            :model-value="getNested(['axisLabel', 'rotate'], 0)"
-            @update:model-value="setNested(['axisLabel', 'rotate'], Number($event) || 0)"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">标签字号</label>
-          <UnitInput
-            :model-value="getNested(['axisLabel', 'fontSize'], 12)"
-            unit="px"
-            :unit-options="PX_ONLY_UNIT_OPTIONS"
-            :min="8"
-            @update:model-value="setNested(['axisLabel', 'fontSize'], Number($event) || 12)"
-          />
+        <div class="grid grid-cols-2 gap-1.5">
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">旋转 (°)</label>
+            <Input
+              type="number"
+              min="-90"
+              max="90"
+              :model-value="getNested(['axisLabel', 'rotate'], 0)"
+              @update:model-value="setNested(['axisLabel', 'rotate'], Number($event) || 0)"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">字号</label>
+            <UnitInput
+              :model-value="getNested(['axisLabel', 'fontSize'], 12)"
+              unit="px"
+              :unit-options="PX_ONLY_UNIT_OPTIONS"
+              :min="8"
+              @update:model-value="setNested(['axisLabel', 'fontSize'], Number($event) || 12)"
+            />
+          </div>
         </div>
       </template>
 
       <template v-else>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">轴位置 (position)</label>
-          <Select
-            :model-value="getNested(['position'], activeAxisIndex === 0 ? 'left' : 'right')"
-            :options="Y_AXIS_POSITION_OPTIONS"
-            @update:model-value="setNested(['position'], $event)"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">分割线样式</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">分割线型</label>
+          <SegmentedControl
             :model-value="getNested(['splitLine', 'lineStyle', 'type'], 'dashed')"
-            :options="LINE_TYPE_OPTIONS"
+            :options="VISUAL_LINE_TYPE_OPTIONS"
             @update:model-value="setNested(['splitLine', 'lineStyle', 'type'], $event)"
           />
         </div>
@@ -294,9 +307,36 @@ const categoryDataText = computed({
       <Input v-model="categoryDataText" placeholder="1月, 2月, 3月, 4月, 5月, 6月" />
     </div>
 
+    <template
+      v-if="
+        props.axisType === 'yAxis' ||
+        getNested(['type'], defaultAxisType) === 'value' ||
+        getNested(['type'], defaultAxisType) === 'log'
+      "
+    >
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">最小值 (min)</label>
+          <Input
+            :model-value="getNested(['min'], '')"
+            placeholder="auto / dataMin"
+            @update:model-value="setNested(['min'], parseAxisBoundValue($event))"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">最大值 (max)</label>
+          <Input
+            :model-value="getNested(['max'], '')"
+            placeholder="auto / dataMax"
+            @update:model-value="setNested(['max'], parseAxisBoundValue($event))"
+          />
+        </div>
+      </div>
+    </template>
+
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">所属网格索引 (gridIndex)</label>
+        <label class="text-sm font-medium inspector-label">网格索引 (gridIndex)</label>
         <Input
           type="number"
           min="0"
@@ -329,92 +369,75 @@ const categoryDataText = computed({
       </div>
     </div>
 
-    <div class="flex items-center justify-between pt-0.5">
-      <span
-        class="text-sm font-medium inspector-label"
-        title="若未关闭 onZero，position 在存在 0 刻度时可能无法生效"
-      >
-        轴线在 0 刻度上 (axisLine.onZero)
-      </span>
-      <Switch
-        :model-value="getNested(['axisLine', 'onZero'], true)"
-        @update:model-value="setNested(['axisLine', 'onZero'], $event)"
-      />
-    </div>
-
-    <template
-      v-if="
-        props.axisType === 'yAxis' ||
-        getNested(['type'], defaultAxisType) === 'value' ||
-        getNested(['type'], defaultAxisType) === 'log'
-      "
-    >
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">刻度最小值 (min)</label>
-          <Input
-            :model-value="getNested(['min'], '')"
-            placeholder="auto / dataMin"
-            @update:model-value="setNested(['min'], parseAxisBoundValue($event))"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">刻度最大值 (max)</label>
-          <Input
-            :model-value="getNested(['max'], '')"
-            placeholder="auto / dataMax"
-            @update:model-value="setNested(['max'], parseAxisBoundValue($event))"
-          />
-        </div>
-      </div>
-    </template>
-
-    <div class="grid grid-cols-2 gap-2.5">
+    <!-- Compact Visual Color Swatch Strip -->
+    <div :class="props.axisType === 'yAxis' ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2.5'">
       <div class="space-y-1">
-        <label class="block truncate text-sm font-medium inspector-label">轴线颜色</label>
+        <label class="block truncate text-sm font-medium inspector-label">轴线色</label>
         <ColorPicker
           :model-value="getNested(['axisLine', 'lineStyle', 'color'], '#52525b')"
           @update:model-value="setNested(['axisLine', 'lineStyle', 'color'], $event)"
         />
       </div>
       <div class="space-y-1">
-        <label class="block truncate text-sm font-medium inspector-label">刻度文字颜色</label>
+        <label class="block truncate text-sm font-medium inspector-label">文字色</label>
         <ColorPicker
           :model-value="getNested(['axisLabel', 'color'], '#a1a1aa')"
           @update:model-value="setNested(['axisLabel', 'color'], $event)"
         />
       </div>
+      <div v-if="props.axisType === 'yAxis'" class="space-y-1">
+        <label class="block truncate text-sm font-medium inspector-label">分割线色</label>
+        <ColorPicker
+          :model-value="getNested(['splitLine', 'lineStyle', 'color'], '#27272a')"
+          @update:model-value="setNested(['splitLine', 'lineStyle', 'color'], $event)"
+        />
+      </div>
     </div>
 
-    <div v-if="props.axisType === 'xAxis'" class="flex items-center justify-between pt-1">
-      <span class="text-sm font-medium inspector-label">两侧留白 (boundaryGap)</span>
-      <Switch
-        :model-value="getNested(['boundaryGap'], true)"
-        @update:model-value="setNested(['boundaryGap'], $event)"
-      />
-    </div>
-    <div v-if="props.axisType === 'xAxis'" class="flex items-center justify-between">
-      <span class="text-sm font-medium inspector-label">显示坐标轴刻度 (axisTick.show)</span>
-      <Switch
-        :model-value="getNested(['axisTick', 'show'], true)"
-        @update:model-value="setNested(['axisTick', 'show'], $event)"
-      />
-    </div>
-    <div class="flex items-center justify-between">
-      <span class="text-sm font-medium inspector-label">
-        显示{{ props.axisType === 'xAxis' ? '垂直' : '水平' }}网格分割线 (splitLine.show)
-      </span>
-      <Switch
-        :model-value="Boolean(getNested(['splitLine', 'show'], props.axisType === 'yAxis'))"
-        @update:model-value="setNested(['splitLine', 'show'], $event)"
-      />
-    </div>
-    <div v-if="props.axisType === 'yAxis'" class="space-y-1">
-      <label class="block truncate text-sm font-medium inspector-label">分割线颜色</label>
-      <ColorPicker
-        :model-value="getNested(['splitLine', 'lineStyle', 'color'], '#27272a')"
-        @update:model-value="setNested(['splitLine', 'lineStyle', 'color'], $event)"
-      />
+    <!-- 2x2 Compact Switch Cards -->
+    <div class="grid grid-cols-2 gap-2">
+      <div
+        class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5"
+        title="轴线是否在 0 刻度上 (axisLine.onZero)"
+      >
+        <span class="text-sm font-medium inspector-label">零刻度对齐</span>
+        <Switch
+          :model-value="getNested(['axisLine', 'onZero'], true)"
+          @update:model-value="setNested(['axisLine', 'onZero'], $event)"
+        />
+      </div>
+      <div
+        class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5"
+        title="显示网格分割线 (splitLine.show)"
+      >
+        <span class="text-sm font-medium inspector-label">网格分割线</span>
+        <Switch
+          :model-value="Boolean(getNested(['splitLine', 'show'], props.axisType === 'yAxis'))"
+          @update:model-value="setNested(['splitLine', 'show'], $event)"
+        />
+      </div>
+      <div
+        v-if="props.axisType === 'xAxis'"
+        class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5"
+        title="坐标轴两边留白 (boundaryGap)"
+      >
+        <span class="text-sm font-medium inspector-label">两侧留白</span>
+        <Switch
+          :model-value="getNested(['boundaryGap'], true)"
+          @update:model-value="setNested(['boundaryGap'], $event)"
+        />
+      </div>
+      <div
+        v-if="props.axisType === 'xAxis'"
+        class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5"
+        title="显示坐标轴刻度线 (axisTick.show)"
+      >
+        <span class="text-sm font-medium inspector-label">刻度短线</span>
+        <Switch
+          :model-value="getNested(['axisTick', 'show'], true)"
+          @update:model-value="setNested(['axisTick', 'show'], $event)"
+        />
+      </div>
     </div>
   </div>
 </template>

@@ -125,3 +125,36 @@ export interface ComboInputProps {
   disabled?: boolean
   class?: string
 }
+
+export interface BoxSpacingInputProps {
+  top: number
+  right: number
+  bottom: number
+  left: number
+  min?: number
+  max?: number
+  centerLabel?: string
+}
+
+export interface SegmentedOptionItem {
+  value: string | number
+  label?: string
+  title?: string
+  icon?: Component
+  svg?: string
+}
+
+export interface SegmentedControlProps {
+  modelValue?: string | number
+  options: SegmentedOptionItem[]
+  size?: 'xs' | 'sm'
+  block?: boolean
+  class?: string
+}
+
+export interface PositionGridPickerProps {
+  left?: string | number
+  top?: string | number
+  right?: string | number
+  bottom?: string | number
+}

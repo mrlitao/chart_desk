@@ -105,12 +105,12 @@ const resizeDirs: ResizeDir[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
 
 const selectionBadgeText = computed(() => {
   const count = props.engine.selection.selectedIds.length
-  if (count === 0) return '当前: 图纸 (全局配置)'
+  if (count === 0) return ''
   if (count === 1) {
     const el = props.engine.activeSingleElement
-    return `当前: ${el?.name || '单组件'}`
+    return el?.name || '单组件'
   }
-  return `当前: 已选 ${count} 个组件`
+  return `已选 ${count} 项`
 })
 
 const canvasBackgroundStyle = computed(() => {
@@ -1115,26 +1115,30 @@ function getHandlePositionClass(dir: ResizeDir): string {
 
         <span class="text-muted-foreground">|</span>
 
-        <Badge variant="outline" class="font-mono">
-          {{ props.engine.canvas.width }}{{ props.engine.canvas.widthUnit || 'px' }} × {{ props.engine.canvas.height }}{{ props.engine.canvas.heightUnit || 'px' }}
-        </Badge>
-
         <button
           type="button"
-          class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
+          class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
           :class="
             props.engine.selection.selectionType === 'canvas'
               ? 'bg-[#22C55E] text-white shadow-sm hover:bg-[#16a34a]'
               : 'border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
           "
+          title="点击选中图纸并配置全局属性"
           @click="props.engine.selection.selectCanvas(); emit('change')"
         >
-          <span>选中图纸</span>
+          <span>图纸</span>
+          <span class="font-mono opacity-85">
+            {{ props.engine.canvas.width }}{{ props.engine.canvas.widthUnit || 'px' }}×{{ props.engine.canvas.height }}{{ props.engine.canvas.heightUnit || 'px' }}
+          </span>
         </button>
 
-        <span class="text-xs font-medium text-primary truncate max-w-[180px]">
+        <Badge
+          v-if="selectionBadgeText"
+          variant="secondary"
+          class="truncate max-w-[160px] text-primary border border-primary/30"
+        >
           {{ selectionBadgeText }}
-        </span>
+        </Badge>
       </div>
 
       <!-- Center: Quick Alignment Actions when 1+ elements selected -->

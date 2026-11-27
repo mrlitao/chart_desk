@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X } from 'lucide-vue-next'
+import { X, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import type { ComboInputProps } from './types'
 
@@ -47,7 +47,6 @@ const selectedOptionValue = computed(() => {
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
   const raw = target.value
-  // Allow intermediate typing like "-", ".", or "10." before full number forms
   if (raw === '-' || raw === '.' || raw === '-.' || /^-?\d+\.$/.test(raw)) return
   emit('update:modelValue', parseValue(raw))
   emit('change')
@@ -97,8 +96,8 @@ function onSelectChange(event: Event) {
         :disabled="props.disabled"
         :class="
           cn(
-            'h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
-            hasValue && !props.disabled ? 'pr-6' : ''
+            'h-full min-w-0 flex-1 bg-transparent px-2 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
+            hasValue && !props.disabled ? 'pr-5' : ''
           )
         "
         @input="onInput"
@@ -109,22 +108,31 @@ function onSelectChange(event: Event) {
         type="button"
         tabindex="-1"
         title="清除内容"
-        class="absolute right-1 inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/combo:opacity-100 focus:opacity-100 cursor-pointer"
+        class="absolute right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/combo:opacity-100 focus:opacity-100 cursor-pointer"
         @click.stop="onClear"
       >
         <X class="h-3 w-3" />
       </button>
     </div>
-    <select
-      :value="selectedOptionValue"
-      :disabled="props.disabled || props.options.length === 0"
-      class="h-full max-w-[78px] shrink-0 cursor-pointer border-l border-input bg-muted/40 px-1.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default"
-      @change="onSelectChange"
+
+    <!-- Compact 24px Visual Preset Trigger (No redundant text width) -->
+    <div
+      v-if="props.options.length > 0"
+      class="relative flex h-full w-6 shrink-0 items-center justify-center border-l border-input bg-muted/40 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      :title="props.selectPlaceholder"
     >
-      <option value="" disabled>{{ props.selectPlaceholder }}</option>
-      <option v-for="opt in props.options" :key="String(opt.value)" :value="String(opt.value)">
-        {{ opt.label }}
-      </option>
-    </select>
+      <ChevronDown class="h-3.5 w-3.5 pointer-events-none" />
+      <select
+        :value="selectedOptionValue"
+        :disabled="props.disabled"
+        class="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+        @change="onSelectChange"
+      >
+        <option value="" disabled>{{ props.selectPlaceholder }}</option>
+        <option v-for="opt in props.options" :key="String(opt.value)" :value="String(opt.value)">
+          {{ opt.label }}
+        </option>
+      </select>
+    </div>
   </div>
 </template>

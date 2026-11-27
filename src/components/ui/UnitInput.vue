@@ -93,11 +93,23 @@ function onBlur(event: Event) {
       :step="props.step"
       :placeholder="props.placeholder"
       :disabled="props.disabled"
-      class="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+      class="h-full min-w-0 flex-1 bg-transparent px-2 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       @input="onInput"
       @keydown="onKeyDown"
       @blur="onBlur"
     />
+    <!-- Multi-unit selector only shown when 2+ units are selectable -->
+    <select
+      v-if="props.unitOptions.length > 1"
+      :value="props.unit"
+      :disabled="props.disabled"
+      class="h-full shrink-0 cursor-pointer border-l border-input bg-muted/40 px-1 text-xs font-mono text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default"
+      @change="onUnitChange"
+    >
+      <option v-for="opt in props.unitOptions" :key="String(opt.value)" :value="opt.value">
+        {{ opt.label }}
+      </option>
+    </select>
     <!-- Theme-adaptive custom spin buttons -->
     <div class="flex h-full w-4.5 shrink-0 flex-col border-l border-input bg-muted/30">
       <button
@@ -121,15 +133,5 @@ function onBlur(event: Event) {
         <ChevronDown class="h-2.5 w-2.5" />
       </button>
     </div>
-    <select
-      :value="props.unit"
-      :disabled="props.disabled || props.unitOptions.length <= 1"
-      class="h-full shrink-0 cursor-pointer border-l border-input bg-muted/40 px-1.5 text-xs font-mono text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default"
-      @change="onUnitChange"
-    >
-      <option v-for="opt in props.unitOptions" :key="String(opt.value)" :value="opt.value">
-        {{ opt.label }}
-      </option>
-    </select>
   </div>
 </template>

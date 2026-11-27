@@ -2,15 +2,9 @@
 import { computed } from 'vue'
 import { Play, Radio, Globe, Wifi } from 'lucide-vue-next'
 import type { DataProtocol, DataSourceConfig } from '@/types/comm'
-import {
-  DATA_PROTOCOL_OPTIONS,
-  HTTP_METHOD_OPTIONS,
-  SSE_METHOD_OPTIONS,
-  MQTT_QOS_OPTIONS
-} from '@/libs/options'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
@@ -114,43 +108,48 @@ const headersText = computed({
       </div>
     </div>
 
-    <!-- Protocol Selector + Fullscreen Loading Toggle -->
-    <div class="grid grid-cols-3 gap-2.5 items-end">
-      <div class="col-span-2 space-y-1.5">
-        <label class="text-sm font-medium inspector-label flex items-center gap-1.5">
-          <Globe v-if="props.source.protocol === 'http'" class="h-3.5 w-3.5 text-sky-400" />
-          <Radio v-else-if="props.source.protocol === 'sse'" class="h-3.5 w-3.5 text-emerald-400" />
-          <Wifi v-else class="h-3.5 w-3.5 text-amber-400" />
-          <span>通信协议类型</span>
-        </label>
-        <Select
-          :model-value="props.source.protocol"
-          :options="DATA_PROTOCOL_OPTIONS"
-          @update:model-value="setProtocol($event as DataProtocol)"
-        />
-      </div>
-      <div class="flex items-center justify-end gap-1.5 pb-1" title="请求时是否激活全屏 Loading 遮罩（默认关闭）">
-        <span class="text-sm font-medium inspector-label">全屏Loading</span>
-        <Switch
-          :model-value="Boolean(props.source.loading)"
-          @update:model-value="props.source.loading = $event; emit('change')"
-        />
-      </div>
+    <!-- Visual Protocol Pill Selector + Fullscreen Loading + Instant Test -->
+    <div class="flex items-center justify-between gap-2">
+      <SegmentedControl
+        class="flex-1"
+        :model-value="props.source.protocol"
+        :options="[
+          { value: 'http', label: 'HTTP', icon: Globe, title: 'HTTP / REST 接口轮询' },
+          { value: 'sse', label: 'SSE', icon: Radio, title: 'SSE 实时事件流' },
+          { value: 'mqtt', label: 'MQTT', icon: Wifi, title: 'MQTT 消息总线' }
+        ]"
+        @update:model-value="setProtocol($event as DataProtocol)"
+      />
+      <Button
+        variant="default"
+        size="xs"
+        class="h-8 px-2.5 shrink-0"
+        title="立即发送测试请求"
+        @click="emit('test', props.source)"
+      >
+        <Play class="h-3.5 w-3.5" />
+        <span>请求</span>
+      </Button>
     </div>
 
     <!-- HTTP Protocol Fields -->
     <template v-if="props.source.protocol === 'http' && props.source.http">
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">请求方法</label>
-          <Select
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2 space-y-1">
+          <label class="text-sm font-medium inspector-label">方法</label>
+          <SegmentedControl
             :model-value="props.source.http.method"
-            :options="HTTP_METHOD_OPTIONS"
+            :options="[
+              { value: 'GET', label: 'GET' },
+              { value: 'POST', label: 'POST' },
+              { value: 'PUT', label: 'PUT' },
+              { value: 'DELETE', label: 'DEL' }
+            ]"
             @update:model-value="props.source.http.method = $event as any; emit('change')"
           />
         </div>
-        <div class="col-span-2 space-y-1.5">
-          <label class="text-sm font-medium inspector-label">轮询间隔 (ms, 0 为单次)</label>
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label" title="0 为单次请求">轮询 (ms)</label>
           <Input
             type="number"
             min="0"
@@ -163,7 +162,7 @@ const headersText = computed({
           />
         </div>
       </div>
-      <div class="space-y-1.5">
+      <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">请求地址 (URL)</label>
         <Input
           :model-value="props.source.http.url"
@@ -173,21 +172,21 @@ const headersText = computed({
       </div>
     </template>
 
-    <!-- SSE Protocol Fields (@microsoft/fetch-event-source) -->
+    <!-- SSE Protocol Fields -->
     <template v-else-if="props.source.protocol === 'sse' && props.source.sse">
-      <div class="rounded border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-1.5 text-xs text-emerald-300">
-        底层驱动：<code class="font-mono">@microsoft/fetch-event-source</code>（支持自定义 Headers 与 POST 请求体）
-      </div>
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">请求方式</label>
-          <Select
+      <div class="grid grid-cols-3 gap-2">
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">方式</label>
+          <SegmentedControl
             :model-value="props.source.sse.method || 'GET'"
-            :options="SSE_METHOD_OPTIONS"
+            :options="[
+              { value: 'GET', label: 'GET' },
+              { value: 'POST', label: 'POST' }
+            ]"
             @update:model-value="props.source.sse.method = $event as any; emit('change')"
           />
         </div>
-        <div class="space-y-1.5">
+        <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">事件名</label>
           <Input
             :model-value="props.source.sse.eventName || 'message'"
@@ -195,8 +194,8 @@ const headersText = computed({
             @update:model-value="props.source.sse.eventName = String($event); emit('change')"
           />
         </div>
-        <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">流间隔(ms)</label>
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">重连 (ms)</label>
           <Input
             type="number"
             min="500"
@@ -209,8 +208,8 @@ const headersText = computed({
           />
         </div>
       </div>
-      <div class="space-y-1.5">
-        <label class="text-sm font-medium inspector-label">SSE 服务端点 (URL)</label>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">服务端点 (URL)</label>
         <Input
           :model-value="props.source.sse.url"
           placeholder="https://api.example.com/sse/stream"
@@ -221,16 +220,16 @@ const headersText = computed({
 
     <!-- MQTT Protocol Fields -->
     <template v-else-if="props.source.protocol === 'mqtt' && props.source.mqtt">
-      <div class="space-y-1.5">
-        <label class="text-sm font-medium inspector-label">MQTT Broker 地址 (ws:// 或 wss://)</label>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">Broker 地址 (ws/wss)</label>
         <Input
           :model-value="props.source.mqtt.brokerUrl"
           placeholder="wss://broker.emqx.io:8084/mqtt"
           @update:model-value="props.source.mqtt.brokerUrl = String($event); emit('change')"
         />
       </div>
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="col-span-2 space-y-1.5">
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2 space-y-1">
           <label class="text-sm font-medium inspector-label">订阅主题 (Topic)</label>
           <Input
             :model-value="props.source.mqtt.topic"
@@ -238,56 +237,58 @@ const headersText = computed({
             @update:model-value="props.source.mqtt.topic = String($event); emit('change')"
           />
         </div>
-        <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">QoS 等级</label>
-          <Select
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">QoS</label>
+          <SegmentedControl
             :model-value="String(props.source.mqtt.qos ?? 0)"
-            :options="MQTT_QOS_OPTIONS"
+            :options="[
+              { value: '0', label: '0' },
+              { value: '1', label: '1' },
+              { value: '2', label: '2' }
+            ]"
             @update:model-value="props.source.mqtt.qos = Number($event) as 0 | 1 | 2; emit('change')"
           />
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">用户名 (可选)</label>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">用户名</label>
           <Input
             :model-value="props.source.mqtt.username || ''"
-            placeholder="username"
+            placeholder="可选"
             @update:model-value="props.source.mqtt.username = String($event); emit('change')"
           />
         </div>
-        <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">密码 (可选)</label>
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">密码</label>
           <Input
             type="password"
             :model-value="props.source.mqtt.password || ''"
-            placeholder="password"
+            placeholder="可选"
             @update:model-value="props.source.mqtt.password = String($event); emit('change')"
           />
         </div>
       </div>
     </template>
 
-    <!-- Headers Editor for HTTP / SSE -->
+    <!-- Headers Editor for HTTP / SSE + Fullscreen Loading Switch -->
     <div v-if="props.source.protocol === 'http' || props.source.protocol === 'sse'" class="space-y-1.5">
-      <label class="text-sm font-medium inspector-label">请求头 Headers (JSON)</label>
+      <div class="flex items-center justify-between">
+        <label class="text-sm font-medium inspector-label">Headers</label>
+        <div class="flex items-center gap-1.5" title="请求时显示全屏 Loading 遮罩">
+          <span class="text-xs text-muted-foreground">全屏遮罩</span>
+          <Switch
+            :model-value="Boolean(props.source.loading)"
+            @update:model-value="props.source.loading = $event; emit('change')"
+          />
+        </div>
+      </div>
       <MonacoCodeEditor
         :model-value="headersText"
         language="json"
         height="84px"
         @update:model-value="headersText = $event"
       />
-    </div>
-
-    <!-- Live Request Trigger Bar -->
-    <div class="flex items-center justify-between pt-1 border-t border-border/60">
-      <span class="text-xs text-muted-foreground">
-        启用后将在编辑与预览模式自动发送请求并触发绑定组件回调
-      </span>
-      <Button variant="default" size="xs" @click="emit('test', props.source)">
-        <Play class="h-3.5 w-3.5" />
-        <span>立即发送请求</span>
-      </Button>
     </div>
   </div>
 </template>

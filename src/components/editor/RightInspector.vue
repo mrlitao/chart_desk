@@ -13,6 +13,8 @@ import {
   SendToBack,
   ArrowUp,
   ArrowDown,
+  Lock,
+  Unlock,
   Clock,
   Sparkles,
   HelpCircle
@@ -30,20 +32,22 @@ import { SvgElement } from '@/core/elements/SvgElement'
 import { DataVElement } from '@/core/elements/DataVElement'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
 import {
-  FONT_WEIGHT_OPTIONS,
-  TEXT_ALIGN_OPTIONS,
-  CANVAS_LAYOUT_OPTIONS,
-  TEXT_GRADIENT_TYPE_OPTIONS,
   DATETIME_FORMAT_OPTIONS,
-  DATAV_VARIANT_OPTIONS,
-  DATA_BINDING_MODE_OPTIONS
+  DATAV_VARIANT_OPTIONS
 } from '@/libs/options'
+import {
+  VISUAL_TEXT_ALIGN_OPTIONS,
+  VISUAL_FONT_WEIGHT_OPTIONS,
+  VISUAL_CANVAS_LAYOUT_OPTIONS
+} from '@/libs/visualOptions'
 import { convertUnitValue } from '@/utils/unit'
 import { stringifyJsObject } from '@/utils/jsObjectCodec'
 import Tabs from '@/components/ui/Tabs.vue'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
+import ComboInput from '@/components/ui/ComboInput.vue'
 import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -491,29 +495,25 @@ function updateMultiStyle(key: string, val: any) {
             </Button>
           </div>
 
-          <!-- Canvas Background Color with Alpha & 10 Gamut Presets -->
-          <div class="flex items-center justify-between gap-2 pt-1">
-            <label class="text-sm font-medium inspector-label">图纸背景色</label>
-            <ColorPicker
-              :model-value="props.engine.canvas.backgroundColor"
-              @update:model-value="props.engine.canvas.backgroundColor = $event; emit('change')"
-            />
-          </div>
-
-          <!-- Canvas Background Image -->
+          <!-- Canvas Background Color & Background Image -->
           <div class="space-y-1.5 pt-1">
             <div class="flex items-center justify-between">
-              <label class="text-sm font-medium inspector-label">图纸背景图 (URL 或上传)</label>
+              <label class="text-sm font-medium inspector-label">背景与底图</label>
               <label class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline">
                 <Upload class="h-3.5 w-3.5" />
                 <span>上传图片</span>
                 <input type="file" accept="image/*" class="sr-only" @change="handleBgImageUpload($event, 'canvas')" />
               </label>
             </div>
-            <div class="flex gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <ColorPicker
+                :model-value="props.engine.canvas.backgroundColor"
+                @update:model-value="props.engine.canvas.backgroundColor = $event; emit('change')"
+              />
               <Input
+                class="flex-1"
                 :model-value="props.engine.canvas.backgroundImage"
-                placeholder="https://... 或上传图片"
+                placeholder="背景图 URL..."
                 @update:model-value="props.engine.canvas.backgroundImage = String($event); emit('change')"
               />
               <Button
@@ -530,15 +530,15 @@ function updateMultiStyle(key: string, val: any) {
           <!-- Canvas Layout & Grid -->
           <div class="grid grid-cols-2 gap-2.5 pt-1">
             <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">图纸布局模式</label>
-              <Select
+              <label class="text-sm font-medium inspector-label">图纸布局</label>
+              <SegmentedControl
                 :model-value="props.engine.canvas.layoutMode"
-                :options="CANVAS_LAYOUT_OPTIONS"
+                :options="VISUAL_CANVAS_LAYOUT_OPTIONS"
                 @update:model-value="props.engine.canvas.layoutMode = $event as any; emit('change')"
               />
             </div>
             <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">网格大小 (px)</label>
+              <label class="text-sm font-medium inspector-label">网格步进 (px)</label>
               <Input
                 type="number"
                 min="5"
@@ -694,46 +694,78 @@ function updateMultiStyle(key: string, val: any) {
       </div>
 
       <!-- Single Tab 1: Position, Alignment to Canvas, Layout Mode, Background -->
-      <div v-if="singleTab === 'layout'" class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
-        <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-          <div class="font-semibold">相对图纸快捷对齐与层级</div>
-          <AlignmentButtonGroup
-            mode="canvas"
-            @align="props.engine.alignSelectedToCanvas($event); emit('change')"
-          />
-
-          <div class="grid grid-cols-4 gap-1.5 pt-1">
-            <Button variant="secondary" size="xs" title="置于顶层" @click="props.engine.bringSelectedToFront(); emit('change')">
-              <BringToFront class="h-3.5 w-3.5" />
-              <span>顶层</span>
-            </Button>
-            <Button variant="secondary" size="xs" title="上移一层" @click="props.engine.bringSelectedForward(); emit('change')">
-              <ArrowUp class="h-3.5 w-3.5" />
-              <span>上移</span>
-            </Button>
-            <Button variant="secondary" size="xs" title="下移一层" @click="props.engine.sendSelectedBackward(); emit('change')">
-              <ArrowDown class="h-3.5 w-3.5" />
-              <span>下移</span>
-            </Button>
-            <Button variant="secondary" size="xs" title="置于底层" @click="props.engine.sendSelectedToBack(); emit('change')">
-              <SendToBack class="h-3.5 w-3.5" />
-              <span>底层</span>
-            </Button>
+      <div v-if="singleTab === 'layout'" class="flex-1 overflow-y-auto p-1 space-y-3 text-sm">
+        <!-- Unified Visual Frame, Alignment & Z-Order Card -->
+        <div class="rounded-lg border border-border/80 bg-background p-3 space-y-2.5 shadow-xs">
+          <!-- Top Bar: Quick Canvas Alignment + Z-Order Icon Group -->
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <AlignmentButtonGroup
+              mode="canvas"
+              @align="props.engine.alignSelectedToCanvas($event); emit('change')"
+            />
+            <div class="inline-flex items-center rounded-md border border-border bg-background divide-x divide-border overflow-hidden">
+              <button
+                type="button"
+                title="置于顶层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                @click="props.engine.bringSelectedToFront(); emit('change')"
+              >
+                <BringToFront class="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                title="上移一层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                @click="props.engine.bringSelectedForward(); emit('change')"
+              >
+                <ArrowUp class="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                title="下移一层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                @click="props.engine.sendSelectedBackward(); emit('change')"
+              >
+                <ArrowDown class="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                title="置于底层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                @click="props.engine.sendSelectedToBack(); emit('change')"
+              >
+                <SendToBack class="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
-        </div>
 
-        <!-- Frame Coordinates & Size -->
-        <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-          <div class="font-semibold">位置与尺寸 (Frame)</div>
-          <div class="space-y-1.5">
-            <label class="text-sm font-medium inspector-label">组件名称</label>
+          <!-- Element Name + Inline Lock Toggle Button -->
+          <div class="flex items-center gap-1.5">
             <Input
+              class="flex-1"
               :model-value="activeElement.name"
+              placeholder="组件名称"
               @update:model-value="activeElement.name = String($event); emit('change')"
             />
+            <button
+              type="button"
+              :title="activeElement.frame.locked ? '已锁定位置尺寸（点击解锁）' : '点击锁定位置与尺寸'"
+              class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer"
+              :class="
+                activeElement.frame.locked
+                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-500'
+                  : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+              "
+              @click="activeElement.frame.locked = !activeElement.frame.locked; emit('change')"
+            >
+              <Lock v-if="activeElement.frame.locked" class="h-4 w-4" />
+              <Unlock v-else class="h-4 w-4" />
+            </button>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="space-y-1.5">
+
+          <!-- Spatial X / Y / W / H / Z / Rotate Grid -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
               <label class="text-sm font-medium inspector-label">X 坐标</label>
               <UnitInput
                 :model-value="activeElement.frame.x"
@@ -744,7 +776,7 @@ function updateMultiStyle(key: string, val: any) {
                 @update:unit="handleElementUnitChange('x', $event as SizeUnit)"
               />
             </div>
-            <div class="space-y-1.5">
+            <div class="space-y-1">
               <label class="text-sm font-medium inspector-label">Y 坐标</label>
               <UnitInput
                 :model-value="activeElement.frame.y"
@@ -755,7 +787,7 @@ function updateMultiStyle(key: string, val: any) {
                 @update:unit="handleElementUnitChange('y', $event as SizeUnit)"
               />
             </div>
-            <div class="space-y-1.5">
+            <div class="space-y-1">
               <label class="text-sm font-medium inspector-label">宽度 (W)</label>
               <UnitInput
                 :model-value="activeElement.frame.width"
@@ -765,7 +797,7 @@ function updateMultiStyle(key: string, val: any) {
                 @update:unit="handleElementUnitChange('width', $event as SizeUnit)"
               />
             </div>
-            <div class="space-y-1.5">
+            <div class="space-y-1">
               <label class="text-sm font-medium inspector-label">高度 (H)</label>
               <UnitInput
                 :model-value="activeElement.frame.height"
@@ -775,16 +807,16 @@ function updateMultiStyle(key: string, val: any) {
                 @update:unit="handleElementUnitChange('height', $event as SizeUnit)"
               />
             </div>
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">层级 (zIndex)</label>
+            <div class="space-y-1">
+              <label class="text-sm font-medium inspector-label">层级 (Z)</label>
               <Input
                 type="number"
                 :model-value="activeElement.frame.zIndex"
                 @update:model-value="activeElement.frame.zIndex = Number($event); emit('change')"
               />
             </div>
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">旋转角度 (°)</label>
+            <div class="space-y-1">
+              <label class="text-sm font-medium inspector-label">旋转 (°)</label>
               <Input
                 type="number"
                 :model-value="activeElement.frame.rotation"
@@ -792,6 +824,7 @@ function updateMultiStyle(key: string, val: any) {
               />
             </div>
           </div>
+
           <div class="flex items-center gap-1.5 pt-0.5">
             <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(33.33, 50, '%')">
               33%×50%
@@ -802,13 +835,6 @@ function updateMultiStyle(key: string, val: any) {
             <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(100, 50, '%')">
               100%×50%
             </Button>
-          </div>
-          <div class="flex items-center justify-between pt-1">
-            <span class="text-sm font-medium inspector-label">锁定组件位置与尺寸</span>
-            <Switch
-              :model-value="activeElement.frame.locked"
-              @update:model-value="activeElement.frame.locked = $event; emit('change')"
-            />
           </div>
         </div>
 
@@ -842,9 +868,9 @@ function updateMultiStyle(key: string, val: any) {
         <template v-else-if="activeElement instanceof TextElement">
           <!-- Basic Typography & Font Family -->
           <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="font-semibold">文字排版与字体配置</div>
+            <div class="font-semibold">文字排版与字体</div>
             <div v-if="!activeElement.textConfig.isDateTime" class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">显示文本内容</label>
+              <label class="text-sm font-medium inspector-label">文本内容</label>
               <Input
                 :model-value="activeElement.textConfig.content"
                 @update:model-value="activeElement.textConfig.content = String($event); emit('change')"
@@ -852,7 +878,7 @@ function updateMultiStyle(key: string, val: any) {
             </div>
 
             <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">文字专属字体 (Apple / Windows 备选)</label>
+              <label class="text-sm font-medium inspector-label">字体</label>
               <Select
                 :model-value="activeElement.textConfig.fontFamily || props.engine.canvas.fontFamily"
                 :options="FONT_FAMILY_PRESETS.map((f) => ({ label: f.label, value: f.value }))"
@@ -860,8 +886,28 @@ function updateMultiStyle(key: string, val: any) {
               />
             </div>
 
+            <!-- Visual Typography Toolbar: Weight + Align -->
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="space-y-1.5">
+              <div class="space-y-1">
+                <label class="text-sm font-medium inspector-label">字重</label>
+                <SegmentedControl
+                  :model-value="activeElement.textConfig.fontWeight"
+                  :options="VISUAL_FONT_WEIGHT_OPTIONS"
+                  @update:model-value="activeElement.textConfig.fontWeight = $event as any; emit('change')"
+                />
+              </div>
+              <div class="space-y-1">
+                <label class="text-sm font-medium inspector-label">对齐</label>
+                <SegmentedControl
+                  :model-value="activeElement.textConfig.textAlign"
+                  :options="VISUAL_TEXT_ALIGN_OPTIONS"
+                  @update:model-value="activeElement.textConfig.textAlign = $event as any; emit('change')"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="space-y-1">
                 <label class="text-sm font-medium inspector-label">字号 (px)</label>
                 <Input
                   type="number"
@@ -873,32 +919,16 @@ function updateMultiStyle(key: string, val: any) {
                   "
                 />
               </div>
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">字重 (fontWeight)</label>
-                <Select
-                  :model-value="activeElement.textConfig.fontWeight"
-                  :options="FONT_WEIGHT_OPTIONS"
-                  @update:model-value="activeElement.textConfig.fontWeight = $event as any; emit('change')"
-                />
-              </div>
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">水平对齐</label>
-                <Select
-                  :model-value="activeElement.textConfig.textAlign"
-                  :options="TEXT_ALIGN_OPTIONS"
-                  @update:model-value="activeElement.textConfig.textAlign = $event as any; emit('change')"
-                />
-              </div>
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">字间距 (px)</label>
+              <div class="space-y-1">
+                <label class="text-sm font-medium inspector-label">字距 (px)</label>
                 <Input
                   type="number"
                   :model-value="activeElement.textConfig.letterSpacing"
                   @update:model-value="activeElement.textConfig.letterSpacing = Number($event); emit('change')"
                 />
               </div>
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">行高倍率 (lineHeight)</label>
+              <div class="space-y-1">
+                <label class="text-sm font-medium inspector-label">行高</label>
                 <Input
                   type="number"
                   step="0.1"
@@ -913,8 +943,8 @@ function updateMultiStyle(key: string, val: any) {
               </div>
             </div>
 
-            <div v-if="!activeElement.textConfig.enableGradient" class="space-y-1.5 pt-1">
-              <label class="text-sm font-medium inspector-label">纯色文字颜色 (含透明度与 10 色域)</label>
+            <div v-if="!activeElement.textConfig.enableGradient" class="flex items-center justify-between pt-1">
+              <label class="text-sm font-medium inspector-label">文字颜色</label>
               <ColorPicker
                 :model-value="activeElement.textConfig.color"
                 @update:model-value="activeElement.textConfig.color = $event; emit('change')"
@@ -927,13 +957,7 @@ function updateMultiStyle(key: string, val: any) {
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5 font-semibold">
                 <Sparkles class="h-4 w-4 text-[#22C55E]" />
-                <span>渐变色文字 (background-clip)</span>
-                <Tooltip
-                  placement="top"
-                  content="基于 -webkit-background-clip: text 实现线性、镜像、径向与锥形多色渐变文字"
-                >
-                  <HelpCircle class="h-3.5 w-3.5 text-muted-foreground hover:text-[#22C55E] cursor-help" />
-                </Tooltip>
+                <span>渐变色文字</span>
               </div>
               <Switch
                 :model-value="Boolean(activeElement.textConfig.enableGradient)"
@@ -944,13 +968,13 @@ function updateMultiStyle(key: string, val: any) {
             <div v-if="activeElement.textConfig.enableGradient" class="space-y-3 border-t border-border pt-3">
               <!-- 8 Multi-group Gradient Presets -->
               <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">多组预设渐变色方案 (一键应用)</label>
+                <label class="text-sm font-medium inspector-label">预设渐变</label>
                 <div class="grid grid-cols-2 gap-1.5">
                   <button
                     v-for="gp in TEXT_GRADIENT_PRESETS"
                     :key="gp.key"
                     type="button"
-                    class="flex flex-col gap-1 rounded border p-1.5 text-left text-xs transition-all hover:border-primary"
+                    class="flex flex-col gap-1 rounded border p-1.5 text-left text-xs transition-all hover:border-primary cursor-pointer"
                     :class="
                       activeElement.textConfig.gradientPresetKey === gp.key
                         ? 'border-primary bg-primary/10'
@@ -969,13 +993,18 @@ function updateMultiStyle(key: string, val: any) {
                 </div>
               </div>
 
-              <!-- Gradient Type & Angle -->
-              <div class="grid grid-cols-2 gap-2.5">
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">渐变方式 (gradientType)</label>
-                  <Select
+              <!-- Visual Gradient Mode Bar + Angle -->
+              <div class="grid grid-cols-3 gap-2">
+                <div class="col-span-2 space-y-1">
+                  <label class="text-sm font-medium inspector-label">渐变模式</label>
+                  <SegmentedControl
                     :model-value="activeElement.textConfig.gradientType || 'linear'"
-                    :options="TEXT_GRADIENT_TYPE_OPTIONS"
+                    :options="[
+                      { value: 'linear', label: '线性' },
+                      { value: 'mirror', label: '镜像' },
+                      { value: 'radial', label: '径向' },
+                      { value: 'conic', label: '锥形' }
+                    ]"
                     @update:model-value="
                       activeElement.textConfig.gradientType = $event as TextGradientType;
                       emit('change')
@@ -983,7 +1012,7 @@ function updateMultiStyle(key: string, val: any) {
                   />
                 </div>
                 <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">渐变角度 (0° ~ 360°)</label>
+                  <label class="text-sm font-medium inspector-label">角度 (°)</label>
                   <Input
                     type="number"
                     min="0"
@@ -1000,10 +1029,10 @@ function updateMultiStyle(key: string, val: any) {
               <!-- Multi-Stop Color List -->
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
-                  <label class="text-sm font-medium inspector-label">渐变色标节点 (Stops)</label>
+                  <label class="text-sm font-medium inspector-label">色标节点 (0~100%)</label>
                   <Button variant="outline" size="xs" @click="addTextGradientStop">
                     <Plus class="h-3 w-3" />
-                    <span>新增色标</span>
+                    <span>色标</span>
                   </Button>
                 </div>
                 <div
@@ -1011,13 +1040,11 @@ function updateMultiStyle(key: string, val: any) {
                   :key="sIdx"
                   class="flex items-center gap-1.5"
                 >
+                  <ColorPicker
+                    :model-value="stop.color"
+                    @update:model-value="stop.color = $event; emit('change')"
+                  />
                   <div class="flex-1">
-                    <ColorPicker
-                      :model-value="stop.color"
-                      @update:model-value="stop.color = $event; emit('change')"
-                    />
-                  </div>
-                  <div class="w-16 shrink-0">
                     <Input
                       type="number"
                       min="0"
@@ -1045,13 +1072,7 @@ function updateMultiStyle(key: string, val: any) {
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5 font-semibold">
                 <Clock class="h-4 w-4 text-[#22C55E]" />
-                <span>日期时间定时刷新</span>
-                <Tooltip
-                  placement="top"
-                  content="开启后将按设定格式定时自动更新当前系统时间"
-                >
-                  <HelpCircle class="h-3.5 w-3.5 text-muted-foreground hover:text-[#22C55E] cursor-help" />
-                </Tooltip>
+                <span>实时时钟翻牌</span>
               </div>
               <Switch
                 :model-value="Boolean(activeElement.textConfig.isDateTime)"
@@ -1060,24 +1081,37 @@ function updateMultiStyle(key: string, val: any) {
             </div>
 
             <div v-if="activeElement.textConfig.isDateTime" class="space-y-2.5 border-t border-border pt-3">
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">日期时间格式模板</label>
-                <Select
+              <div class="space-y-1">
+                <label class="text-sm font-medium inspector-label" title="支持 YYYY / MM / DD / HH / mm / ss / dddd">
+                  时间格式
+                </label>
+                <ComboInput
                   :model-value="activeElement.textConfig.dateTimeFormat || 'YYYY-MM-DD HH:mm:ss'"
                   :options="DATETIME_FORMAT_OPTIONS"
-                  @update:model-value="activeElement.textConfig.dateTimeFormat = $event; emit('change')"
-                />
-              </div>
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">自定义格式串 (YYYY / MM / DD / HH / mm / ss / dddd)</label>
-                <Input
-                  :model-value="activeElement.textConfig.dateTimeFormat || 'YYYY-MM-DD HH:mm:ss'"
+                  value-type="string"
+                  placeholder="YYYY-MM-DD HH:mm:ss"
                   @update:model-value="activeElement.textConfig.dateTimeFormat = String($event); emit('change')"
                 />
               </div>
-              <div class="grid grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-3 gap-2">
                 <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">刷新周期 (ms)</label>
+                  <label class="text-sm font-medium inspector-label">前缀</label>
+                  <Input
+                    :model-value="activeElement.textConfig.prefixText || ''"
+                    placeholder="可选"
+                    @update:model-value="activeElement.textConfig.prefixText = String($event); emit('change')"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-sm font-medium inspector-label">后缀</label>
+                  <Input
+                    :model-value="activeElement.textConfig.suffixText || ''"
+                    placeholder="可选"
+                    @update:model-value="activeElement.textConfig.suffixText = String($event); emit('change')"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-sm font-medium inspector-label">周期 (ms)</label>
                   <Input
                     type="number"
                     min="200"
@@ -1089,34 +1123,18 @@ function updateMultiStyle(key: string, val: any) {
                     "
                   />
                 </div>
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">前缀文本 (可选)</label>
-                  <Input
-                    :model-value="activeElement.textConfig.prefixText || ''"
-                    placeholder="如：当前时间"
-                    @update:model-value="activeElement.textConfig.prefixText = String($event); emit('change')"
-                  />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">后缀文本 (可选)</label>
-                  <Input
-                    :model-value="activeElement.textConfig.suffixText || ''"
-                    placeholder="如：UTC+8"
-                    @update:model-value="activeElement.textConfig.suffixText = String($event); emit('change')"
-                  />
-                </div>
               </div>
             </div>
           </div>
         </template>
 
-        <!-- 3. DataV Component Configuration (Border / Decoration / Button) -->
+        <!-- 3. DataV Component Configuration (Decoration / Button) -->
         <template v-else-if="activeElement instanceof DataVElement">
           <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="font-semibold">DataV 科技组件配置 ({{ activeElement.datavConfig.datavType }})</div>
+            <div class="font-semibold">组件样式 ({{ activeElement.datavConfig.datavType }})</div>
 
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">DataV 预设样式变体</label>
+            <div class="space-y-1">
+              <label class="text-sm font-medium inspector-label">预设变体</label>
               <Select
                 :model-value="activeElement.datavConfig.variant"
                 :options="DATAV_VARIANT_OPTIONS"
@@ -1132,28 +1150,29 @@ function updateMultiStyle(key: string, val: any) {
               />
             </div>
 
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">主色调 (primaryColor - 支持透明度与 10 色域)</label>
-              <ColorPicker
-                :model-value="activeElement.datavConfig.primaryColor"
-                @update:model-value="activeElement.datavConfig.primaryColor = $event; emit('change')"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">副色调 / 流光色 (secondaryColor)</label>
-              <ColorPicker
-                :model-value="activeElement.datavConfig.secondaryColor"
-                @update:model-value="activeElement.datavConfig.secondaryColor = $event; emit('change')"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">内部填充底色 (backgroundColor)</label>
-              <ColorPicker
-                :model-value="activeElement.datavConfig.backgroundColor"
-                @update:model-value="activeElement.datavConfig.backgroundColor = $event; emit('change')"
-              />
+            <!-- 3-Column Visual Color Strip -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="space-y-1">
+                <label class="block text-sm font-medium inspector-label">主色</label>
+                <ColorPicker
+                  :model-value="activeElement.datavConfig.primaryColor"
+                  @update:model-value="activeElement.datavConfig.primaryColor = $event; emit('change')"
+                />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-sm font-medium inspector-label">流光</label>
+                <ColorPicker
+                  :model-value="activeElement.datavConfig.secondaryColor"
+                  @update:model-value="activeElement.datavConfig.secondaryColor = $event; emit('change')"
+                />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-sm font-medium inspector-label">底色</label>
+                <ColorPicker
+                  :model-value="activeElement.datavConfig.backgroundColor"
+                  @update:model-value="activeElement.datavConfig.backgroundColor = $event; emit('change')"
+                />
+              </div>
             </div>
 
             <!-- Title / Button Text Settings -->
@@ -1163,18 +1182,25 @@ function updateMultiStyle(key: string, val: any) {
                 activeElement.datavConfig.variant === 'decoration-7' ||
                 activeElement.datavConfig.variant.startsWith('button-')
               "
-              class="space-y-2.5 border-t border-border pt-2.5"
+              class="space-y-2 border-t border-border pt-2.5"
             >
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">标题 / 按钮显示文字</label>
-                <Input
-                  :model-value="activeElement.datavConfig.title || ''"
-                  @update:model-value="activeElement.datavConfig.title = String($event); emit('change')"
-                />
+              <div class="space-y-1">
+                <label class="text-sm font-medium inspector-label">显示文字</label>
+                <div class="flex items-center gap-1.5">
+                  <Input
+                    class="flex-1"
+                    :model-value="activeElement.datavConfig.title || ''"
+                    @update:model-value="activeElement.datavConfig.title = String($event); emit('change')"
+                  />
+                  <ColorPicker
+                    :model-value="activeElement.datavConfig.textColor || '#f8fafc'"
+                    @update:model-value="activeElement.datavConfig.textColor = $event; emit('change')"
+                  />
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">文字字号 (px)</label>
+                  <label class="text-sm font-medium inspector-label">字号 (px)</label>
                   <Input
                     type="number"
                     :model-value="activeElement.datavConfig.fontSize ?? 15"
@@ -1185,7 +1211,7 @@ function updateMultiStyle(key: string, val: any) {
                   v-if="activeElement.datavConfig.variant === 'border-box-11'"
                   class="space-y-1"
                 >
-                  <label class="text-sm font-medium inspector-label">标题牌宽度 (px)</label>
+                  <label class="text-sm font-medium inspector-label">标题宽 (px)</label>
                   <Input
                     type="number"
                     :model-value="activeElement.datavConfig.titleWidth ?? 210"
@@ -1193,19 +1219,12 @@ function updateMultiStyle(key: string, val: any) {
                   />
                 </div>
               </div>
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">文字颜色</label>
-                <ColorPicker
-                  :model-value="activeElement.datavConfig.textColor || '#f8fafc'"
-                  @update:model-value="activeElement.datavConfig.textColor = $event; emit('change')"
-                />
-              </div>
             </div>
 
             <!-- Animation Duration & Reverse -->
             <div class="grid grid-cols-2 gap-2.5 border-t border-border pt-2.5 items-center">
               <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">动效周期 (秒)</label>
+                <label class="text-sm font-medium inspector-label">动效周期 (s)</label>
                 <Input
                   type="number"
                   step="0.5"
@@ -1234,37 +1253,39 @@ function updateMultiStyle(key: string, val: any) {
         <!-- 4. SVG Icon Component Config -->
         <template v-else-if="activeElement instanceof SvgElement">
           <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="font-semibold">SVG 矢量图标配置</div>
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">图标线条颜色 (含透明度与 10 色域)</label>
-              <ColorPicker
-                :model-value="activeElement.svgConfig.strokeColor"
-                @update:model-value="activeElement.svgConfig.strokeColor = $event; emit('change')"
-              />
+            <div class="font-semibold">SVG 矢量图标</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="space-y-1">
+                <label class="block text-sm font-medium inspector-label">线条色</label>
+                <ColorPicker
+                  :model-value="activeElement.svgConfig.strokeColor"
+                  @update:model-value="activeElement.svgConfig.strokeColor = $event; emit('change')"
+                />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-sm font-medium inspector-label">填充色</label>
+                <ColorPicker
+                  :model-value="activeElement.svgConfig.fillColor"
+                  @update:model-value="activeElement.svgConfig.fillColor = $event; emit('change')"
+                />
+              </div>
+              <div class="space-y-1">
+                <label class="text-sm font-medium inspector-label">线粗</label>
+                <Input
+                  type="number"
+                  step="0.2"
+                  min="0.5"
+                  max="8"
+                  :model-value="activeElement.svgConfig.strokeWidth ?? 1.8"
+                  @update:model-value="
+                    activeElement.svgConfig.strokeWidth = Math.max(0.5, Number($event) || 1.8);
+                    emit('change')
+                  "
+                />
+              </div>
             </div>
             <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">图标背景填充色</label>
-              <ColorPicker
-                :model-value="activeElement.svgConfig.fillColor"
-                @update:model-value="activeElement.svgConfig.fillColor = $event; emit('change')"
-              />
-            </div>
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">线条粗细 (strokeWidth)</label>
-              <Input
-                type="number"
-                step="0.2"
-                min="0.5"
-                max="8"
-                :model-value="activeElement.svgConfig.strokeWidth ?? 1.8"
-                @update:model-value="
-                  activeElement.svgConfig.strokeWidth = Math.max(0.5, Number($event) || 1.8);
-                  emit('change')
-                "
-              />
-            </div>
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">SVG 矢量源码结构</label>
+              <label class="text-sm font-medium inspector-label">SVG 源码</label>
               <MonacoCodeEditor
                 :model-value="activeElement.svgConfig.svgContent"
                 language="html"
@@ -1280,31 +1301,37 @@ function updateMultiStyle(key: string, val: any) {
       <!-- Single Tab 3: Data Protocol Binding & Monaco Callback -->
       <div v-else-if="singleTab === 'data'" class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
         <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-          <div class="font-semibold">数据获取方式</div>
-          <Select
+          <div class="font-semibold">数据源模式</div>
+          <SegmentedControl
             :model-value="activeElement.dataBinding.mode"
-            :options="DATA_BINDING_MODE_OPTIONS"
+            :options="[
+              { value: 'none', label: '静态数据', title: '使用静态 Option 数据' },
+              { value: 'global', label: '全局协议池', title: '复用图纸全局数据源' },
+              { value: 'custom', label: '独立协议', title: '单独配置 HTTP / SSE / MQTT' }
+            ]"
             @update:model-value="setElementBindingMode($event as DataBindingMode)"
           />
 
           <div v-if="activeElement.dataBinding.mode === 'global'" class="space-y-2.5 pt-1">
-            <label class="text-sm font-medium inspector-label">选择全局配置的协议</label>
-            <Select
-              :model-value="activeElement.dataBinding.globalSourceId || ''"
-              :clearable="true"
-              :options="
-                props.engine.canvas.globalDataSources.map((s) => ({
-                  label: `[${s.protocol.toUpperCase()}] ${s.name}`,
-                  value: s.id
-                }))
-              "
-              placeholder="请选择全局数据源..."
-              @update:model-value="activeElement.dataBinding.globalSourceId = $event; emit('change')"
-            />
-            <Button variant="secondary" size="sm" class="w-full" @click="triggerElementDataTest">
-              <Play class="h-4 w-4 text-emerald-400" />
-              <span>触发所选全局协议数据推送</span>
-            </Button>
+            <div class="flex items-center gap-1.5">
+              <Select
+                class="flex-1"
+                :model-value="activeElement.dataBinding.globalSourceId || ''"
+                :clearable="true"
+                :options="
+                  props.engine.canvas.globalDataSources.map((s) => ({
+                    label: `[${s.protocol.toUpperCase()}] ${s.name}`,
+                    value: s.id
+                  }))
+                "
+                placeholder="选择全局数据协议..."
+                @update:model-value="activeElement.dataBinding.globalSourceId = $event; emit('change')"
+              />
+              <Button variant="secondary" size="sm" class="shrink-0" title="触发数据推送" @click="triggerElementDataTest">
+                <Play class="h-3.5 w-3.5 text-emerald-400" />
+                <span>测试</span>
+              </Button>
+            </div>
           </div>
 
           <div
@@ -1327,14 +1354,11 @@ function updateMultiStyle(key: string, val: any) {
           <div class="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2">
             <span class="font-medium flex items-center gap-1.5">
               <Code2 class="h-4 w-4 text-primary" />
-              <span>数据填充回调函数</span>
+              <span>数据映射回调</span>
             </span>
             <Badge variant="outline">(data, option) =&gt; option</Badge>
           </div>
-          <div class="p-2.5 space-y-2">
-            <p class="text-xs text-muted-foreground">
-              鼠标移入下方结构卡片点击激活窗口，编写 JavaScript 将返回的 <code class="font-mono">data</code> 注入到 <code class="font-mono">option</code> 中：
-            </p>
+          <div class="p-2.5">
             <MonacoCodeEditor
               :model-value="activeElement.dataBinding.callbackCode"
               language="javascript"
@@ -1382,32 +1406,32 @@ function updateMultiStyle(key: string, val: any) {
         </div>
 
         <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-          <div class="font-semibold">批量容器外观与背景设置</div>
-          <div class="space-y-1.5">
-            <label class="text-sm font-medium inspector-label">批量背景色 (含透明度与 10 色域)</label>
-            <ColorPicker
-              :model-value="selectedElements[0]?.style.backgroundColor || 'rgba(24, 24, 27, 0.75)'"
-              @update:model-value="updateMultiStyle('backgroundColor', $event)"
-            />
-          </div>
+          <div class="font-semibold">批量容器外观</div>
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <label class="text-sm font-medium inspector-label">批量背景图</label>
+              <label class="text-sm font-medium inspector-label">背景与底图</label>
               <label class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline">
                 <Upload class="h-3.5 w-3.5" />
                 <span>上传图片</span>
                 <input type="file" accept="image/*" class="sr-only" @change="handleBgImageUpload($event, 'multi')" />
               </label>
             </div>
-            <Input
-              :model-value="selectedElements[0]?.style.backgroundImage || ''"
-              placeholder="输入背景图 URL 批量应用..."
-              @update:model-value="updateMultiStyle('backgroundImage', String($event))"
-            />
+            <div class="flex items-center gap-1.5">
+              <ColorPicker
+                :model-value="selectedElements[0]?.style.backgroundColor || 'rgba(24, 24, 27, 0.75)'"
+                @update:model-value="updateMultiStyle('backgroundColor', $event)"
+              />
+              <Input
+                class="flex-1"
+                :model-value="selectedElements[0]?.style.backgroundImage || ''"
+                placeholder="批量背景图 URL..."
+                @update:model-value="updateMultiStyle('backgroundImage', String($event))"
+              />
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">批量圆角 (px)</label>
+              <label class="text-sm font-medium inspector-label">圆角 (px)</label>
               <Input
                 type="number"
                 min="0"
@@ -1416,7 +1440,7 @@ function updateMultiStyle(key: string, val: any) {
               />
             </div>
             <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">批量内边距 (px)</label>
+              <label class="text-sm font-medium inspector-label">内边距 (px)</label>
               <Input
                 type="number"
                 min="0"

@@ -20,27 +20,15 @@ import { OptionMerger } from '@/core/option/OptionMerger'
 import { ECHARTS_THEME_PRESETS, type EChartsThemeStylePreset } from '@/core/option/echartsThemes'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
 import {
-  ORIENT_OPTIONS,
   PX_ONLY_UNIT_OPTIONS,
-  TOOLBOX_IMAGE_TYPE_OPTIONS,
   DATAZOOM_FILTER_MODE_OPTIONS,
   DATAZOOM_TRIGGER_OPTIONS,
-  LEGEND_ALIGN_OPTIONS,
-  LEGEND_TYPE_OPTIONS,
-  LEGEND_ICON_OPTIONS,
-  RADAR_SHAPE_OPTIONS,
   SINGLE_AXIS_TYPE_OPTIONS,
   POSITION_LEFT_OPTIONS,
   POSITION_TOP_OPTIONS,
   POSITION_EDGE_OPTIONS,
   LEGEND_SIZE_OPTIONS,
-  ECHARTS_RENDERER_OPTIONS,
-  ANIMATION_EASING_OPTIONS,
-  FONT_WEIGHT_OPTIONS,
-  FONT_STYLE_OPTIONS,
-  TOOLTIP_TRIGGER_OPTIONS,
-  AXIS_POINTER_TYPE_OPTIONS,
-  VISUAL_MAP_TYPE_OPTIONS
+  ANIMATION_EASING_OPTIONS
 } from '@/libs/options'
 import {
   getNestedValue,
@@ -52,12 +40,21 @@ import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import ComboInput from '@/components/ui/ComboInput.vue'
 import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import PositionGridPicker from '@/components/ui/PositionGridPicker.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
+import {
+  VISUAL_ORIENT_OPTIONS,
+  VISUAL_FONT_WEIGHT_OPTIONS,
+  VISUAL_FONT_STYLE_OPTIONS,
+  VISUAL_RENDERER_OPTIONS,
+  VISUAL_LEGEND_ICON_OPTIONS
+} from '@/libs/visualOptions'
 import SeriesItemEditor from './SeriesItemEditor.vue'
 import AxisConfigEditor from './AxisConfigEditor.vue'
 import OptionSection from './OptionSection.vue'
@@ -714,10 +711,10 @@ async function scrollToOptionGroup(key: string) {
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">渲染器 (renderer)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">渲染引擎</label>
+          <SegmentedControl
             :model-value="props.renderer || 'canvas'"
-            :options="ECHARTS_RENDERER_OPTIONS"
+            :options="VISUAL_RENDERER_OPTIONS"
             @update:model-value="emit('update:renderer', $event as EChartsRendererType); emit('change')"
           />
         </div>
@@ -725,7 +722,7 @@ async function scrollToOptionGroup(key: string) {
           <label class="text-sm font-medium inspector-label">局部替换 (replaceMerge)</label>
           <Input
             :model-value="replaceMergeText"
-            placeholder="如 series 或 xAxis, series"
+            placeholder="series, xAxis"
             @update:model-value="handleReplaceMergeInput"
           />
         </div>
@@ -758,8 +755,8 @@ async function scrollToOptionGroup(key: string) {
     <OptionSection
       v-if="props.mode === 'instance'"
       group-key="series"
-      title="数据系列配置 (series 数组)"
-      :badge="`${seriesList.length} 个系列`"
+      title="数据系列"
+      :badge="`${seriesList.length}`"
       badge-variant="default"
       :open="openSections.series"
       body-class="border-t border-border p-3 space-y-3 bg-card/50"
@@ -768,15 +765,12 @@ async function scrollToOptionGroup(key: string) {
       <template #icon>
         <Layers class="h-4 w-4 text-primary shrink-0" />
       </template>
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium inspector-label">
-            支持多系列叠加（如折柱混合、多柱对比、多折线）
-          </span>
-          <Button variant="outline" size="xs" @click="addSeriesItem">
-            <Plus class="h-3.5 w-3.5 text-primary" />
-            <span>新增系列</span>
-          </Button>
-        </div>
+      <template #header-extra>
+        <Button variant="outline" size="xs" class="h-6 px-2" @click.stop="addSeriesItem">
+          <Plus class="h-3 w-3 text-primary" />
+          <span>新增系列</span>
+        </Button>
+      </template>
 
         <div class="space-y-2">
           <div
@@ -841,7 +835,7 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="palette"
-      title="调色板、主题风格与动画 (Style & Theme)"
+      title="主题、调色盘与动画"
       :open="openSections.palette"
       body-class="border-t border-border p-3 space-y-3 bg-card/50"
       @toggle="toggleSection('palette')"
@@ -851,9 +845,7 @@ async function scrollToOptionGroup(key: string) {
       </template>
         <!-- 20 Official & Curated Theme Style Presets -->
         <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">
-            预设主题风格备选 (点击一键应用调色盘与坐标系配色)
-          </label>
+          <label class="text-sm font-medium inspector-label">主题风格预设</label>
           <div class="grid grid-cols-2 gap-1.5">
             <button
               v-for="theme in ECHARTS_THEME_PRESETS"
@@ -966,15 +958,12 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="textStyle"
-      title="全局文本与字体样式 (textStyle)"
-      badge="option.textStyle"
+      title="全局字体与文本"
       :open="openSections.textStyle"
       @toggle="toggleSection('textStyle')"
     >
         <div class="space-y-1.5">
-          <label class="text-sm font-medium inspector-label">
-            字体系列 (textStyle.fontFamily，覆盖 macOS / Windows 常用字体)
-          </label>
+          <label class="text-sm font-medium inspector-label">字体系列 (fontFamily)</label>
           <Select
             :model-value="getNested(['textStyle', 'fontFamily'], FONT_FAMILY_PRESETS[0].value)"
             :options="FONT_FAMILY_PRESETS.map((f) => ({ label: f.label, value: f.value }))"
@@ -983,14 +972,14 @@ async function scrollToOptionGroup(key: string) {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">文本颜色 (color)</label>
+            <label class="text-sm font-medium inspector-label">文本颜色</label>
             <ColorPicker
               :model-value="getNested(['textStyle', 'color'], '#a1a1aa')"
               @update:model-value="setNested(['textStyle', 'color'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">基础字号 (fontSize)</label>
+            <label class="text-sm font-medium inspector-label">基础字号</label>
             <Input
               type="number"
               min="10"
@@ -1000,20 +989,20 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-[4fr_3fr] gap-2">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">字体粗细 (fontWeight)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">字重</label>
+            <SegmentedControl
               :model-value="String(getNested(['textStyle', 'fontWeight'], 'normal'))"
-              :options="FONT_WEIGHT_OPTIONS"
+              :options="VISUAL_FONT_WEIGHT_OPTIONS"
               @update:model-value="setNested(['textStyle', 'fontWeight'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">字体风格 (fontStyle)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">字形</label>
+            <SegmentedControl
               :model-value="String(getNested(['textStyle', 'fontStyle'], 'normal'))"
-              :options="FONT_STYLE_OPTIONS"
+              :options="VISUAL_FONT_STYLE_OPTIONS"
               @update:model-value="setNested(['textStyle', 'fontStyle'], $event)"
             />
           </div>
@@ -1025,81 +1014,82 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="title"
-      title="标题组件配置 (title)"
-      badge="option.title"
+      title="标题组件"
       :open="openSections.title"
       @toggle="toggleSection('title')"
     >
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium inspector-label">显示标题 (title.show)</span>
+      <template #header-extra>
+        <div title="显示/隐藏标题 (title.show)" @click.stop>
           <Switch
             :model-value="getNested(['title', 'show'], true)"
             @update:model-value="setNested(['title', 'show'], $event)"
           />
         </div>
+      </template>
         <template v-if="props.mode === 'instance'">
-          <div class="space-y-1.5">
-            <label class="text-sm font-medium inspector-label">主标题文本 (text)</label>
-            <Input
-              :model-value="getNested(['title', 'text'], '')"
-              placeholder="输入图表主标题..."
-              @update:model-value="setNested(['title', 'text'], String($event))"
-            />
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">主标题</label>
+            <div class="flex items-center gap-1.5">
+              <Input
+                class="flex-1"
+                :model-value="getNested(['title', 'text'], '')"
+                placeholder="输入图表主标题..."
+                @update:model-value="setNested(['title', 'text'], String($event))"
+              />
+              <ColorPicker
+                :model-value="getNested(['title', 'textStyle', 'color'], '#f4f4f5')"
+                @update:model-value="setNested(['title', 'textStyle', 'color'], $event)"
+              />
+            </div>
           </div>
-          <div class="space-y-1.5">
-            <label class="text-sm font-medium inspector-label">副标题文本 (subtext)</label>
-            <Input
-              :model-value="getNested(['title', 'subtext'], '')"
-              placeholder="输入副标题..."
-              @update:model-value="setNested(['title', 'subtext'], String($event))"
-            />
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">副标题</label>
+            <div class="flex items-center gap-1.5">
+              <Input
+                class="flex-1"
+                :model-value="getNested(['title', 'subtext'], '')"
+                placeholder="输入副标题..."
+                @update:model-value="setNested(['title', 'subtext'], String($event))"
+              />
+              <ColorPicker
+                :model-value="getNested(['title', 'subtextStyle', 'color'], '#a1a1aa')"
+                @update:model-value="setNested(['title', 'subtextStyle', 'color'], $event)"
+              />
+            </div>
           </div>
         </template>
-        <div class="grid grid-cols-2 gap-2.5">
+        <div v-else class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">左侧位置 (left)</label>
-            <ComboInput
-              :model-value="getNested(['title', 'left'], 'left')"
-              :options="POSITION_LEFT_OPTIONS"
-              value-type="auto"
-              placeholder="left / center / 20"
-              @update:model-value="setNested(['title', 'left'], $event === '' ? 'auto' : $event)"
+            <label class="text-sm font-medium inspector-label">主标题颜色</label>
+            <ColorPicker
+              :model-value="getNested(['title', 'textStyle', 'color'], '#f4f4f5')"
+              @update:model-value="setNested(['title', 'textStyle', 'color'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">顶部位置 (top)</label>
-            <ComboInput
-              :model-value="getNested(['title', 'top'], 6)"
-              :options="POSITION_TOP_OPTIONS"
-              value-type="auto"
-              placeholder="6 / top / 10%"
-              @update:model-value="setNested(['title', 'top'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">右侧位置 (right)</label>
-            <ComboInput
-              :model-value="getNested(['title', 'right'], 'auto')"
-              :options="POSITION_EDGE_OPTIONS"
-              value-type="auto"
-              placeholder="auto / 20 / 10%"
-              @update:model-value="setNested(['title', 'right'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">底部位置 (bottom)</label>
-            <ComboInput
-              :model-value="getNested(['title', 'bottom'], 'auto')"
-              :options="POSITION_EDGE_OPTIONS"
-              value-type="auto"
-              placeholder="auto / 20 / 10%"
-              @update:model-value="setNested(['title', 'bottom'], $event === '' ? 'auto' : $event)"
+            <label class="text-sm font-medium inspector-label">副标题颜色</label>
+            <ColorPicker
+              :model-value="getNested(['title', 'subtextStyle', 'color'], '#a1a1aa')"
+              @update:model-value="setNested(['title', 'subtextStyle', 'color'], $event)"
             />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
+
+        <!-- Visual 3x3 9-Grid Position Matrix + L/T/R/B Offsets -->
+        <PositionGridPicker
+          :left="getNested(['title', 'left'], 'left')"
+          :top="getNested(['title', 'top'], 6)"
+          :right="getNested(['title', 'right'], 'auto')"
+          :bottom="getNested(['title', 'bottom'], 'auto')"
+          @update:left="setNested(['title', 'left'], $event)"
+          @update:top="setNested(['title', 'top'], $event)"
+          @update:right="setNested(['title', 'right'], $event)"
+          @update:bottom="setNested(['title', 'bottom'], $event)"
+        />
+
+        <div class="grid grid-cols-3 gap-2">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">主标题字号 (fontSize)</label>
+            <label class="text-sm font-medium inspector-label">主字号</label>
             <Input
               type="number"
               :model-value="getNested(['title', 'textStyle', 'fontSize'], 14)"
@@ -1107,7 +1097,15 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">主副间距 (itemGap)</label>
+            <label class="text-sm font-medium inspector-label">副字号</label>
+            <Input
+              type="number"
+              :model-value="getNested(['title', 'subtextStyle', 'fontSize'], 11)"
+              @update:model-value="setNested(['title', 'subtextStyle', 'fontSize'], Number($event))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">主副距</label>
             <Input
               type="number"
               :model-value="getNested(['title', 'itemGap'], 6)"
@@ -1115,36 +1113,12 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">主标题字重 (fontWeight)</label>
-            <Select
-              :model-value="String(getNested(['title', 'textStyle', 'fontWeight'], 600))"
-              :options="FONT_WEIGHT_OPTIONS"
-              @update:model-value="setNested(['title', 'textStyle', 'fontWeight'], $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">副标题字号 (fontSize)</label>
-            <Input
-              type="number"
-              :model-value="getNested(['title', 'subtextStyle', 'fontSize'], 11)"
-              @update:model-value="setNested(['title', 'subtextStyle', 'fontSize'], Number($event))"
-            />
-          </div>
-        </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">主标题文字颜色 (textStyle.color)</label>
-          <ColorPicker
-            :model-value="getNested(['title', 'textStyle', 'color'], '#f4f4f5')"
-            @update:model-value="setNested(['title', 'textStyle', 'color'], $event)"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">副标题文字颜色 (subtextStyle.color)</label>
-          <ColorPicker
-            :model-value="getNested(['title', 'subtextStyle', 'color'], '#a1a1aa')"
-            @update:model-value="setNested(['title', 'subtextStyle', 'color'], $event)"
+          <label class="text-sm font-medium inspector-label">标题字重</label>
+          <SegmentedControl
+            :model-value="String(getNested(['title', 'textStyle', 'fontWeight'], 600))"
+            :options="VISUAL_FONT_WEIGHT_OPTIONS"
+            @update:model-value="setNested(['title', 'textStyle', 'fontWeight'], $event)"
           />
         </div>
     </OptionSection>
@@ -1154,51 +1128,73 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="legend"
-      title="图例组件配置 (legend)"
-      badge="option.legend"
+      title="图例组件"
       :open="openSections.legend"
       @toggle="toggleSection('legend')"
     >
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium inspector-label">显示图例 (show)</span>
+      <template #header-extra>
+        <div title="显示/隐藏图例 (legend.show)" @click.stop>
           <Switch
             :model-value="getNested(['legend', 'show'], true)"
             @update:model-value="setNested(['legend', 'show'], $event)"
           />
         </div>
+      </template>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">图例类型 (type)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">类型</label>
+            <SegmentedControl
               :model-value="getNested(['legend', 'type'], 'plain')"
-              :options="LEGEND_TYPE_OPTIONS"
+              :options="[
+                { value: 'plain', label: '常规', title: '普通图例 (plain)' },
+                { value: 'scroll', label: '翻页', title: '可滚动翻页 (scroll)' }
+              ]"
               @update:model-value="setNested(['legend', 'type'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">布局朝向 (orient)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">朝向</label>
+            <SegmentedControl
               :model-value="getNested(['legend', 'orient'], 'horizontal')"
-              :options="ORIENT_OPTIONS"
+              :options="VISUAL_ORIENT_OPTIONS"
               @update:model-value="setNested(['legend', 'orient'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">标记图形 (icon)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">标记图形</label>
+            <SegmentedControl
               :model-value="getNested(['legend', 'icon'], 'roundRect')"
-              :options="LEGEND_ICON_OPTIONS"
+              :options="VISUAL_LEGEND_ICON_OPTIONS"
               @update:model-value="setNested(['legend', 'icon'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">文本对齐 (align)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">文本对齐</label>
+            <SegmentedControl
               :model-value="getNested(['legend', 'align'], 'auto')"
-              :options="LEGEND_ALIGN_OPTIONS"
+              :options="[
+                { value: 'auto', label: '自动' },
+                { value: 'left', label: '左' },
+                { value: 'right', label: '右' }
+              ]"
               @update:model-value="setNested(['legend', 'align'], $event)"
             />
           </div>
+        </div>
+
+        <!-- Visual 3x3 9-Grid Position Matrix for Legend -->
+        <PositionGridPicker
+          :left="getNested(['legend', 'left'], 'auto')"
+          :top="getNested(['legend', 'top'], 'auto')"
+          :right="getNested(['legend', 'right'], 'auto')"
+          :bottom="getNested(['legend', 'bottom'], 'auto')"
+          @update:left="setNested(['legend', 'left'], $event)"
+          @update:top="setNested(['legend', 'top'], $event)"
+          @update:right="setNested(['legend', 'right'], $event)"
+          @update:bottom="setNested(['legend', 'bottom'], $event)"
+        />
+
+        <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">图例间距 (itemGap)</label>
             <UnitInput
@@ -1220,7 +1216,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">标记宽度 (itemWidth)</label>
+            <label class="text-sm font-medium inspector-label">标记宽 (itemWidth)</label>
             <UnitInput
               :model-value="Number(getNested(['legend', 'itemWidth'], 25))"
               unit="px"
@@ -1230,7 +1226,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">标记高度 (itemHeight)</label>
+            <label class="text-sm font-medium inspector-label">标记高 (itemHeight)</label>
             <UnitInput
               :model-value="Number(getNested(['legend', 'itemHeight'], 14))"
               unit="px"
@@ -1240,70 +1236,28 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">组件宽度 (width)</label>
+            <label class="text-sm font-medium inspector-label">组件宽 (width)</label>
             <ComboInput
               :model-value="getNested(['legend', 'width'], 'auto')"
               :options="LEGEND_SIZE_OPTIONS"
               value-type="auto"
-              placeholder="auto / 80% / 300"
+              placeholder="auto / 80%"
               @update:model-value="setNested(['legend', 'width'], $event === '' ? 'auto' : $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">组件高度 (height)</label>
+            <label class="text-sm font-medium inspector-label">组件高 (height)</label>
             <ComboInput
               :model-value="getNested(['legend', 'height'], 'auto')"
               :options="LEGEND_SIZE_OPTIONS"
               value-type="auto"
-              placeholder="auto / 50% / 200"
+              placeholder="auto / 50%"
               @update:model-value="setNested(['legend', 'height'], $event === '' ? 'auto' : $event)"
             />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">左侧距离 (left)</label>
-            <ComboInput
-              :model-value="getNested(['legend', 'left'], 'auto')"
-              :options="POSITION_LEFT_OPTIONS"
-              value-type="auto"
-              placeholder="20 / 20% / left"
-              @update:model-value="setNested(['legend', 'left'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">顶部距离 (top)</label>
-            <ComboInput
-              :model-value="getNested(['legend', 'top'], 'auto')"
-              :options="POSITION_TOP_OPTIONS"
-              value-type="auto"
-              placeholder="20 / 20% / top"
-              @update:model-value="setNested(['legend', 'top'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">右侧距离 (right)</label>
-            <ComboInput
-              :model-value="getNested(['legend', 'right'], 'auto')"
-              :options="POSITION_EDGE_OPTIONS"
-              value-type="auto"
-              placeholder="20 / 20% / auto"
-              @update:model-value="setNested(['legend', 'right'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">底部距离 (bottom)</label>
-            <ComboInput
-              :model-value="getNested(['legend', 'bottom'], 'auto')"
-              :options="POSITION_EDGE_OPTIONS"
-              value-type="auto"
-              placeholder="20 / 20% / auto"
-              @update:model-value="setNested(['legend', 'bottom'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">图例文字颜色 (textStyle.color)</label>
+        <div class="flex items-center justify-between pt-1">
+          <label class="text-sm font-medium inspector-label">文字颜色</label>
           <ColorPicker
             :model-value="getNested(['legend', 'textStyle', 'color'], '#a1a1aa')"
             @update:model-value="setNested(['legend', 'textStyle', 'color'], $event)"
@@ -1316,63 +1270,71 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="tooltip"
-      title="提示框与指示器 (tooltip)"
-      badge="option.tooltip"
+      title="提示框与指示器"
       :open="openSections.tooltip"
       @toggle="toggleSection('tooltip')"
     >
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium inspector-label">显示提示框 (tooltip.show)</span>
+      <template #header-extra>
+        <div title="显示/隐藏提示框 (tooltip.show)" @click.stop>
           <Switch
             :model-value="getNested(['tooltip', 'show'], true)"
             @update:model-value="setNested(['tooltip', 'show'], $event)"
           />
         </div>
+      </template>
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">触发类型 (trigger)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">触发方式</label>
+            <SegmentedControl
               :model-value="getNested(['tooltip', 'trigger'], 'axis')"
-              :options="TOOLTIP_TRIGGER_OPTIONS"
+              :options="[
+                { value: 'axis', label: '轴' },
+                { value: 'item', label: '项' },
+                { value: 'none', label: '无' }
+              ]"
               @update:model-value="setNested(['tooltip', 'trigger'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">指示器类型 (axisPointer)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">指示器</label>
+            <SegmentedControl
               :model-value="getNested(['tooltip', 'axisPointer', 'type'], 'line')"
-              :options="AXIS_POINTER_TYPE_OPTIONS"
+              :options="[
+                { value: 'line', label: '线', title: '直线指示器 (line)' },
+                { value: 'shadow', label: '影', title: '阴影指示器 (shadow)' },
+                { value: 'cross', label: '十', title: '十字准星 (cross)' },
+                { value: 'none', label: '无', title: '无指示器 (none)' }
+              ]"
               @update:model-value="setNested(['tooltip', 'axisPointer', 'type'], $event)"
             />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
+
+        <!-- 4-Column Visual Appearance Strip: 背景 / 文字 / 框色 / 框宽 -->
+        <div class="grid grid-cols-4 gap-2">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">提示框背景色 (backgroundColor)</label>
+            <label class="block text-sm font-medium inspector-label">背景</label>
             <ColorPicker
               :model-value="getNested(['tooltip', 'backgroundColor'], 'rgba(24, 24, 27, 0.94)')"
               @update:model-value="setNested(['tooltip', 'backgroundColor'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">提示框文字颜色 (textStyle.color)</label>
+            <label class="block text-sm font-medium inspector-label">文字</label>
             <ColorPicker
               :model-value="getNested(['tooltip', 'textStyle', 'color'], '#f4f4f5')"
               @update:model-value="setNested(['tooltip', 'textStyle', 'color'], $event)"
             />
           </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">边框颜色 (borderColor)</label>
+            <label class="block text-sm font-medium inspector-label">框色</label>
             <ColorPicker
               :model-value="getNested(['tooltip', 'borderColor'], '#27272a')"
               @update:model-value="setNested(['tooltip', 'borderColor'], $event)"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">边框宽度 (borderWidth)</label>
+            <label class="text-sm font-medium inspector-label">框宽</label>
             <Input
               type="number"
               min="0"
@@ -1393,7 +1355,7 @@ async function scrollToOptionGroup(key: string) {
         <!-- Tooltip Formatter (Template String or JS Callback Function) -->
         <div class="space-y-1.5 pt-1 border-t border-border/60">
           <div class="flex items-center justify-between">
-            <label class="text-sm font-medium inspector-label">
+            <label class="text-sm font-medium inspector-label" title="支持模板 {b}: {c} 或函数 (params) => ...">
               内容格式器 (formatter)
             </label>
             <button
@@ -1412,9 +1374,6 @@ async function scrollToOptionGroup(key: string) {
             title="编辑 tooltip.formatter（支持字符串模板如 {b}: {c} 或回调函数 (params) => ...）"
             @update:model-value="setNested(['tooltip', 'formatter'], $event)"
           />
-          <p class="text-[11px] text-muted-foreground leading-snug">
-            支持模板 <code class="font-mono">{b}: {c}</code> 或函数 <code class="font-mono">(params) =&gt; `${params.name}: ${params.value}`</code>
-          </p>
         </div>
     </OptionSection>
 
@@ -1423,8 +1382,7 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="grid"
-      title="直角坐标系网格与边距 (grid)"
-      badge="option.grid"
+      title="坐标系网格与边距"
       :open="openSections.grid"
       @toggle="toggleSection('grid')"
     >
@@ -1466,45 +1424,47 @@ async function scrollToOptionGroup(key: string) {
             </button>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">上 (top)</label>
+        <!-- Spatial Box-Model Layout for Grid Margins (Top / Left / Right / Bottom) -->
+        <div class="flex flex-col items-center gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-2">
+          <div class="w-24" title="上边距 (grid.top)">
             <ComboInput
               :model-value="getGridNested(['top'], '')"
               :options="POSITION_TOP_OPTIONS"
               value-type="auto"
-              placeholder="默认 / 44 / 10% / top"
+              placeholder="top (60)"
               @update:model-value="setGridNested(['top'], $event === '' ? undefined : $event)"
             />
           </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">右 (right)</label>
-            <ComboInput
-              :model-value="getGridNested(['right'], '')"
-              :options="POSITION_EDGE_OPTIONS"
-              value-type="auto"
-              placeholder="默认 / 16 / 10%"
-              @update:model-value="setGridNested(['right'], $event === '' ? undefined : $event)"
-            />
+          <div class="flex w-full items-center justify-between gap-1.5">
+            <div class="w-24 shrink-0" title="左边距 (grid.left)">
+              <ComboInput
+                :model-value="getGridNested(['left'], '')"
+                :options="POSITION_LEFT_OPTIONS"
+                value-type="auto"
+                placeholder="left (16)"
+                @update:model-value="setGridNested(['left'], $event === '' ? undefined : $event)"
+              />
+            </div>
+            <div class="flex h-8 flex-1 items-center justify-center whitespace-nowrap rounded border border-dashed border-border/90 bg-background/50 px-1 text-[11px] font-mono text-muted-foreground">
+              #{{ activeGridIndex + 1 }}
+            </div>
+            <div class="w-24 shrink-0" title="右边距 (grid.right)">
+              <ComboInput
+                :model-value="getGridNested(['right'], '')"
+                :options="POSITION_EDGE_OPTIONS"
+                value-type="auto"
+                placeholder="right (16)"
+                @update:model-value="setGridNested(['right'], $event === '' ? undefined : $event)"
+              />
+            </div>
           </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">下 (bottom)</label>
+          <div class="w-24" title="下边距 (grid.bottom)">
             <ComboInput
               :model-value="getGridNested(['bottom'], '')"
               :options="POSITION_EDGE_OPTIONS"
               value-type="auto"
-              placeholder="默认 / 16 / 10%"
+              placeholder="bottom (16)"
               @update:model-value="setGridNested(['bottom'], $event === '' ? undefined : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">左 (left)</label>
-            <ComboInput
-              :model-value="getGridNested(['left'], '')"
-              :options="POSITION_LEFT_OPTIONS"
-              value-type="auto"
-              placeholder="默认 / 16 / 10% / left"
-              @update:model-value="setGridNested(['left'], $event === '' ? undefined : $event)"
             />
           </div>
         </div>
@@ -1522,8 +1482,7 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="xAxis"
-      title="X 轴详细配置 (xAxis)"
-      badge="option.xAxis"
+      title="X 坐标轴"
       :open="openSections.xAxis"
       body-class="border-t border-border p-3 bg-card/50"
       @toggle="toggleSection('xAxis')"
@@ -1542,8 +1501,7 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="yAxis"
-      title="Y 轴详细配置 (yAxis)"
-      badge="option.yAxis"
+      title="Y 坐标轴"
       :open="openSections.yAxis"
       body-class="border-t border-border p-3 bg-card/50"
       @toggle="toggleSection('yAxis')"
@@ -1562,18 +1520,18 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="visualMap"
-      title="视觉映射组件 (visualMap)"
-      badge="option.visualMap"
+      title="视觉映射"
       :open="openSections.visualMap"
       @toggle="toggleSection('visualMap')"
     >
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium inspector-label">启用视觉映射 (visualMap)</span>
+      <template #header-extra>
+        <div title="启用/关闭视觉映射 (visualMap)" @click.stop>
           <Switch
             :model-value="Boolean(props.option.visualMap)"
             @update:model-value="
               if ($event) {
                 props.option.visualMap = { show: true, type: 'continuous', min: 0, max: 100, orient: 'vertical', left: 'left', bottom: 'bottom', inRange: { color: ['#1e3a8a', '#22C55E', '#fde047'] } };
+                openSections.visualMap = true;
               } else {
                 delete props.option.visualMap;
               }
@@ -1581,6 +1539,7 @@ async function scrollToOptionGroup(key: string) {
             "
           />
         </div>
+      </template>
         <template v-if="Boolean(props.option.visualMap)">
           <div class="flex items-center justify-between">
             <span class="text-sm font-medium inspector-label">显示映射条 (visualMap.show)</span>
@@ -1591,18 +1550,21 @@ async function scrollToOptionGroup(key: string) {
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1">
-              <label class="text-sm font-medium inspector-label">映射类型 (type)</label>
-              <Select
+              <label class="text-sm font-medium inspector-label">映射类型</label>
+              <SegmentedControl
                 :model-value="getNested(['visualMap', 'type'], 'continuous')"
-                :options="VISUAL_MAP_TYPE_OPTIONS"
+                :options="[
+                  { value: 'continuous', label: '连续' },
+                  { value: 'piecewise', label: '分段' }
+                ]"
                 @update:model-value="setNested(['visualMap', 'type'], $event)"
               />
             </div>
             <div class="space-y-1">
-              <label class="text-sm font-medium inspector-label">布局朝向 (orient)</label>
-              <Select
+              <label class="text-sm font-medium inspector-label">朝向</label>
+              <SegmentedControl
                 :model-value="getNested(['visualMap', 'orient'], 'vertical')"
-                :options="ORIENT_OPTIONS"
+                :options="VISUAL_ORIENT_OPTIONS"
                 @update:model-value="setNested(['visualMap', 'orient'], $event)"
               />
             </div>
@@ -1638,37 +1600,39 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <OptionSection
       group-key="toolbox"
-      title="工具栏 (toolbox)"
-      :badge="getNested(['toolbox', 'show'], false) ? '已启用' : undefined"
-      badge-variant="default"
+      title="工具栏"
       :open="openSections.toolbox"
       @toggle="toggleSection('toolbox')"
     >
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium inspector-label">显示工具栏 (show)</label>
-        <Switch
-          :model-value="Boolean(getNested(['toolbox', 'show'], false))"
-          @update:model-value="
-            setNested(['toolbox', 'show'], $event);
-            if ($event && !getNested(['toolbox', 'feature'], null)) {
-              setNested(['toolbox', 'feature'], { saveAsImage: { show: true }, restore: { show: true } });
-            }
-          "
-        />
-      </div>
+      <template #header-extra>
+        <div title="显示/隐藏工具栏 (toolbox.show)" @click.stop>
+          <Switch
+            :model-value="Boolean(getNested(['toolbox', 'show'], false))"
+            @update:model-value="
+              setNested(['toolbox', 'show'], $event);
+              if ($event) {
+                openSections.toolbox = true;
+                if (!getNested(['toolbox', 'feature'], null)) {
+                  setNested(['toolbox', 'feature'], { saveAsImage: { show: true }, restore: { show: true } });
+                }
+              }
+            "
+          />
+        </div>
+      </template>
 
       <template v-if="getNested(['toolbox', 'show'], false)">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">布局朝向 (orient)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">朝向</label>
+            <SegmentedControl
               :model-value="String(getNested(['toolbox', 'orient'], 'horizontal'))"
-              :options="ORIENT_OPTIONS"
+              :options="VISUAL_ORIENT_OPTIONS"
               @update:model-value="setNested(['toolbox', 'orient'], $event)"
             />
           </div>
           <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5 self-end">
-            <label class="text-sm font-medium inspector-label">悬停标题 (showTitle)</label>
+            <label class="text-sm font-medium inspector-label">悬停标题</label>
             <Switch
               :model-value="getNested(['toolbox', 'showTitle'], true) !== false"
               @update:model-value="setNested(['toolbox', 'showTitle'], $event)"
@@ -1699,92 +1663,114 @@ async function scrollToOptionGroup(key: string) {
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">左 (left)</label>
-            <ComboInput
-              :model-value="getNested(['toolbox', 'left'], 'auto')"
-              :options="POSITION_LEFT_OPTIONS"
-              value-type="auto"
-              placeholder="auto / left / 16"
-              @update:model-value="setNested(['toolbox', 'left'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">上 (top)</label>
-            <ComboInput
-              :model-value="getNested(['toolbox', 'top'], 'auto')"
-              :options="POSITION_TOP_OPTIONS"
-              value-type="auto"
-              placeholder="auto / top / 16"
-              @update:model-value="setNested(['toolbox', 'top'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">右 (right)</label>
-            <ComboInput
-              :model-value="getNested(['toolbox', 'right'], 'auto')"
-              :options="POSITION_EDGE_OPTIONS"
-              value-type="auto"
-              placeholder="auto / 16 / 10%"
-              @update:model-value="setNested(['toolbox', 'right'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">下 (bottom)</label>
-            <ComboInput
-              :model-value="getNested(['toolbox', 'bottom'], 'auto')"
-              :options="POSITION_EDGE_OPTIONS"
-              value-type="auto"
-              placeholder="auto / 16 / 10%"
-              @update:model-value="setNested(['toolbox', 'bottom'], $event === '' ? 'auto' : $event)"
-            />
-          </div>
-        </div>
+        <!-- Visual 3x3 9-Grid Position Matrix for Toolbox -->
+        <PositionGridPicker
+          :left="getNested(['toolbox', 'left'], 'auto')"
+          :top="getNested(['toolbox', 'top'], 'auto')"
+          :right="getNested(['toolbox', 'right'], 'auto')"
+          :bottom="getNested(['toolbox', 'bottom'], 'auto')"
+          @update:left="setNested(['toolbox', 'left'], $event)"
+          @update:top="setNested(['toolbox', 'top'], $event)"
+          @update:right="setNested(['toolbox', 'right'], $event)"
+          @update:bottom="setNested(['toolbox', 'bottom'], $event)"
+        />
 
         <div class="border-t border-border pt-2.5 space-y-2">
-          <div class="text-xs font-semibold text-foreground">内置工具项 (feature)</div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
-              <label class="text-sm font-medium inspector-label">保存图片</label>
-              <Switch
-                :model-value="Boolean(getNested(['toolbox', 'feature', 'saveAsImage', 'show'], true))"
-                @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage', 'show'], $event)"
-              />
-            </div>
-            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
-              <label class="text-sm font-medium inspector-label">配置还原</label>
-              <Switch
-                :model-value="Boolean(getNested(['toolbox', 'feature', 'restore', 'show'], true))"
-                @update:model-value="setNested(['toolbox', 'feature', 'restore', 'show'], $event)"
-              />
-            </div>
-            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
-              <label class="text-sm font-medium inspector-label">数据视图</label>
-              <Switch
-                :model-value="Boolean(getNested(['toolbox', 'feature', 'dataView', 'show'], false))"
-                @update:model-value="setNested(['toolbox', 'feature', 'dataView', 'show'], $event)"
-              />
-            </div>
-            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5">
-              <label class="text-sm font-medium inspector-label">框选缩放</label>
-              <Switch
-                :model-value="Boolean(getNested(['toolbox', 'feature', 'dataZoom', 'show'], false))"
-                @update:model-value="setNested(['toolbox', 'feature', 'dataZoom', 'show'], $event)"
-              />
-            </div>
-            <div class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5 col-span-2">
-              <label class="text-sm font-medium inspector-label">动态类型切换 (折线/柱状)</label>
-              <Switch
-                :model-value="Boolean(getNested(['toolbox', 'feature', 'magicType', 'show'], false))"
-                @update:model-value="
-                  setNested(
-                    ['toolbox', 'feature', 'magicType'],
-                    $event ? { show: true, type: ['line', 'bar'] } : { show: false }
-                  )
-                "
-              />
-            </div>
+          <div class="text-xs font-semibold text-foreground">工具项开关 (点击激活)</div>
+          <!-- 5 Interactive Visual Tool Feature Toggle Pills -->
+          <div class="grid grid-cols-5 gap-1">
+            <button
+              type="button"
+              title="保存图片 (saveAsImage)"
+              class="flex flex-col items-center justify-center gap-0.5 rounded border py-1.5 text-[11px] font-medium transition-all cursor-pointer"
+              :class="
+                getNested(['toolbox', 'feature', 'saveAsImage', 'show'], true)
+                  ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E] font-semibold'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              "
+              @click="
+                setNested(
+                  ['toolbox', 'feature', 'saveAsImage', 'show'],
+                  !getNested(['toolbox', 'feature', 'saveAsImage', 'show'], true)
+                )
+              "
+            >
+              <span>存图</span>
+            </button>
+            <button
+              type="button"
+              title="配置还原 (restore)"
+              class="flex flex-col items-center justify-center gap-0.5 rounded border py-1.5 text-[11px] font-medium transition-all cursor-pointer"
+              :class="
+                getNested(['toolbox', 'feature', 'restore', 'show'], true)
+                  ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E] font-semibold'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              "
+              @click="
+                setNested(
+                  ['toolbox', 'feature', 'restore', 'show'],
+                  !getNested(['toolbox', 'feature', 'restore', 'show'], true)
+                )
+              "
+            >
+              <span>还原</span>
+            </button>
+            <button
+              type="button"
+              title="数据视图 (dataView)"
+              class="flex flex-col items-center justify-center gap-0.5 rounded border py-1.5 text-[11px] font-medium transition-all cursor-pointer"
+              :class="
+                getNested(['toolbox', 'feature', 'dataView', 'show'], false)
+                  ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E] font-semibold'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              "
+              @click="
+                setNested(
+                  ['toolbox', 'feature', 'dataView', 'show'],
+                  !getNested(['toolbox', 'feature', 'dataView', 'show'], false)
+                )
+              "
+            >
+              <span>视图</span>
+            </button>
+            <button
+              type="button"
+              title="框选缩放 (dataZoom)"
+              class="flex flex-col items-center justify-center gap-0.5 rounded border py-1.5 text-[11px] font-medium transition-all cursor-pointer"
+              :class="
+                getNested(['toolbox', 'feature', 'dataZoom', 'show'], false)
+                  ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E] font-semibold'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              "
+              @click="
+                setNested(
+                  ['toolbox', 'feature', 'dataZoom', 'show'],
+                  !getNested(['toolbox', 'feature', 'dataZoom', 'show'], false)
+                )
+              "
+            >
+              <span>框选</span>
+            </button>
+            <button
+              type="button"
+              title="动态折柱切换 (magicType)"
+              class="flex flex-col items-center justify-center gap-0.5 rounded border py-1.5 text-[11px] font-medium transition-all cursor-pointer"
+              :class="
+                getNested(['toolbox', 'feature', 'magicType', 'show'], false)
+                  ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E] font-semibold'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              "
+              @click="
+                setNested(
+                  ['toolbox', 'feature', 'magicType'],
+                  !getNested(['toolbox', 'feature', 'magicType', 'show'], false)
+                    ? { show: true, type: ['line', 'bar'] }
+                    : { show: false }
+                )
+              "
+            >
+              <span>折柱</span>
+            </button>
           </div>
 
           <div
@@ -1792,15 +1778,19 @@ async function scrollToOptionGroup(key: string) {
             class="grid grid-cols-2 gap-2.5 pt-1"
           >
             <div class="space-y-1">
-              <label class="text-sm font-medium inspector-label">导出图片格式</label>
-              <Select
+              <label class="text-sm font-medium inspector-label">导出格式</label>
+              <SegmentedControl
                 :model-value="String(getNested(['toolbox', 'feature', 'saveAsImage', 'type'], 'png'))"
-                :options="TOOLBOX_IMAGE_TYPE_OPTIONS"
+                :options="[
+                  { value: 'png', label: 'PNG' },
+                  { value: 'jpeg', label: 'JPG' },
+                  { value: 'svg', label: 'SVG' }
+                ]"
                 @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage', 'type'], $event)"
               />
             </div>
             <div class="space-y-1">
-              <label class="text-sm font-medium inspector-label">导出分辨率倍率</label>
+              <label class="text-sm font-medium inspector-label">像素倍率</label>
               <Input
                 type="number"
                 min="1"
@@ -1816,7 +1806,7 @@ async function scrollToOptionGroup(key: string) {
             v-if="getNested(['toolbox', 'feature', 'dataView', 'show'], false)"
             class="flex items-center justify-between rounded border border-border/60 px-2.5 py-1.5"
           >
-            <label class="text-sm font-medium inspector-label">数据视图只读 (dataView.readOnly)</label>
+            <label class="text-sm font-medium inspector-label">数据视图只读 (readOnly)</label>
             <Switch
               :model-value="Boolean(getNested(['toolbox', 'feature', 'dataView', 'readOnly'], false))"
               @update:model-value="setNested(['toolbox', 'feature', 'dataView', 'readOnly'], $event)"
@@ -1832,28 +1822,31 @@ async function scrollToOptionGroup(key: string) {
     <OptionSection
       v-if="props.mode === 'instance'"
       group-key="dataZoom"
-      title="区域缩放 (dataZoom)"
+      title="区域缩放"
       :badge="hasDataZoom ? '已启用' : undefined"
       badge-variant="default"
       :open="openSections.dataZoom"
       @toggle="toggleSection('dataZoom')"
     >
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium inspector-label">内置滚轮/拖拽缩放 (inside)</label>
-        <Switch :model-value="hasInsideDataZoom" @update:model-value="toggleDataZoom('inside', $event)" />
-      </div>
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium inspector-label">滑块缩放条 (slider)</label>
-        <Switch :model-value="hasSliderDataZoom" @update:model-value="toggleDataZoom('slider', $event)" />
+      <!-- 2-Column Visual Toggle Cards for Inside & Slider DataZoom -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+          <label class="text-sm font-medium inspector-label">滚轮缩放 (inside)</label>
+          <Switch :model-value="hasInsideDataZoom" @update:model-value="toggleDataZoom('inside', $event)" />
+        </div>
+        <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2.5 py-1.5">
+          <label class="text-sm font-medium inspector-label">滑块条 (slider)</label>
+          <Switch :model-value="hasSliderDataZoom" @update:model-value="toggleDataZoom('slider', $event)" />
+        </div>
       </div>
 
       <template v-if="hasDataZoom">
         <div class="grid grid-cols-2 gap-2.5 border-t border-border pt-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">布局朝向 (orient)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">朝向</label>
+            <SegmentedControl
               :model-value="String(props.option.dataZoom?.[0]?.orient || 'horizontal')"
-              :options="ORIENT_OPTIONS"
+              :options="VISUAL_ORIENT_OPTIONS"
               @update:model-value="updateAllDataZoomField('orient', $event)"
             />
           </div>
@@ -2020,10 +2013,13 @@ async function scrollToOptionGroup(key: string) {
     >
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">雷达形状 (shape)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">雷达形状</label>
+            <SegmentedControl
               :model-value="getNested(['radar', 'shape'], 'polygon')"
-              :options="RADAR_SHAPE_OPTIONS"
+              :options="[
+                { value: 'polygon', label: '多边形' },
+                { value: 'circle', label: '圆形' }
+              ]"
               @update:model-value="setNested(['radar', 'shape'], $event)"
             />
           </div>
@@ -2170,10 +2166,10 @@ async function scrollToOptionGroup(key: string) {
     >
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">排布方向 (orient)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">朝向</label>
+            <SegmentedControl
               :model-value="getNested(['calendar', 'orient'], 'horizontal')"
-              :options="ORIENT_OPTIONS"
+              :options="VISUAL_ORIENT_OPTIONS"
               @update:model-value="setNested(['calendar', 'orient'], $event)"
             />
           </div>
@@ -2242,10 +2238,10 @@ async function scrollToOptionGroup(key: string) {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">朝向 (orient)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">朝向</label>
+          <SegmentedControl
             :model-value="getNested(['singleAxis', 'orient'], 'horizontal')"
-            :options="ORIENT_OPTIONS"
+            :options="VISUAL_ORIENT_OPTIONS"
             @update:model-value="setNested(['singleAxis', 'orient'], $event)"
           />
         </div>
@@ -2272,10 +2268,10 @@ async function scrollToOptionGroup(key: string) {
     >
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">轴排布方向 (layout)</label>
-            <Select
+            <label class="text-sm font-medium inspector-label">轴排布方向</label>
+            <SegmentedControl
               :model-value="getNested(['parallel', 'layout'], 'horizontal')"
-              :options="ORIENT_OPTIONS"
+              :options="VISUAL_ORIENT_OPTIONS"
               @update:model-value="setNested(['parallel', 'layout'], $event)"
             />
           </div>

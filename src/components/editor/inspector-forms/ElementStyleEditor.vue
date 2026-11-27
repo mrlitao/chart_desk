@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Upload } from 'lucide-vue-next'
 import type { ElementStyle } from '@/core/types/schema'
-import { ELEMENT_LAYOUT_OPTIONS, BG_SIZE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { BG_SIZE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { VISUAL_ELEMENT_LAYOUT_OPTIONS } from '@/libs/visualOptions'
 import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import BorderBoxConfigEditor from './BorderBoxConfigEditor.vue'
 import type { ElementStyleEditorProps } from './types'
@@ -37,48 +39,46 @@ function handleBgUpload(event: Event) {
   <div class="rounded-md border border-border bg-background p-3 space-y-2.5">
     <div class="font-semibold">容器布局与背景外观</div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium inspector-label">内部布局方式</label>
-      <Select
+    <!-- Visual 4-Way Container Layout Diagram Picker -->
+    <div class="space-y-1">
+      <label class="text-sm font-medium inspector-label">内容排布</label>
+      <SegmentedControl
         :model-value="props.modelValue.layoutMode"
-        :options="ELEMENT_LAYOUT_OPTIONS"
+        :options="VISUAL_ELEMENT_LAYOUT_OPTIONS"
         @update:model-value="updateStyle('layoutMode', $event as ElementStyle['layoutMode'])"
       />
     </div>
 
-    <div class="space-y-1.5">
-      <label class="block text-sm font-medium inspector-label">容器背景色</label>
-      <ColorPicker
-        :model-value="props.modelValue.backgroundColor"
-        @update:model-value="updateStyle('backgroundColor', $event)"
-      />
-    </div>
-
-    <div class="space-y-1.5">
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium inspector-label">容器背景图</label>
-        <label class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline">
-          <Upload class="h-3.5 w-3.5" />
-          <span>上传</span>
-          <input type="file" accept="image/*" class="sr-only" @change="handleBgUpload" />
-        </label>
+    <!-- Compact Visual Row: Background Color + Border Color + Opacity -->
+    <div class="grid grid-cols-3 gap-2">
+      <div class="space-y-1">
+        <label class="block text-sm font-medium inspector-label">背景色</label>
+        <ColorPicker
+          :model-value="props.modelValue.backgroundColor"
+          @update:model-value="updateStyle('backgroundColor', $event)"
+        />
       </div>
-      <Input
-        :model-value="props.modelValue.backgroundImage"
-        placeholder="https://... 或上传图片"
-        @update:model-value="updateStyle('backgroundImage', String($event))"
-      />
+      <div class="space-y-1">
+        <label class="block text-sm font-medium inspector-label">线框色</label>
+        <ColorPicker
+          :model-value="props.modelValue.borderColor"
+          @update:model-value="updateStyle('borderColor', $event)"
+        />
+      </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">透明度</label>
+        <Input
+          type="number"
+          step="0.05"
+          min="0"
+          max="1"
+          :model-value="props.modelValue.opacity ?? 1"
+          @update:model-value="updateStyle('opacity', clampNumber($event, 0, 1, 1))"
+        />
+      </div>
     </div>
 
-    <div v-if="props.modelValue.backgroundImage" class="space-y-1.5">
-      <label class="text-sm font-medium inspector-label">背景填充模式</label>
-      <Select
-        :model-value="props.modelValue.backgroundSize"
-        :options="BG_SIZE_OPTIONS"
-        @update:model-value="updateStyle('backgroundSize', $event as ElementStyle['backgroundSize'])"
-      />
-    </div>
-
+    <!-- Compact Visual Row: Padding + Radius + Border Width -->
     <div class="grid grid-cols-3 gap-2">
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">内边距</label>
@@ -101,7 +101,7 @@ function handleBgUpload(event: Event) {
         />
       </div>
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">边框</label>
+        <label class="text-sm font-medium inspector-label">线宽</label>
         <UnitInput
           :model-value="props.modelValue.borderWidth"
           unit="px"
@@ -112,24 +112,30 @@ function handleBgUpload(event: Event) {
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-2.5">
-      <div class="space-y-1">
-        <label class="block text-sm font-medium inspector-label">容器边框颜色</label>
-        <ColorPicker
-          :model-value="props.modelValue.borderColor"
-          @update:model-value="updateStyle('borderColor', $event)"
-        />
+    <!-- Background Image URL + Inline Upload Button -->
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between">
+        <label class="text-sm font-medium inspector-label">背景图</label>
+        <label class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline">
+          <Upload class="h-3.5 w-3.5" />
+          <span>上传</span>
+          <input type="file" accept="image/*" class="sr-only" @change="handleBgUpload" />
+        </label>
       </div>
-      <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">透明度 (0~1)</label>
+      <div class="flex items-center gap-1.5">
         <Input
-          type="number"
-          step="0.05"
-          min="0"
-          max="1"
-          :model-value="props.modelValue.opacity ?? 1"
-          @update:model-value="updateStyle('opacity', clampNumber($event, 0, 1, 1))"
+          class="flex-1"
+          :model-value="props.modelValue.backgroundImage"
+          placeholder="https://..."
+          @update:model-value="updateStyle('backgroundImage', String($event))"
         />
+        <div v-if="props.modelValue.backgroundImage" class="w-28 shrink-0">
+          <Select
+            :model-value="props.modelValue.backgroundSize"
+            :options="BG_SIZE_OPTIONS"
+            @update:model-value="updateStyle('backgroundSize', $event as ElementStyle['backgroundSize'])"
+          />
+        </div>
       </div>
     </div>
 

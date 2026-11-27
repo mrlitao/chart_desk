@@ -308,7 +308,7 @@ defineExpose({
           @click="isPreviewMode = false"
         >
           <SvgIcon :icon="Pencil" class="text-sm" />
-          <span>编辑组件 (ChartEditor)</span>
+          <span>画布编辑</span>
         </button>
         <button
           type="button"
@@ -321,7 +321,7 @@ defineExpose({
           @click="isPreviewMode = true"
         >
           <SvgIcon :icon="Eye" class="text-sm" />
-          <span>预览组件 (ChartRenderer)</span>
+          <span>大屏预览</span>
         </button>
       </div>
 

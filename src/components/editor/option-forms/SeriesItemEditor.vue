@@ -2,33 +2,22 @@
 import { computed } from 'vue'
 import {
   SERIES_TYPE_OPTIONS,
-  SYMBOL_OPTIONS,
   COORDINATE_SYSTEM_OPTIONS,
-  LAYOUT_DIRECTION_OPTIONS,
-  CHORD_LINE_COLOR_OPTIONS,
-  ORIENT_OPTIONS,
-  SHADING_3D_OPTIONS,
-  EMPHASIS_FOCUS_OPTIONS,
-  LINE_TYPE_OPTIONS,
-  SERIES_COLOR_BY_OPTIONS,
-  LINE_STEP_OPTIONS,
-  PIE_ROSE_TYPE_OPTIONS,
-  RIPPLE_BRUSH_TYPE_OPTIONS,
-  FUNNEL_SORT_OPTIONS,
-  FUNNEL_ALIGN_OPTIONS,
-  GRAPH_LAYOUT_OPTIONS,
-  SANKEY_NODE_ALIGN_OPTIONS,
-  TREE_LAYOUT_OPTIONS,
-  TREE_ORIENT_OPTIONS,
-  TREE_EDGE_SHAPE_OPTIONS,
-  TREEMAP_NODE_CLICK_OPTIONS,
-  SUNBURST_SORT_OPTIONS,
-  SUNBURST_NODE_CLICK_OPTIONS
+  CHORD_LINE_COLOR_OPTIONS
 } from '@/libs/options'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
+import {
+  VISUAL_LINE_TYPE_OPTIONS,
+  VISUAL_LINE_STEP_OPTIONS,
+  VISUAL_PIE_ROSE_OPTIONS,
+  VISUAL_SYMBOL_OPTIONS,
+  VISUAL_TEXT_ALIGN_OPTIONS,
+  VISUAL_ORIENT_OPTIONS
+} from '@/libs/visualOptions'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
@@ -52,9 +41,7 @@ const emit = defineEmits<{
 }>()
 
 const seriesTypeOptions = SERIES_TYPE_OPTIONS
-const symbolOptions = SYMBOL_OPTIONS
 const coordinateSystemOptions = COORDINATE_SYSTEM_OPTIONS
-const layoutDirectionOptions = LAYOUT_DIRECTION_OPTIONS
 const chordLineColorOptions = CHORD_LINE_COLOR_OPTIONS
 
 function getTupleField(key: string, idx: 0 | 1, defaults: [string, string]): string {
@@ -217,18 +204,25 @@ const seriesDataJson = computed({
 
     <div class="grid grid-cols-2 gap-2.5">
       <div class="space-y-1.5">
-        <label class="text-sm font-medium inspector-label">取色策略 (colorBy)</label>
-        <Select
+        <label class="text-sm font-medium inspector-label">取色策略</label>
+        <SegmentedControl
           :model-value="props.seriesItem.colorBy || 'series'"
-          :options="SERIES_COLOR_BY_OPTIONS"
+          :options="[
+            { value: 'series', label: '按系列', title: '按系列取色 (series)' },
+            { value: 'data', label: '按数据项', title: '按数据项取色 (data)' }
+          ]"
           @update:model-value="props.seriesItem.colorBy = $event; emit('change')"
         />
       </div>
       <div class="space-y-1.5">
-        <label class="text-sm font-medium inspector-label">高亮聚焦 (emphasis.focus)</label>
-        <Select
+        <label class="text-sm font-medium inspector-label">高亮聚焦</label>
+        <SegmentedControl
           :model-value="getNested(['emphasis', 'focus'], 'none')"
-          :options="EMPHASIS_FOCUS_OPTIONS"
+          :options="[
+            { value: 'none', label: '无' },
+            { value: 'series', label: '系列' },
+            { value: 'self', label: '自身' }
+          ]"
           @update:model-value="setNested(['emphasis', 'focus'], $event)"
         />
       </div>
@@ -431,17 +425,17 @@ const seriesDataJson = computed({
           @update:model-value="props.seriesItem.stack = String($event) || undefined; emit('change')"
         />
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">拐点形状</label>
+        <SegmentedControl
+          :model-value="props.seriesItem.symbol || 'circle'"
+          :options="VISUAL_SYMBOL_OPTIONS"
+          @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+        />
+      </div>
+      <div class="grid grid-cols-3 gap-2">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">拐点形状 (symbol)</label>
-          <Select
-            :model-value="props.seriesItem.symbol || 'circle'"
-            :options="symbolOptions"
-            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">拐点大小 (symbolSize)</label>
+          <label class="text-sm font-medium inspector-label">拐点大小</label>
           <Input
             type="number"
             :model-value="props.seriesItem.symbolSize ?? 6"
@@ -449,7 +443,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">线条宽度 (lineStyle.width)</label>
+          <label class="text-sm font-medium inspector-label">线宽</label>
           <Input
             type="number"
             step="0.5"
@@ -458,20 +452,20 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">线条类型 (lineStyle.type)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">线型</label>
+          <SegmentedControl
             :model-value="getNested(['lineStyle', 'type'], 'solid')"
-            :options="LINE_TYPE_OPTIONS"
+            :options="VISUAL_LINE_TYPE_OPTIONS"
             @update:model-value="setNested(['lineStyle', 'type'], $event)"
           />
         </div>
       </div>
 
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">阶梯线模式 (step)</label>
-        <Select
+        <label class="text-sm font-medium inspector-label">阶梯线模式</label>
+        <SegmentedControl
           :model-value="String(props.seriesItem.step || 'false')"
-          :options="LINE_STEP_OPTIONS"
+          :options="VISUAL_LINE_STEP_OPTIONS"
           @update:model-value="
             props.seriesItem.step = $event === 'false' ? false : $event;
             emit('change')
@@ -540,11 +534,11 @@ const seriesDataJson = computed({
             @update:model-value="setTupleField('center', 1, String($event), ['50%', '50%'])"
           />
         </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">玫瑰图模式 (roseType)</label>
-          <Select
+        <div class="col-span-2 space-y-1">
+          <label class="text-sm font-medium inspector-label">形态模式</label>
+          <SegmentedControl
             :model-value="String(props.seriesItem.roseType || 'false')"
-            :options="PIE_ROSE_TYPE_OPTIONS"
+            :options="VISUAL_PIE_ROSE_OPTIONS"
             @update:model-value="
               props.seriesItem.roseType = $event === 'false' ? false : $event;
               emit('change')
@@ -561,15 +555,6 @@ const seriesDataJson = computed({
             @update:model-value="props.seriesItem.padAngle = Number($event); emit('change')"
           />
         </div>
-      </div>
-      <div class="flex items-center justify-between">
-        <span class="text-sm font-medium inspector-label">显示视觉引导线 (labelLine.show)</span>
-        <Switch
-          :model-value="getNested(['labelLine', 'show'], true)"
-          @update:model-value="setNested(['labelLine', 'show'], $event)"
-        />
-      </div>
-      <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">起始角度 (startAngle)</label>
           <Input
@@ -578,7 +563,16 @@ const seriesDataJson = computed({
             @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
           />
         </div>
-        <div class="flex items-center justify-between pt-4">
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium inspector-label">视觉引导线</span>
+          <Switch
+            :model-value="getNested(['labelLine', 'show'], true)"
+            @update:model-value="setNested(['labelLine', 'show'], $event)"
+          />
+        </div>
+        <div class="flex items-center justify-between">
           <span class="text-sm font-medium inspector-label">顺时针排布</span>
           <Switch
             :model-value="props.seriesItem.clockwise ?? true"
@@ -596,15 +590,15 @@ const seriesDataJson = computed({
       class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
     >
       <div class="text-xs font-semibold text-primary">散点图专属参数 (series-{{ props.seriesItem.type }})</div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">点形状</label>
+        <SegmentedControl
+          :model-value="props.seriesItem.symbol || 'circle'"
+          :options="VISUAL_SYMBOL_OPTIONS"
+          @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+        />
+      </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">点形状 (symbol)</label>
-          <Select
-            :model-value="props.seriesItem.symbol || 'circle'"
-            :options="symbolOptions"
-            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
-          />
-        </div>
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">点大小 (symbolSize)</label>
           <Input
@@ -614,10 +608,8 @@ const seriesDataJson = computed({
             @update:model-value="props.seriesItem.symbolSize = Number($event); emit('change')"
           />
         </div>
-      </div>
-      <div v-if="props.seriesItem.type === 'effectScatter'" class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">波纹缩放 (rippleEffect.scale)</label>
+        <div v-if="props.seriesItem.type === 'effectScatter'" class="space-y-1">
+          <label class="text-sm font-medium inspector-label">波纹缩放</label>
           <Input
             type="number"
             step="0.5"
@@ -626,14 +618,17 @@ const seriesDataJson = computed({
             @update:model-value="setNested(['rippleEffect', 'scale'], Number($event))"
           />
         </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">波纹绘制 (brushType)</label>
-          <Select
-            :model-value="getNested(['rippleEffect', 'brushType'], 'stroke')"
-            :options="RIPPLE_BRUSH_TYPE_OPTIONS"
-            @update:model-value="setNested(['rippleEffect', 'brushType'], $event)"
-          />
-        </div>
+      </div>
+      <div v-if="props.seriesItem.type === 'effectScatter'" class="space-y-1">
+        <label class="text-sm font-medium inspector-label">波纹绘制</label>
+        <SegmentedControl
+          :model-value="getNested(['rippleEffect', 'brushType'], 'stroke')"
+          :options="[
+            { value: 'stroke', label: '空心波纹' },
+            { value: 'fill', label: '实心填充' }
+          ]"
+          @update:model-value="setNested(['rippleEffect', 'brushType'], $event)"
+        />
       </div>
     </div>
 
@@ -645,23 +640,29 @@ const seriesDataJson = computed({
       class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
     >
       <div class="text-xs font-semibold text-primary">漏斗图专属参数 (series-funnel)</div>
-      <div class="grid grid-cols-3 gap-2">
+      <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">排序 (sort)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">排序</label>
+          <SegmentedControl
             :model-value="props.seriesItem.sort || 'descending'"
-            :options="FUNNEL_SORT_OPTIONS"
+            :options="[
+              { value: 'descending', label: '降序' },
+              { value: 'ascending', label: '升序' },
+              { value: 'none', label: '原序' }
+            ]"
             @update:model-value="props.seriesItem.sort = $event; emit('change')"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">对齐 (funnelAlign)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">水平对齐</label>
+          <SegmentedControl
             :model-value="props.seriesItem.funnelAlign || 'center'"
-            :options="FUNNEL_ALIGN_OPTIONS"
+            :options="VISUAL_TEXT_ALIGN_OPTIONS"
             @update:model-value="props.seriesItem.funnelAlign = $event; emit('change')"
           />
         </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">间距 (gap)</label>
           <Input
@@ -671,10 +672,8 @@ const seriesDataJson = computed({
             @update:model-value="props.seriesItem.gap = Number($event); emit('change')"
           />
         </div>
-      </div>
-      <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">最小宽度 (minSize)</label>
+          <label class="text-sm font-medium inspector-label">最小宽</label>
           <Input
             :model-value="props.seriesItem.minSize ?? '0%'"
             placeholder="0%"
@@ -689,7 +688,7 @@ const seriesDataJson = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">最大宽度 (maxSize)</label>
+          <label class="text-sm font-medium inspector-label">最大宽</label>
           <Input
             :model-value="props.seriesItem.maxSize ?? '100%'"
             placeholder="100%"
@@ -716,10 +715,14 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">关系图专属参数 (series-graph)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">布局方式 (layout)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">布局方式</label>
+          <SegmentedControl
             :model-value="props.seriesItem.layout || 'none'"
-            :options="GRAPH_LAYOUT_OPTIONS"
+            :options="[
+              { value: 'none', label: '定点' },
+              { value: 'circular', label: '环形' },
+              { value: 'force', label: '力导' }
+            ]"
             @update:model-value="props.seriesItem.layout = $event; emit('change')"
           />
         </div>
@@ -815,18 +818,22 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">桑基图专属参数 (series-sankey)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">方向 (orient)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">方向</label>
+          <SegmentedControl
             :model-value="props.seriesItem.orient || 'horizontal'"
-            :options="ORIENT_OPTIONS"
+            :options="VISUAL_ORIENT_OPTIONS"
             @update:model-value="props.seriesItem.orient = $event; emit('change')"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">节点对齐 (nodeAlign)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">节点对齐</label>
+          <SegmentedControl
             :model-value="props.seriesItem.nodeAlign || 'justify'"
-            :options="SANKEY_NODE_ALIGN_OPTIONS"
+            :options="[
+              { value: 'justify', label: '两端' },
+              { value: 'left', label: '左/上' },
+              { value: 'right', label: '右/下' }
+            ]"
             @update:model-value="props.seriesItem.nodeAlign = $event; emit('change')"
           />
         </div>
@@ -902,33 +909,44 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">树图专属参数 (series-tree)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">布局方式 (layout)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">布局方式</label>
+          <SegmentedControl
             :model-value="props.seriesItem.layout || 'orthogonal'"
-            :options="TREE_LAYOUT_OPTIONS"
+            :options="[
+              { value: 'orthogonal', label: '正交' },
+              { value: 'radial', label: '径向' }
+            ]"
             @update:model-value="props.seriesItem.layout = $event; emit('change')"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">展开方向 (orient)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">展开方向</label>
+          <SegmentedControl
             :model-value="props.seriesItem.orient || 'LR'"
-            :options="TREE_ORIENT_OPTIONS"
+            :options="[
+              { value: 'LR', label: '→', title: '从左到右 (LR)' },
+              { value: 'RL', label: '←', title: '从右到左 (RL)' },
+              { value: 'TB', label: '↓', title: '从上到下 (TB)' },
+              { value: 'BT', label: '↑', title: '从下到上 (BT)' }
+            ]"
             @update:model-value="props.seriesItem.orient = $event; emit('change')"
           />
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">连线形状 (edgeShape)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">连线形状</label>
+          <SegmentedControl
             :model-value="props.seriesItem.edgeShape || 'curve'"
-            :options="TREE_EDGE_SHAPE_OPTIONS"
+            :options="[
+              { value: 'curve', label: '曲线' },
+              { value: 'polyline', label: '正交折线' }
+            ]"
             @update:model-value="props.seriesItem.edgeShape = $event; emit('change')"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">初始展开层 (initialTreeDepth)</label>
+          <label class="text-sm font-medium inspector-label">初始展开层</label>
           <Input
             type="number"
             min="-1"
@@ -937,24 +955,22 @@ const seriesDataJson = computed({
           />
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">节点图形 (symbol)</label>
-          <Select
-            :model-value="props.seriesItem.symbol || 'emptyCircle'"
-            :options="symbolOptions"
-            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">节点大小 (symbolSize)</label>
-          <Input
-            type="number"
-            min="2"
-            :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 7"
-            @update:model-value="props.seriesItem.symbolSize = Math.max(2, Number($event) || 7); emit('change')"
-          />
-        </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">节点图形</label>
+        <SegmentedControl
+          :model-value="props.seriesItem.symbol || 'emptyCircle'"
+          :options="VISUAL_SYMBOL_OPTIONS"
+          @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+        />
+      </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">节点大小 (symbolSize)</label>
+        <Input
+          type="number"
+          min="2"
+          :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 7"
+          @update:model-value="props.seriesItem.symbolSize = Math.max(2, Number($event) || 7); emit('change')"
+        />
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="flex items-center justify-between">
@@ -984,10 +1000,14 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">矩形树图专属参数 (series-treemap)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">点击交互 (nodeClick)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">点击交互</label>
+          <SegmentedControl
             :model-value="String(props.seriesItem.nodeClick ?? 'zoomToNode')"
-            :options="TREEMAP_NODE_CLICK_OPTIONS"
+            :options="[
+              { value: 'zoomToNode', label: '下钻' },
+              { value: 'link', label: '链接' },
+              { value: 'false', label: '无' }
+            ]"
             @update:model-value="props.seriesItem.nodeClick = $event === 'false' ? false : $event; emit('change')"
           />
         </div>
@@ -1053,18 +1073,26 @@ const seriesDataJson = computed({
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">扇区排序 (sort)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">扇区排序</label>
+          <SegmentedControl
             :model-value="String(props.seriesItem.sort ?? 'desc')"
-            :options="SUNBURST_SORT_OPTIONS"
+            :options="[
+              { value: 'desc', label: '降序' },
+              { value: 'asc', label: '升序' },
+              { value: 'null', label: '原序' }
+            ]"
             @update:model-value="props.seriesItem.sort = $event === 'null' ? null : $event; emit('change')"
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">点击下钻 (nodeClick)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">点击交互</label>
+          <SegmentedControl
             :model-value="String(props.seriesItem.nodeClick ?? 'rootToNode')"
-            :options="SUNBURST_NODE_CLICK_OPTIONS"
+            :options="[
+              { value: 'rootToNode', label: '下钻' },
+              { value: 'link', label: '链接' },
+              { value: 'false', label: '无' }
+            ]"
             @update:model-value="props.seriesItem.nodeClick = $event === 'false' ? false : $event; emit('change')"
           />
         </div>
@@ -1096,24 +1124,22 @@ const seriesDataJson = computed({
       class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
     >
       <div class="text-xs font-semibold text-primary">雷达图专属参数 (series-radar)</div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">拐点形状 (symbol)</label>
-          <Select
-            :model-value="props.seriesItem.symbol || 'circle'"
-            :options="symbolOptions"
-            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">线条宽度 (lineStyle.width)</label>
-          <Input
-            type="number"
-            step="0.5"
-            :model-value="getNested(['lineStyle', 'width'], 2)"
-            @update:model-value="setNested(['lineStyle', 'width'], Number($event))"
-          />
-        </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">拐点形状</label>
+        <SegmentedControl
+          :model-value="props.seriesItem.symbol || 'circle'"
+          :options="VISUAL_SYMBOL_OPTIONS"
+          @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+        />
+      </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">线条宽度 (lineStyle.width)</label>
+        <Input
+          type="number"
+          step="0.5"
+          :model-value="getNested(['lineStyle', 'width'], 2)"
+          @update:model-value="setNested(['lineStyle', 'width'], Number($event))"
+        />
       </div>
       <div class="flex items-center justify-between pt-1">
         <span class="text-sm font-medium inspector-label">启用雷达区域填充 (areaStyle)</span>
@@ -1137,22 +1163,20 @@ const seriesDataJson = computed({
       class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
     >
       <div class="text-xs font-semibold text-primary">象形柱图专属参数 (series-pictorialBar)</div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">图形 (symbol)</label>
-          <Select
-            :model-value="props.seriesItem.symbol || 'roundRect'"
-            :options="symbolOptions"
-            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">图形间隔 (symbolMargin)</label>
-          <Input
-            :model-value="props.seriesItem.symbolMargin ?? 2"
-            @update:model-value="props.seriesItem.symbolMargin = Number($event); emit('change')"
-          />
-        </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">图形形状</label>
+        <SegmentedControl
+          :model-value="props.seriesItem.symbol || 'roundRect'"
+          :options="VISUAL_SYMBOL_OPTIONS"
+          @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+        />
+      </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">图形间隔 (symbolMargin)</label>
+        <Input
+          :model-value="props.seriesItem.symbolMargin ?? 2"
+          @update:model-value="props.seriesItem.symbolMargin = Number($event); emit('change')"
+        />
       </div>
       <div class="flex items-center justify-between">
         <span class="text-sm font-medium inspector-label">重复平铺图形 (symbolRepeat)</span>
@@ -1287,10 +1311,10 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">K 线图专属参数 (series-candlestick)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">排布方向 (layout)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">排布方向</label>
+          <SegmentedControl
             :model-value="props.seriesItem.layout || 'horizontal'"
-            :options="layoutDirectionOptions"
+            :options="VISUAL_ORIENT_OPTIONS"
             @update:model-value="props.seriesItem.layout = $event; emit('change')"
           />
         </div>
@@ -1452,10 +1476,10 @@ const seriesDataJson = computed({
     >
       <div class="text-xs font-semibold text-primary">盒须图专属参数 (series-boxplot)</div>
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">排布方向 (layout)</label>
-        <Select
+        <label class="text-sm font-medium inspector-label">排布方向</label>
+        <SegmentedControl
           :model-value="props.seriesItem.layout || 'horizontal'"
-          :options="layoutDirectionOptions"
+          :options="VISUAL_ORIENT_OPTIONS"
           @update:model-value="props.seriesItem.layout = $event; emit('change')"
         />
       </div>
@@ -1535,15 +1559,15 @@ const seriesDataJson = computed({
             />
           </div>
         </div>
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">特效图形</label>
+          <SegmentedControl
+            :model-value="getNested(['effect', 'symbol'], 'circle')"
+            :options="VISUAL_SYMBOL_OPTIONS"
+            @update:model-value="setNested(['effect', 'symbol'], $event)"
+          />
+        </div>
         <div class="grid grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label class="text-sm font-medium inspector-label">特效图形 (effect.symbol)</label>
-            <Select
-              :model-value="getNested(['effect', 'symbol'], 'circle')"
-              :options="symbolOptions"
-              @update:model-value="setNested(['effect', 'symbol'], $event)"
-            />
-          </div>
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">特效大小 (symbolSize)</label>
             <Input
@@ -1553,13 +1577,13 @@ const seriesDataJson = computed({
               @update:model-value="setNested(['effect', 'symbolSize'], Math.max(1, Number($event) || 6))"
             />
           </div>
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">特效颜色 (effect.color)</label>
-          <ColorPicker
-            :model-value="getNested(['effect', 'color'], '#3b82f6')"
-            @update:model-value="setNested(['effect', 'color'], $event)"
-          />
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">特效颜色</label>
+            <ColorPicker
+              :model-value="getNested(['effect', 'color'], '#3b82f6')"
+              @update:model-value="setNested(['effect', 'color'], $event)"
+            />
+          </div>
         </div>
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1 border-t border-border/50">
@@ -1795,10 +1819,14 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">3D 柱状图专属参数 (series-bar3D)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">着色效果 (shading)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">着色效果</label>
+          <SegmentedControl
             :model-value="props.seriesItem.shading || 'lambert'"
-            :options="SHADING_3D_OPTIONS"
+            :options="[
+              { value: 'color', label: '纯色' },
+              { value: 'lambert', label: '光照' },
+              { value: 'realistic', label: '真实' }
+            ]"
             @update:model-value="props.seriesItem.shading = $event; emit('change')"
           />
         </div>
@@ -1839,24 +1867,22 @@ const seriesDataJson = computed({
       class="rounded-md border border-border bg-muted/20 p-2.5 space-y-2.5"
     >
       <div class="text-xs font-semibold text-primary">3D 散点图专属参数 (series-scatter3D)</div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">点形状 (symbol)</label>
-          <Select
-            :model-value="props.seriesItem.symbol || 'circle'"
-            :options="symbolOptions"
-            @update:model-value="props.seriesItem.symbol = $event; emit('change')"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">点大小 (symbolSize)</label>
-          <Input
-            type="number"
-            min="1"
-            :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 10"
-            @update:model-value="props.seriesItem.symbolSize = Math.max(1, Number($event) || 10); emit('change')"
-          />
-        </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">点形状</label>
+        <SegmentedControl
+          :model-value="props.seriesItem.symbol || 'circle'"
+          :options="VISUAL_SYMBOL_OPTIONS"
+          @update:model-value="props.seriesItem.symbol = $event; emit('change')"
+        />
+      </div>
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">点大小 (symbolSize)</label>
+        <Input
+          type="number"
+          min="1"
+          :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 10"
+          @update:model-value="props.seriesItem.symbolSize = Math.max(1, Number($event) || 10); emit('change')"
+        />
       </div>
     </div>
 
@@ -1867,10 +1893,14 @@ const seriesDataJson = computed({
       <div class="text-xs font-semibold text-primary">3D 地图专属参数 (series-map3D)</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">着色效果 (shading)</label>
-          <Select
+          <label class="text-sm font-medium inspector-label">着色效果</label>
+          <SegmentedControl
             :model-value="props.seriesItem.shading || 'lambert'"
-            :options="SHADING_3D_OPTIONS"
+            :options="[
+              { value: 'color', label: '纯色' },
+              { value: 'lambert', label: '光照' },
+              { value: 'realistic', label: '真实' }
+            ]"
             @update:model-value="props.seriesItem.shading = $event; emit('change')"
           />
         </div>

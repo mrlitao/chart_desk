@@ -370,9 +370,9 @@ onBeforeUnmount(() => {
         <span class="flex items-center gap-1.5 font-mono">
           <Code2 class="h-3.5 w-3.5 text-primary" />
           <span class="uppercase">{{ displayLanguageBadge }}</span>
-          <span>· {{ lineCount }} 行结构预览</span>
+          <span class="text-zinc-500">{{ lineCount }}L</span>
         </span>
-        <span class="text-[11px] text-zinc-500">只读结构</span>
+        <Maximize2 class="h-3 w-3 text-zinc-500 transition-colors group-hover:text-primary" />
       </div>
 
       <!-- Code Structure Outline -->
@@ -380,13 +380,12 @@ onBeforeUnmount(() => {
 
       <!-- Hover Mask Overlay -->
       <div
-        class=" absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/70 opacity-0 backdrop-blur-[2px] transition-opacity duration-150 group-hover:opacity-100"
+        class="absolute inset-0 z-10 flex items-center justify-center bg-black/55 opacity-0 backdrop-blur-[1px] transition-opacity duration-150 group-hover:opacity-100"
       >
         <div class="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg">
           <Maximize2 class="h-3.5 w-3.5" />
-          <span>{{ props.readOnly ? '点击激活窗口查看完整代码' : '点击激活窗口进行键入编辑' }}</span>
+          <span>{{ props.readOnly ? '展开查看' : '展开编辑' }}</span>
         </div>
-        <span class="text-xs text-zinc-300">VS Code Monaco 核心代码引擎</span>
       </div>
     </div>
 
