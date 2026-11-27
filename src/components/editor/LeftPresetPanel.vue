@@ -15,8 +15,7 @@ import {
   FolderTree,
   Plus
 } from 'lucide-vue-next'
-import type { ElementType } from '@/core/types/schema'
-import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
+import type { ElementType } from '@/types/schema'
 import type { PresetItem } from '@/core/presets/PresetRegistry'
 import { TextElement } from '@/core/elements/TextElement'
 import { isLightHexColor } from '@/utils/color'
@@ -110,6 +109,7 @@ const SHORT_SUBCATEGORY_LABELS: Record<string, string> = {
   '标题文本': '标题',
   '辅助文本': '辅助',
   '日期时间': '时间',
+  '日期时间文字': '时间',
   '指标卡片': '指标',
   '标签徽章': '徽章'
 }
@@ -137,13 +137,19 @@ const categories = [
   { key: 'echarts' as const, label: '图表', icon: BarChart3 },
   { key: 'text' as const, label: '文字', icon: Type },
   { key: 'svg' as const, label: 'SVG', icon: Shapes },
-  { key: 'datav' as const, label: 'DataV', icon: Sparkles },
+  { key: 'datav' as const, label: '组件', icon: Sparkles },
   { key: 'layers' as const, label: '图层', icon: Layers }
 ]
 
 const categoryPresets = computed(() => {
   if (activeCategory.value === 'layers') return []
-  return props.engine.presets.getPresetsByCategory(activeCategory.value)
+  const list = props.engine.presets.getPresetsByCategory(activeCategory.value)
+  if (activeCategory.value === 'datav') {
+    return list.filter(
+      (item) => item.subCategory !== '边框' && item.datavConfig?.datavType !== 'border'
+    )
+  }
+  return list
 })
 
 const availableSubCategories = computed(() => {
@@ -225,6 +231,13 @@ function getTextSample(item: PresetItem): string {
   return t.content || item.name
 }
 
+function sanitizeThumbSvg(raw?: string): string {
+  if (!raw) return ''
+  return raw
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+}
+
 function getDataVPreviewConfig(item: PresetItem) {
   const cfg = item.datavConfig!
   if (!isDark.value) {
@@ -282,12 +295,7 @@ const sortedLayers = computed(() => {
 function removeLayer(id: string) {
   props.engine.dataSources.unbindCustomElement(id)
   props.engine.canvas.removeElements([id])
-  const remaining = props.engine.selection.selectedIds.filter((x) => x !== id)
-  if (remaining.length > 0) {
-    props.engine.selection.selectMultiple(remaining)
-  } else {
-    props.engine.selection.selectCanvas()
-  }
+  props.engine.selection.removeId(id)
   emit('change')
 }
 </script>
@@ -427,7 +435,7 @@ function removeLayer(id: string) {
                         backgroundColor:
                           item.svgConfig.fillColor || (isDark ? 'rgba(34,197,94,0.1)' : 'rgba(34,197,94,0.12)')
                       }"
-                      v-html="item.svgConfig.svgContent"
+                      v-html="sanitizeThumbSvg(item.svgConfig.svgContent)"
                     />
                   </template>
 

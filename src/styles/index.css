@@ -28,8 +28,8 @@
     --input: 214 25% 86%;
     --ring: 142.1 70.6% 45.3%;
     --radius: 0.375rem;
-    /* Distinct label color for inspector forms (slate-600 in light mode) */
-    --inspector-label: 215 22% 36%;
+    /* Distinct label color for inspector forms */
+    --inspector-label: var(--secondary-foreground);
   }
 
   .dark {
@@ -54,8 +54,8 @@
     --border: 216 30% 17%;
     --input: 216 30% 17%;
     --ring: 142.1 70.6% 45.3%;
-    /* Distinct label color for inspector forms (cool slate-blue in dark mode, clearly separated from bright input text) */
-    --inspector-label: 214 22% 68%;
+    /* Distinct label color for inspector forms */
+    --inspector-label: var(--secondary-foreground);
   }
 }
 
@@ -73,12 +73,12 @@
 }
 
 @layer components {
-  /* Sidebar Inspector Field Label: unified text-sm & theme-adaptive color distinct from input value text */
+  /* Sidebar Inspector Field Label: unified text-sm & hsl(var(--secondary-foreground)) */
   .inspector-label,
   aside label:not(.cursor-pointer) {
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: hsl(var(--inspector-label));
+    color: hsl(var(--secondary-foreground));
   }
 
   /* Distinct Tech Group Header Strip */

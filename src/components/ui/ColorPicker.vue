@@ -2,6 +2,7 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { Palette, X } from 'lucide-vue-next'
+import { parseColorToHexAndAlpha, formatHexAndAlpha } from '@/utils/color'
 import Input from './Input.vue'
 import type { ColorPickerProps } from './types'
 
@@ -49,82 +50,20 @@ const popoverPos = ref({ top: 0, left: 0 })
 const hexPart = ref('#3b82f6')
 const alphaPercent = ref(100)
 
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)))
-  return (
-    '#' +
-    [clamp(r), clamp(g), clamp(b)]
-      .map((x) => x.toString(16).padStart(2, '0'))
-      .join('')
-  )
-}
-
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const clean = hex.replace('#', '').trim()
-  if (clean.length === 3) {
-    const r = parseInt(clean[0] + clean[0], 16)
-    const g = parseInt(clean[1] + clean[1], 16)
-    const b = parseInt(clean[2] + clean[2], 16)
-    return { r: isNaN(r) ? 59 : r, g: isNaN(g) ? 130 : g, b: isNaN(b) ? 246 : b }
-  }
-  const r = parseInt(clean.slice(0, 2), 16)
-  const g = parseInt(clean.slice(2, 4), 16)
-  const b = parseInt(clean.slice(4, 6), 16)
-  return { r: isNaN(r) ? 59 : r, g: isNaN(g) ? 130 : g, b: isNaN(b) ? 246 : b }
-}
-
-function parseColorString(raw: string | undefined): { hex: string; alpha: number } {
-  if (!raw || raw === 'transparent' || raw === 'none') {
-    return { hex: '#000000', alpha: 0 }
-  }
-  const str = raw.trim()
-  if (str.startsWith('#')) {
-    if (str.length === 9) {
-      const hex = str.slice(0, 7)
-      const a = parseInt(str.slice(7, 9), 16)
-      return { hex, alpha: isNaN(a) ? 100 : Math.round((a / 255) * 100) }
-    }
-    if (str.length === 4 || str.length === 7) {
-      const { r, g, b } = hexToRgb(str)
-      return { hex: rgbToHex(r, g, b), alpha: 100 }
-    }
-  }
-  const rgbaMatch = str.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i)
-  if (rgbaMatch) {
-    const r = Number(rgbaMatch[1])
-    const g = Number(rgbaMatch[2])
-    const b = Number(rgbaMatch[3])
-    const a = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) : 1
-    return {
-      hex: rgbToHex(r, g, b),
-      alpha: Math.max(0, Math.min(100, Math.round(a * 100)))
-    }
-  }
-  return { hex: '#3b82f6', alpha: 100 }
-}
-
 watch(
   () => props.modelValue,
   (val) => {
-    const parsed = parseColorString(val)
+    const parsed = parseColorToHexAndAlpha(val)
     hexPart.value = parsed.hex
     alphaPercent.value = parsed.alpha
   },
   { immediate: true }
 )
 
-function buildColorOutput(hex: string, alpha: number): string {
-  if (alpha <= 0) return 'transparent'
-  if (alpha >= 100) return hex
-  const { r, g, b } = hexToRgb(hex)
-  const a = Number((alpha / 100).toFixed(2))
-  return `rgba(${r}, ${g}, ${b}, ${a})`
-}
-
 function emitCurrent(hex: string, alpha: number) {
   hexPart.value = hex
   alphaPercent.value = alpha
-  const out = buildColorOutput(hex, alpha)
+  const out = formatHexAndAlpha(hex, alpha)
   emit('update:modelValue', out)
   emit('change', out)
 }

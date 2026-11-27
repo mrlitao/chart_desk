@@ -12,9 +12,7 @@ export const preset: PresetItem = {
     xAxis: {
       data: ['1月', '2月', '3月', '4月', '5月', '6月']
     },
-    yAxis: {
-      name: '万元'
-    },
+    yAxis: {},
     series: [
       {
         name: '营收额',

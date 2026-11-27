@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Play, Radio, Globe, Wifi } from 'lucide-vue-next'
-import type { DataProtocol, DataSourceConfig } from '@/core/types/schema'
+import type { DataProtocol, DataSourceConfig } from '@/types/comm'
+import {
+  DATA_PROTOCOL_OPTIONS,
+  HTTP_METHOD_OPTIONS,
+  SSE_METHOD_OPTIONS,
+  MQTT_QOS_OPTIONS
+} from '@/libs/options'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
@@ -18,12 +24,6 @@ const emit = defineEmits<{
   (e: 'change'): void
   (e: 'test', source: DataSourceConfig): void
 }>()
-
-const protocolOptions = [
-  { label: 'HTTP / REST 接口轮询', value: 'http' },
-  { label: 'SSE (@microsoft/fetch-event-source)', value: 'sse' },
-  { label: 'MQTT (WebSocket 消息总线)', value: 'mqtt' }
-]
 
 function setProtocol(nextProto: DataProtocol) {
   props.source.protocol = nextProto
@@ -125,7 +125,7 @@ const headersText = computed({
         </label>
         <Select
           :model-value="props.source.protocol"
-          :options="protocolOptions"
+          :options="DATA_PROTOCOL_OPTIONS"
           @update:model-value="setProtocol($event as DataProtocol)"
         />
       </div>
@@ -145,12 +145,7 @@ const headersText = computed({
           <label class="text-sm font-medium inspector-label">请求方法</label>
           <Select
             :model-value="props.source.http.method"
-            :options="[
-              { label: 'GET', value: 'GET' },
-              { label: 'POST', value: 'POST' },
-              { label: 'PUT', value: 'PUT' },
-              { label: 'DELETE', value: 'DELETE' }
-            ]"
+            :options="HTTP_METHOD_OPTIONS"
             @update:model-value="props.source.http.method = $event as any; emit('change')"
           />
         </div>
@@ -188,10 +183,7 @@ const headersText = computed({
           <label class="text-sm font-medium inspector-label">请求方式</label>
           <Select
             :model-value="props.source.sse.method || 'GET'"
-            :options="[
-              { label: 'GET', value: 'GET' },
-              { label: 'POST', value: 'POST' }
-            ]"
+            :options="SSE_METHOD_OPTIONS"
             @update:model-value="props.source.sse.method = $event as any; emit('change')"
           />
         </div>
@@ -250,11 +242,7 @@ const headersText = computed({
           <label class="text-sm font-medium inspector-label">QoS 等级</label>
           <Select
             :model-value="String(props.source.mqtt.qos ?? 0)"
-            :options="[
-              { label: 'QoS 0', value: '0' },
-              { label: 'QoS 1', value: '1' },
-              { label: 'QoS 2', value: '2' }
-            ]"
+            :options="MQTT_QOS_OPTIONS"
             @update:model-value="props.source.mqtt.qos = Number($event) as 0 | 1 | 2; emit('change')"
           />
         </div>

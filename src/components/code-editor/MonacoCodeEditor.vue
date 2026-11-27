@@ -14,35 +14,9 @@ import {
   parseRelaxedObject,
   stringifyJsObject
 } from '@/utils/jsObjectCodec'
+import type { MonacoCodeEditorProps } from './types'
 
-export interface MonacoCodeEditorProps {
-  modelValue?: string
-  /**
-   * Optional reactive JS Object / Array value binding (`v-model:objectValue`).
-   * When provided (or when language is 'json' / 'object'), automatically formats
-   * single-word object keys without quotes and string values with double quotes,
-   * while accepting unquoted keys, single quotes, or double quotes during editing.
-   */
-  objectValue?: unknown
-  language?: 'json' | 'object' | 'javascript' | 'typescript' | 'html'
-  height?: string
-  readOnly?: boolean
-  minimap?: boolean
-  theme?: 'vs-dark' | 'vs'
-  /**
-   * When true (default for 'json' / 'object'), defaults to unquoted single-word keys
-   * and double-quoted string values, and uses Monaco's JavaScript language service
-   * so unquoted keys and single/double quotes never trigger false JSON syntax errors.
-   */
-  unquotedKeyPreset?: boolean
-  /**
-   * When false (default in sidebar inspector), renders a structure preview card
-   * with a hover mask that opens a full Monaco modal when clicked.
-   * When true, renders the interactive Monaco editor directly.
-   */
-  direct?: boolean
-  title?: string
-}
+export type { MonacoCodeEditorProps }
 
 const props = withDefaults(defineProps<MonacoCodeEditorProps>(), {
   modelValue: '',

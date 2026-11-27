@@ -26,7 +26,7 @@ const box8Path = computed(() => {
 })
 
 const box8Length = computed(() => (w.value + h.value - 5) * 2)
-const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 200))
+const titleW = computed(() => Math.max(40, Math.min(w.value - 32, props.config.titleWidth || 200)))
 </script>
 
 <template>
@@ -39,6 +39,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <polygon
         :fill="bg"
@@ -78,6 +79,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <polygon
         :fill="bg"
@@ -109,6 +111,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <defs>
         <path :id="`${uid}_path`" :d="box8Path" fill="transparent" />
@@ -153,6 +156,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <polygon
         :fill="bg"
@@ -193,6 +197,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <rect
         x="4"
@@ -244,6 +249,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <g v-for="col in 10" :key="'c' + col">
         <rect
@@ -282,6 +288,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <rect
         v-for="idx in 14"
@@ -311,6 +318,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       :width="w"
       :height="h"
       class="block h-full w-full"
+      aria-hidden="true"
     >
       <polyline
         fill="none"
@@ -366,7 +374,7 @@ const titleW = computed(() => Math.min(w.value - 60, props.config.titleWidth || 
       v-else
       class="relative flex h-full w-full items-center justify-center cursor-pointer group"
     >
-      <svg :width="w" :height="h" class="absolute inset-0 block h-full w-full">
+      <svg :width="w" :height="h" class="absolute inset-0 block h-full w-full" aria-hidden="true">
         <!-- Variant 1: Angled Cut Sci-Fi Button -->
         <template v-if="props.config.variant === 'button-scifi-1'">
           <polygon

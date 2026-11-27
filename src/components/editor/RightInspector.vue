@@ -22,17 +22,24 @@ import type {
   DataBindingMode,
   DataProtocol,
   DataSourceConfig,
-  ElementLayoutMode,
   TextGradientType
 } from '@/core/types/schema'
-import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
 import { ChartElement } from '@/core/elements/ChartElement'
 import { TextElement, TEXT_GRADIENT_PRESETS, type TextGradientPreset } from '@/core/elements/TextElement'
 import { SvgElement } from '@/core/elements/SvgElement'
 import { DataVElement } from '@/core/elements/DataVElement'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
-import { SIZE_UNIT_OPTIONS } from '@/libs/options'
+import {
+  FONT_WEIGHT_OPTIONS,
+  TEXT_ALIGN_OPTIONS,
+  CANVAS_LAYOUT_OPTIONS,
+  TEXT_GRADIENT_TYPE_OPTIONS,
+  DATETIME_FORMAT_OPTIONS,
+  DATAV_VARIANT_OPTIONS,
+  DATA_BINDING_MODE_OPTIONS
+} from '@/libs/options'
 import { convertUnitValue } from '@/utils/unit'
+import { stringifyJsObject } from '@/utils/jsObjectCodec'
 import Tabs from '@/components/ui/Tabs.vue'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
@@ -45,6 +52,7 @@ import ColorPicker from '@/components/ui/ColorPicker.vue'
 import EChartsOptionEditor from './option-forms/EChartsOptionEditor.vue'
 import ProtocolConfigFields from './datasource-forms/ProtocolConfigFields.vue'
 import ElementStyleEditor from './inspector-forms/ElementStyleEditor.vue'
+import BorderBoxConfigEditor from './inspector-forms/BorderBoxConfigEditor.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import type { RightInspectorProps } from './types'
 
@@ -92,7 +100,7 @@ const singleTabs = computed(() => {
       : type === 'text'
         ? '文字与渐变'
         : type === 'datav'
-          ? 'DataV 配置'
+          ? '组件配置'
           : 'SVG 配置'
   return [
     { key: 'layout', label: '位置与外观' },
@@ -100,8 +108,6 @@ const singleTabs = computed(() => {
     { key: 'data', label: '协议与回调' }
   ]
 })
-
-const sizeUnitOptions = SIZE_UNIT_OPTIONS
 
 function applyCanvasSizePreset(
   w: number,
@@ -229,7 +235,7 @@ function handleGlobalOptionChange() {
   emit('change')
 }
 
-function handleBgImageUpload(event: Event, target: 'canvas' | 'single' | 'multi') {
+function handleBgImageUpload(event: Event, target: 'canvas' | 'multi') {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
@@ -238,8 +244,6 @@ function handleBgImageUpload(event: Event, target: 'canvas' | 'single' | 'multi'
     const result = String(reader.result || '')
     if (target === 'canvas') {
       props.engine.canvas.backgroundImage = result
-    } else if (target === 'single' && activeElement.value) {
-      activeElement.value.style.backgroundImage = result
     } else if (target === 'multi') {
       for (const el of selectedElements.value) {
         el.style.backgroundImage = result
@@ -248,6 +252,7 @@ function handleBgImageUpload(event: Event, target: 'canvas' | 'single' | 'multi'
     emit('change')
   }
   reader.readAsDataURL(file)
+  input.value = ''
 }
 
 // Text Gradient Helpers
@@ -381,11 +386,10 @@ function setElementBindingMode(mode: DataBindingMode) {
         headers: { Accept: 'application/json' },
         interval: 5000
       },
-      mockDataJson: JSON.stringify(
+      mockDataJson: stringifyJsObject(
         {
           values: [210, 185, 290, 340, 275, 410]
         },
-        null,
         2
       )
     }
@@ -404,6 +408,7 @@ function triggerElementDataTest() {
       ...el.dataBinding,
       customSource: { ...el.dataBinding.customSource }
     }
+    props.engine.dataSources.triggerCustomElementTest(el.id)
   }
   emit('change')
 }
@@ -528,10 +533,7 @@ function updateMultiStyle(key: string, val: any) {
               <label class="text-sm font-medium inspector-label">图纸布局模式</label>
               <Select
                 :model-value="props.engine.canvas.layoutMode"
-                :options="[
-                  { label: '自由坐标 (Free)', value: 'free' },
-                  { label: '网格吸附 (Grid)', value: 'grid' }
-                ]"
+                :options="CANVAS_LAYOUT_OPTIONS"
                 @update:model-value="props.engine.canvas.layoutMode = $event as any; emit('change')"
               />
             </div>
@@ -548,6 +550,17 @@ function updateMultiStyle(key: string, val: any) {
                 "
               />
             </div>
+          </div>
+
+          <!-- Canvas Border Configurator (below 图纸布局) -->
+          <div class="border-t border-border pt-3">
+            <BorderBoxConfigEditor
+              :model-value="props.engine.canvas.borderConfig"
+              title="图纸边框配置"
+              :default-padding="0"
+              @update:model-value="props.engine.canvas.borderConfig = $event; emit('change')"
+              @change="emit('change')"
+            />
           </div>
         </div>
 
@@ -864,12 +877,7 @@ function updateMultiStyle(key: string, val: any) {
                 <label class="text-sm font-medium inspector-label">字重 (fontWeight)</label>
                 <Select
                   :model-value="activeElement.textConfig.fontWeight"
-                  :options="[
-                    { label: '常规 (normal)', value: 'normal' },
-                    { label: '中等 (500)', value: '500' },
-                    { label: '半粗 (600)', value: '600' },
-                    { label: '加粗 (bold)', value: 'bold' }
-                  ]"
+                  :options="FONT_WEIGHT_OPTIONS"
                   @update:model-value="activeElement.textConfig.fontWeight = $event as any; emit('change')"
                 />
               </div>
@@ -877,11 +885,7 @@ function updateMultiStyle(key: string, val: any) {
                 <label class="text-sm font-medium inspector-label">水平对齐</label>
                 <Select
                   :model-value="activeElement.textConfig.textAlign"
-                  :options="[
-                    { label: '左对齐 (left)', value: 'left' },
-                    { label: '居中 (center)', value: 'center' },
-                    { label: '右对齐 (right)', value: 'right' }
-                  ]"
+                  :options="TEXT_ALIGN_OPTIONS"
                   @update:model-value="activeElement.textConfig.textAlign = $event as any; emit('change')"
                 />
               </div>
@@ -891,6 +895,20 @@ function updateMultiStyle(key: string, val: any) {
                   type="number"
                   :model-value="activeElement.textConfig.letterSpacing"
                   @update:model-value="activeElement.textConfig.letterSpacing = Number($event); emit('change')"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-sm font-medium inspector-label">行高倍率 (lineHeight)</label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  min="0.8"
+                  max="4"
+                  :model-value="activeElement.textConfig.lineHeight ?? 1.4"
+                  @update:model-value="
+                    activeElement.textConfig.lineHeight = Math.max(0.8, Number($event) || 1.4);
+                    emit('change')
+                  "
                 />
               </div>
             </div>
@@ -957,12 +975,7 @@ function updateMultiStyle(key: string, val: any) {
                   <label class="text-sm font-medium inspector-label">渐变方式 (gradientType)</label>
                   <Select
                     :model-value="activeElement.textConfig.gradientType || 'linear'"
-                    :options="[
-                      { label: '线性渐变 (linear)', value: 'linear' },
-                      { label: '镜像对称渐变 (mirror)', value: 'mirror' },
-                      { label: '径向镜像渐变 (radial)', value: 'radial' },
-                      { label: '锥形角度渐变 (conic)', value: 'conic' }
-                    ]"
+                    :options="TEXT_GRADIENT_TYPE_OPTIONS"
                     @update:model-value="
                       activeElement.textConfig.gradientType = $event as TextGradientType;
                       emit('change')
@@ -1051,13 +1064,7 @@ function updateMultiStyle(key: string, val: any) {
                 <label class="text-sm font-medium inspector-label">日期时间格式模板</label>
                 <Select
                   :model-value="activeElement.textConfig.dateTimeFormat || 'YYYY-MM-DD HH:mm:ss'"
-                  :options="[
-                    { label: '2026-11-18 17:00:00 (标准)', value: 'YYYY-MM-DD HH:mm:ss' },
-                    { label: '2026年11月18日 星期三 17:00:00', value: 'YYYY年MM月DD日 dddd HH:mm:ss' },
-                    { label: '2026/11/18 17:00:00', value: 'YYYY/MM/DD HH:mm:ss' },
-                    { label: '17:00:00 (纯时间翻牌)', value: 'HH:mm:ss' },
-                    { label: '2026-11-18 dddd', value: 'YYYY-MM-DD dddd' }
-                  ]"
+                  :options="DATETIME_FORMAT_OPTIONS"
                   @update:model-value="activeElement.textConfig.dateTimeFormat = $event; emit('change')"
                 />
               </div>
@@ -1090,6 +1097,14 @@ function updateMultiStyle(key: string, val: any) {
                     @update:model-value="activeElement.textConfig.prefixText = String($event); emit('change')"
                   />
                 </div>
+                <div class="space-y-1">
+                  <label class="text-sm font-medium inspector-label">后缀文本 (可选)</label>
+                  <Input
+                    :model-value="activeElement.textConfig.suffixText || ''"
+                    placeholder="如：UTC+8"
+                    @update:model-value="activeElement.textConfig.suffixText = String($event); emit('change')"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1104,20 +1119,7 @@ function updateMultiStyle(key: string, val: any) {
               <label class="text-sm font-medium inspector-label">DataV 预设样式变体</label>
               <Select
                 :model-value="activeElement.datavConfig.variant"
-                :options="[
-                  { label: '边框 1 - 科技四角边框 (border-box-1)', value: 'border-box-1' },
-                  { label: '边框 2 - 双线圆点边框 (border-box-2)', value: 'border-box-2' },
-                  { label: '边框 8 - 流光扫描边框 (border-box-8)', value: 'border-box-8' },
-                  { label: '边框 11 - 顶部标题边框 (border-box-11)', value: 'border-box-11' },
-                  { label: '边框 12 - 柔和圆角发光框 (border-box-12)', value: 'border-box-12' },
-                  { label: '装饰 1 - 矩阵点阵装饰 (decoration-1)', value: 'decoration-1' },
-                  { label: '装饰 3 - 脉冲信号排灯 (decoration-3)', value: 'decoration-3' },
-                  { label: '装饰 5 - 顶部主标题翼展 (decoration-5)', value: 'decoration-5' },
-                  { label: '装饰 7 - 双翼箭头标题 (decoration-7)', value: 'decoration-7' },
-                  { label: '按钮 1 - 科技切角按钮 (button-scifi-1)', value: 'button-scifi-1' },
-                  { label: '按钮 2 - 流光护盾按钮 (button-scifi-2)', value: 'button-scifi-2' },
-                  { label: '按钮 3 - 全息告警按钮 (button-scifi-3)', value: 'button-scifi-3' }
-                ]"
+                :options="DATAV_VARIANT_OPTIONS"
                 @update:model-value="
                   activeElement.datavConfig.variant = $event;
                   activeElement.datavConfig.datavType = String($event).startsWith('button-')
@@ -1248,6 +1250,20 @@ function updateMultiStyle(key: string, val: any) {
               />
             </div>
             <div class="space-y-1.5">
+              <label class="text-sm font-medium inspector-label">线条粗细 (strokeWidth)</label>
+              <Input
+                type="number"
+                step="0.2"
+                min="0.5"
+                max="8"
+                :model-value="activeElement.svgConfig.strokeWidth ?? 1.8"
+                @update:model-value="
+                  activeElement.svgConfig.strokeWidth = Math.max(0.5, Number($event) || 1.8);
+                  emit('change')
+                "
+              />
+            </div>
+            <div class="space-y-1.5">
               <label class="text-sm font-medium inspector-label">SVG 矢量源码结构</label>
               <MonacoCodeEditor
                 :model-value="activeElement.svgConfig.svgContent"
@@ -1267,11 +1283,7 @@ function updateMultiStyle(key: string, val: any) {
           <div class="font-semibold">数据获取方式</div>
           <Select
             :model-value="activeElement.dataBinding.mode"
-            :options="[
-              { label: '不绑定动态协议 (使用静态 Option 数据)', value: 'none' },
-              { label: '全局数据源', value: 'global' },
-              { label: '单独配置 HTTP / SSE / MQTT 协议', value: 'custom' }
-            ]"
+            :options="DATA_BINDING_MODE_OPTIONS"
             @update:model-value="setElementBindingMode($event as DataBindingMode)"
           />
 

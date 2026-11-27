@@ -73,6 +73,12 @@ export class OptionMerger {
       if (!('grid' in local)) {
         delete base.grid
       }
+      if (isPlainObject(base.tooltip) && base.tooltip.trigger === 'axis') {
+        base.tooltip = {
+          ...base.tooltip,
+          trigger: 'item'
+        }
+      }
     } else if (isPlainObject(base.grid)) {
       base.grid = [base.grid]
     }

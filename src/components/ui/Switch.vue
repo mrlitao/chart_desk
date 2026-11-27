@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils'
+import type { SwitchProps } from './types'
 
-interface Props {
-  modelValue?: boolean
-  disabled?: boolean
-  class?: string
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<SwitchProps>(), {
   modelValue: false,
   disabled: false,
   class: ''

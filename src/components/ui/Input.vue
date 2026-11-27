@@ -60,6 +60,17 @@ function onChange(event: Event) {
   emit('change', val)
 }
 
+function onKeyDown(event: KeyboardEvent) {
+  if (props.disabled || props.type !== 'number') return
+  if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    stepNumber(1)
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    stepNumber(-1)
+  }
+}
+
 function onClear() {
   emit('update:modelValue', '')
   emit('change', '')
@@ -88,6 +99,7 @@ function onClear() {
         )
       "
       @input="onInput"
+      @keydown="onKeyDown"
       @change="onChange"
     />
     <!-- Theme-adaptive custom spin buttons for number inputs (prevents white background in dark mode) -->

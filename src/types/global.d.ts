@@ -31,4 +31,5 @@ interface DropdownItem {
   icon?: any
   danger?: boolean
   divider?: boolean
+  hidden?: boolean
 }

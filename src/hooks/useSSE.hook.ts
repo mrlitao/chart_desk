@@ -4,17 +4,9 @@ import {
   EventStreamContentType,
 } from "@microsoft/fetch-event-source";
 import type { SseSessionOptions, SseSession } from "@/types/comm";
+import { resolveAuthToken } from "./useHTTP.hook";
 
 export type { SseSessionOptions, SseSession };
-
-function resolveSseAuthToken(): string {
-  if (typeof window === "undefined" || !window.localStorage) return "";
-  return (
-    window.localStorage.getItem("CHART-DESK_AUTHORIZATION") ||
-    window.localStorage.getItem("CHART-DESK-AUTHORIZATION") ||
-    ""
-  );
-}
 
 /** 创建一条 SSE 会话（非组件环境也可用） */
 export function createSseSession(options: SseSessionOptions): SseSession {
@@ -22,7 +14,8 @@ export function createSseSession(options: SseSessionOptions): SseSession {
   const retryDelay = options.retryDelay ?? 10000;
 
   const stop = (): void => {
-    controller?.abort();
+    if (!controller) return;
+    controller.abort();
     controller = null;
     options.onStatus?.("closed");
   };
@@ -32,7 +25,7 @@ export function createSseSession(options: SseSessionOptions): SseSession {
     controller = new AbortController();
     const signal = controller.signal;
     options.onStatus?.("connecting");
-    const token = resolveSseAuthToken();
+    const token = resolveAuthToken();
     const headers: Record<string, string> = {
       Accept: "text/event-stream",
       ...(token

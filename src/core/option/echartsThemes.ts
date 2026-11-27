@@ -1,14 +1,6 @@
-export interface EChartsThemeStylePreset {
-  key: string
-  name: string
-  description: string
-  backgroundColor: string
-  textColor: string
-  subtextColor: string
-  axisLineColor: string
-  splitLineColor: string
-  colors: string[]
-}
+import type { EChartsThemeStylePreset } from '../types/schema'
+
+export type { EChartsThemeStylePreset }
 
 /**
  * 20 Curated ECharts Style Theme Presets based on Apache ECharts Theme Builder:

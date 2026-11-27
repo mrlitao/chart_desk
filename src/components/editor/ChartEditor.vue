@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
-import { useThemeMode, type ThemePreference } from '@/composables/useThemeMode'
+import { useThemeMode } from '@/composables/useThemeMode'
 import {
   BarChartBig,
   FileJson,
@@ -232,6 +232,7 @@ function handleJsonFileUpload(event: Event) {
     }
   }
   reader.readAsText(file)
+  input.value = ''
 }
 
 function resetDemoScene() {
@@ -487,7 +488,7 @@ defineExpose({
         </Button>
       </template>
     </Dialog>
-    <FullscreenLoading />
+    <FullscreenLoading v-if="!isPreviewMode" />
   </div>
 </template>
 

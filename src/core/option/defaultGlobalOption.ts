@@ -1,4 +1,5 @@
 import type { EChartsOptionRecord } from '../types/schema'
+import { DEFAULT_FONT_FAMILY } from '../presets/fontPresets'
 
 export function createDefaultGlobalOption(): EChartsOptionRecord {
   return {
@@ -7,7 +8,7 @@ export function createDefaultGlobalOption(): EChartsOptionRecord {
     animation: true,
     animationDuration: 600,
     textStyle: {
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      fontFamily: DEFAULT_FONT_FAMILY,
       fontSize: 12,
       color: '#d4d4d8'
     },
@@ -30,7 +31,7 @@ export function createDefaultGlobalOption(): EChartsOptionRecord {
     },
     grid: [
       {
-        top: 44,
+        top: 60,
         left: 16,
         right: 16,
         bottom: 16,

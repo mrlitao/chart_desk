@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import type { ChartDeskSchema } from '@/core/types/schema'
+import type { ChartDeskSchema, DataVElementConfig } from '@/types/schema'
 import { CanvasModel } from '@/core/engine/CanvasModel'
 import { SchemaSerializer } from '@/core/engine/SchemaSerializer'
 import { DataSourceManager } from '@/core/datasource/DataSourceManager'
 import ElementNodeView from './ElementNodeView.vue'
+import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
+import FullscreenLoading from '@/components/ui/FullscreenLoading.vue'
 import type { ChartRendererProps } from './types'
 
 const props = withDefaults(defineProps<ChartRendererProps>(), {
@@ -70,6 +72,35 @@ const stageStyle = computed(() => {
   }
 })
 
+const canvasBorderDatavConfig = computed<DataVElementConfig | null>(() => {
+  const bc = canvasModel.value.borderConfig
+  if (!bc || !bc.variant) return null
+  return {
+    datavType: 'border',
+    variant: bc.variant,
+    primaryColor: bc.primaryColor || '#38bdf8',
+    secondaryColor: bc.secondaryColor || '#1d4ed8',
+    backgroundColor: bc.backgroundColor || 'transparent',
+    title: bc.title,
+    titleWidth: bc.titleWidth,
+    fontSize: bc.fontSize,
+    textColor: bc.textColor,
+    duration: bc.duration ?? 3,
+    reverse: bc.reverse
+  }
+})
+
+const canvasBorderPaddingStyle = computed(() => {
+  const bc = canvasModel.value.borderConfig
+  if (!bc || !bc.variant) return {}
+  return {
+    paddingTop: `${bc.paddingTop ?? 0}px`,
+    paddingRight: `${bc.paddingRight ?? 0}px`,
+    paddingBottom: `${bc.paddingBottom ?? 0}px`,
+    paddingLeft: `${bc.paddingLeft ?? 0}px`
+  }
+})
+
 onBeforeUnmount(() => {
   dataSources.disposeAll()
 })
@@ -103,6 +134,14 @@ defineExpose({
         class="relative overflow-hidden rounded-md shadow-2xl ring-1 ring-border"
         :style="stageStyle"
       >
+        <div
+          v-if="canvasBorderDatavConfig"
+          class="pointer-events-none absolute inset-0 z-[1]"
+          :style="canvasBorderPaddingStyle"
+        >
+          <DataVNodeRenderer :config="canvasBorderDatavConfig" />
+        </div>
+
         <template v-for="el in canvasModel.elements" :key="el.id">
           <div
             v-if="el.frame.visible"
@@ -127,5 +166,6 @@ defineExpose({
         </template>
       </div>
     </div>
+    <FullscreenLoading />
   </div>
 </template>

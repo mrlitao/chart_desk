@@ -1,8 +1,6 @@
 import { computed, watchEffect } from 'vue'
 import { useStorage, usePreferredDark } from '@vueuse/core'
 
-export type ThemePreference = 'dark' | 'light' | 'auto'
-
 const themeMode = useStorage<ThemePreference>('chart-desk-theme-preference', 'dark')
 const preferredDark = usePreferredDark()
 

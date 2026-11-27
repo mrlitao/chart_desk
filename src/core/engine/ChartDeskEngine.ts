@@ -9,7 +9,8 @@ import type {
 import { CanvasModel, type AnyElementInstance } from './CanvasModel'
 import { SelectionManager } from './SelectionManager'
 import { AlignmentEngine, type UnitResolveContext } from './AlignmentEngine'
-import { pxDeltaToUnit, resolveCanvasPixelSize } from '../../utils/unit'
+import { pxDeltaToUnit, resolveCanvasPixelSize, resolveElementUnitPx } from '../../utils/unit'
+import { stringifyJsObject } from '../../utils/jsObjectCodec'
 import { SchemaSerializer } from './SchemaSerializer'
 import { OptionMerger } from '../option/OptionMerger'
 import { DataSourceManager } from '../datasource/DataSourceManager'
@@ -56,7 +57,7 @@ export class ChartDeskEngine {
     const keep = [...this.selection.selectedIds]
     this.dataSources.disposeAll()
     this.canvas = this.serializer.deserialize(schema)
-    this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+    this.syncDataSources()
     this.selection.selectMultiple(keep.filter((id) => this.canvas.getElementById(id)))
     return true
   }
@@ -203,30 +204,70 @@ export class ChartDeskEngine {
     let offsetZ = 1
     const ctx = this.getUnitContext()
 
-    const minX = Math.min(...this.clipboard.map((s) => s.frame.x))
-    const minY = Math.min(...this.clipboard.map((s) => s.frame.y))
+    const minXPx = Math.min(
+      ...this.clipboard.map((s) =>
+        resolveElementUnitPx(
+          s.frame.x,
+          s.frame.xUnit,
+          ctx.canvasWidthPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+      )
+    )
+    const minYPx = Math.min(
+      ...this.clipboard.map((s) =>
+        resolveElementUnitPx(
+          s.frame.y,
+          s.frame.yUnit,
+          ctx.canvasHeightPx,
+          ctx.viewportWidthPx,
+          ctx.viewportHeightPx
+        )
+      )
+    )
 
     for (const item of this.clipboard) {
       const cloned: AnyElementSchema = JSON.parse(JSON.stringify(item))
       cloned.id = `el_${cloned.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
       cloned.name = `${item.name} (粘贴)`
       if (targetPosition) {
-        const targetXInUnit = pxDeltaToUnit(
-          targetPosition.x,
-          cloned.frame.xUnit,
+        const itemXPx = resolveElementUnitPx(
+          item.frame.x,
+          item.frame.xUnit,
           ctx.canvasWidthPx,
           ctx.viewportWidthPx,
           ctx.viewportHeightPx
         )
-        const targetYInUnit = pxDeltaToUnit(
-          targetPosition.y,
-          cloned.frame.yUnit,
+        const itemYPx = resolveElementUnitPx(
+          item.frame.y,
+          item.frame.yUnit,
           ctx.canvasHeightPx,
           ctx.viewportWidthPx,
           ctx.viewportHeightPx
         )
-        cloned.frame.x = Math.round((targetXInUnit + (item.frame.x - minX)) * 100) / 100
-        cloned.frame.y = Math.round((targetYInUnit + (item.frame.y - minY)) * 100) / 100
+        const targetXPx = targetPosition.x + (itemXPx - minXPx)
+        const targetYPx = targetPosition.y + (itemYPx - minYPx)
+        cloned.frame.x =
+          Math.round(
+            pxDeltaToUnit(
+              targetXPx,
+              cloned.frame.xUnit,
+              ctx.canvasWidthPx,
+              ctx.viewportWidthPx,
+              ctx.viewportHeightPx
+            ) * 100
+          ) / 100
+        cloned.frame.y =
+          Math.round(
+            pxDeltaToUnit(
+              targetYPx,
+              cloned.frame.yUnit,
+              ctx.canvasHeightPx,
+              ctx.viewportWidthPx,
+              ctx.viewportHeightPx
+            ) * 100
+          ) / 100
       } else {
         const dx = pxDeltaToUnit(
           24,
@@ -356,14 +397,15 @@ export class ChartDeskEngine {
   }
 
   public exportJSONString(pretty = true): string {
-    return JSON.stringify(this.exportJSON(), null, pretty ? 2 : 0)
+    const schema = this.exportJSON()
+    return pretty ? stringifyJsObject(schema, 2) : JSON.stringify(schema)
   }
 
   public loadJSON(input: string | ChartDeskSchema): void {
     this.dataSources.disposeAll()
     this.canvas = this.serializer.deserialize(input)
     this.selection.selectCanvas()
-    this.dataSources.syncGlobalSources(this.canvas.globalDataSources)
+    this.syncDataSources()
   }
 
   public dispose(): void {
@@ -383,12 +425,11 @@ export class ChartDeskEngine {
           headers: { Accept: 'application/json' },
           interval: 8000
         },
-        mockDataJson: JSON.stringify(
+        mockDataJson: stringifyJsObject(
           {
             categories: ['1月', '2月', '3月', '4月', '5月', '6月'],
             values: [165, 230, 192, 140, 260, 310]
           },
-          null,
           2
         )
       },
@@ -404,13 +445,12 @@ export class ChartDeskEngine {
           eventName: 'message',
           retryInterval: 5000
         },
-        mockDataJson: JSON.stringify(
+        mockDataJson: stringifyJsObject(
           {
             timestamps: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'],
             qps: [880, 1020, 960, 1280, 1420, 1510],
             baseline: [640, 720, 710, 860, 980, 1060]
           },
-          null,
           2
         )
       },
@@ -425,12 +465,11 @@ export class ChartDeskEngine {
           clientId: 'chartdesk_demo_01',
           qos: 0
         },
-        mockDataJson: JSON.stringify(
+        mockDataJson: stringifyJsObject(
           {
             cpuLoad: 74,
             statusText: '● MQTT 遥测流已同步 (CPU 74%)'
           },
-          null,
           2
         )
       }

@@ -27,7 +27,12 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
       heightUnit: 'px',
       ...schema.frame
     }
-    this.style = { ...schema.style }
+    this.style = {
+      ...schema.style,
+      ...(schema.style.borderConfig
+        ? { borderConfig: { ...schema.style.borderConfig } }
+        : {})
+    }
     this.dataBinding = {
       mode: schema.dataBinding.mode,
       globalSourceId: schema.dataBinding.globalSourceId,
@@ -80,7 +85,12 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
       type: this.type,
       presetKey: this.presetKey,
       frame: { ...this.frame },
-      style: { ...this.style },
+      style: {
+        ...this.style,
+        ...(this.style.borderConfig
+          ? { borderConfig: { ...this.style.borderConfig } }
+          : {})
+      },
       dataBinding: JSON.parse(JSON.stringify(this.dataBinding))
     }
   }

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import {
-  ChevronDown,
   ChevronRight,
   Code2,
   Eye,
@@ -27,11 +26,21 @@ import {
   DATAZOOM_FILTER_MODE_OPTIONS,
   DATAZOOM_TRIGGER_OPTIONS,
   LEGEND_ALIGN_OPTIONS,
+  LEGEND_TYPE_OPTIONS,
+  LEGEND_ICON_OPTIONS,
+  RADAR_SHAPE_OPTIONS,
+  SINGLE_AXIS_TYPE_OPTIONS,
   POSITION_LEFT_OPTIONS,
   POSITION_TOP_OPTIONS,
   POSITION_EDGE_OPTIONS,
   LEGEND_SIZE_OPTIONS,
-  ECHARTS_RENDERER_OPTIONS
+  ECHARTS_RENDERER_OPTIONS,
+  ANIMATION_EASING_OPTIONS,
+  FONT_WEIGHT_OPTIONS,
+  FONT_STYLE_OPTIONS,
+  TOOLTIP_TRIGGER_OPTIONS,
+  AXIS_POINTER_TYPE_OPTIONS,
+  VISUAL_MAP_TYPE_OPTIONS
 } from '@/libs/options'
 import {
   getNestedValue,
@@ -45,7 +54,6 @@ import ComboInput from '@/components/ui/ComboInput.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
@@ -132,11 +140,32 @@ const expandedSeriesIndex = ref<number>(0)
 const showMergedPreview = ref(false)
 const jsonText = ref(stringifyJsObject(props.option, 2))
 const jsonError = ref<string | null>(null)
-const selectedThemeKey = ref<string>('shadcn-dark')
+
+function inferMatchingThemeKey(): string {
+  const colors = Array.isArray(props.option.color)
+    ? props.option.color
+    : props.globalOption && Array.isArray(props.globalOption.color)
+      ? props.globalOption.color
+      : null
+  if (colors && colors.length > 0) {
+    const firstColor = String(colors[0]).toLowerCase()
+    const secondColor = colors[1] ? String(colors[1]).toLowerCase() : ''
+    const matched = ECHARTS_THEME_PRESETS.find(
+      (t) =>
+        t.colors[0]?.toLowerCase() === firstColor &&
+        (!secondColor || t.colors[1]?.toLowerCase() === secondColor)
+    )
+    if (matched) return matched.key
+  }
+  return 'shadcn-dark'
+}
+
+const selectedThemeKey = ref<string>(inferMatchingThemeKey())
 
 watch(
   () => props.option,
   (newOpt) => {
+    selectedThemeKey.value = inferMatchingThemeKey()
     const formatted = stringifyJsObject(newOpt, 2)
     if (formatted !== jsonText.value) {
       jsonText.value = formatted
@@ -281,11 +310,6 @@ function updateCalendarCellSize(raw: string | number) {
   setNested(['calendar', 'cellSize'], str === '' || Number.isNaN(Number(str)) ? str : Number(str))
 }
 
-const gridUnitOptions: SelectOption[] = [
-  { label: 'px', value: 'px' },
-  { label: '%', value: '%' }
-]
-
 const activeGridIndex = ref(0)
 
 const gridArray = computed<Record<string, any>[] | null>(() => {
@@ -373,6 +397,20 @@ function removeGrid(idx: number) {
   if (activeGridIndex.value >= cur.length) {
     activeGridIndex.value = cur.length - 1
   }
+  for (const axisKey of ['xAxis', 'yAxis'] as const) {
+    const axis = props.option[axisKey]
+    if (!axis) continue
+    const list = Array.isArray(axis) ? axis : [axis]
+    for (const item of list) {
+      if (item && typeof item === 'object' && typeof item.gridIndex === 'number') {
+        if (item.gridIndex === idx) {
+          delete item.gridIndex
+        } else if (item.gridIndex > idx) {
+          item.gridIndex -= 1
+        }
+      }
+    }
+  }
   syncAndEmit()
 }
 
@@ -392,12 +430,26 @@ function applyThemePreset(theme: EChartsThemeStylePreset) {
   props.option.color = [...theme.colors]
   props.option.backgroundColor = theme.backgroundColor
   setNested(['textStyle', 'color'], theme.textColor)
-  if (props.option.title && typeof props.option.title === 'object' && !Array.isArray(props.option.title)) {
-    if (props.option.title.textStyle) delete props.option.title.textStyle.color
-    if (props.option.title.subtextStyle) delete props.option.title.subtextStyle.color
+  if (props.option.title) {
+    const titleList = Array.isArray(props.option.title) ? props.option.title : [props.option.title]
+    for (const t of titleList) {
+      if (t && typeof t === 'object') {
+        if (t.textStyle) delete t.textStyle.color
+        if (theme.subtextColor) {
+          setNestedValue(t, ['subtextStyle', 'color'], theme.subtextColor)
+        } else if (t.subtextStyle) {
+          delete t.subtextStyle.color
+        }
+      }
+    }
   }
-  if (props.option.legend && typeof props.option.legend === 'object' && !Array.isArray(props.option.legend)) {
-    if (props.option.legend.textStyle) delete props.option.legend.textStyle.color
+  if (props.option.legend) {
+    const legendList = Array.isArray(props.option.legend) ? props.option.legend : [props.option.legend]
+    for (const lg of legendList) {
+      if (lg && typeof lg === 'object' && lg.textStyle) {
+        delete lg.textStyle.color
+      }
+    }
   }
   if (props.option.xAxis) {
     const xList = Array.isArray(props.option.xAxis) ? props.option.xAxis : [props.option.xAxis]
@@ -414,6 +466,26 @@ function applyThemePreset(theme: EChartsThemeStylePreset) {
       if (ax && typeof ax === 'object') {
         setNestedValue(ax, ['splitLine', 'lineStyle', 'color'], theme.splitLineColor)
         if (ax.axisLabel) delete ax.axisLabel.color
+      }
+    }
+  }
+  if (props.option.radar) {
+    const radars = Array.isArray(props.option.radar) ? props.option.radar : [props.option.radar]
+    for (const r of radars) {
+      if (r && typeof r === 'object') {
+        if (r.axisName && typeof r.axisName === 'object') delete r.axisName.color
+        setNestedValue(r, ['axisLine', 'lineStyle', 'color'], theme.axisLineColor)
+        setNestedValue(r, ['splitLine', 'lineStyle', 'color'], theme.splitLineColor)
+      }
+    }
+  }
+  if (props.option.singleAxis) {
+    const sList = Array.isArray(props.option.singleAxis) ? props.option.singleAxis : [props.option.singleAxis]
+    for (const sa of sList) {
+      if (sa && typeof sa === 'object') {
+        setNestedValue(sa, ['axisLine', 'lineStyle', 'color'], theme.axisLineColor)
+        setNestedValue(sa, ['splitLine', 'lineStyle', 'color'], theme.splitLineColor)
+        if (sa.axisLabel) delete sa.axisLabel.color
       }
     }
   }
@@ -447,25 +519,63 @@ function addSeriesItem() {
   if (!Array.isArray(props.option.series)) {
     props.option.series = []
   }
-  const existingType = props.option.series[0]?.type || 'bar'
+  const firstSeries = props.option.series[0]
+  const existingType = firstSeries?.type || 'bar'
   const idx = props.option.series.length + 1
-  const newSeries: Record<string, any> =
-    existingType === 'pie'
-      ? {
-          name: `新饼图系列 #${idx}`,
-          type: 'pie',
-          radius: ['40%', '70%'],
-          data: [
-            { value: 320, name: '类别 A' },
-            { value: 240, name: '类别 B' }
-          ]
-        }
-      : {
-          name: `系列 #${idx}`,
-          type: existingType === 'line' ? 'line' : 'bar',
-          smooth: existingType === 'line',
-          data: [150, 210, 180, 260, 230, 310]
-        }
+  let newSeries: Record<string, any>
+  if (existingType === 'pie') {
+    newSeries = {
+      name: `饼图系列 #${idx}`,
+      type: 'pie',
+      radius: ['40%', '70%'],
+      data: [
+        { value: 320, name: '类别 A' },
+        { value: 240, name: '类别 B' }
+      ]
+    }
+  } else if (existingType === 'radar') {
+    newSeries = {
+      name: `雷达系列 #${idx}`,
+      type: 'radar',
+      data: [{ value: [80, 85, 78, 90, 82], name: `指标组 #${idx}` }]
+    }
+  } else if (existingType === 'scatter' || existingType === 'effectScatter') {
+    newSeries = {
+      name: `散点系列 #${idx}`,
+      type: existingType,
+      symbolSize: 10,
+      data: [
+        [15, 42],
+        [32, 68],
+        [54, 51],
+        [76, 84],
+        [90, 63]
+      ]
+    }
+  } else if (existingType === 'funnel') {
+    newSeries = {
+      name: `漏斗系列 #${idx}`,
+      type: 'funnel',
+      data: [
+        { value: 100, name: '阶段 1' },
+        { value: 75, name: '阶段 2' },
+        { value: 50, name: '阶段 3' }
+      ]
+    }
+  } else if (existingType === 'gauge') {
+    newSeries = {
+      name: `仪表系列 #${idx}`,
+      type: 'gauge',
+      data: [{ value: 72, name: `负载 #${idx}` }]
+    }
+  } else {
+    newSeries = {
+      name: `系列 #${idx}`,
+      type: existingType === 'line' || existingType === 'pictorialBar' ? existingType : 'bar',
+      ...(existingType === 'line' ? { smooth: true } : {}),
+      data: [150, 210, 180, 260, 230, 310]
+    }
+  }
   props.option.series.push(newSeries)
   expandedSeriesIndex.value = props.option.series.length - 1
   syncAndEmit()
@@ -645,25 +755,19 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 1. SERIES ARRAY CONFIGURATION (option.series) — Core for Single Charts    -->
     <!-- ========================================================================= -->
-    <div data-option-group="series"
+    <OptionSection
       v-if="props.mode === 'instance'"
-      class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden"
+      group-key="series"
+      title="数据系列配置 (series 数组)"
+      :badge="`${seriesList.length} 个系列`"
+      badge-variant="default"
+      :open="openSections.series"
+      body-class="border-t border-border p-3 space-y-3 bg-card/50"
+      @toggle="toggleSection('series')"
     >
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('series')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.series ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <Layers class="h-4 w-4 text-primary" />
-          <span>数据系列配置 (series 数组)</span>
-        </div>
-        <Badge variant="default">{{ seriesList.length }} 个系列</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.series" class="border-t border-border p-3 space-y-3 bg-card/50">
+      <template #icon>
+        <Layers class="h-4 w-4 text-primary shrink-0" />
+      </template>
         <div class="flex items-center justify-between">
           <span class="text-sm font-medium inspector-label">
             支持多系列叠加（如折柱混合、多柱对比、多折线）
@@ -730,29 +834,22 @@ async function scrollToOptionGroup(key: string) {
             </CollapseTransition>
           </div>
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 2. THEME STYLES, COLOR PALETTE & ANIMATION (ECharts Style Handbook)       -->
     <!-- ========================================================================= -->
-    <div data-option-group="palette" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('palette')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.palette ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <Palette class="h-4 w-4 text-primary" />
-          <span class="transition-colors" :class="openSections.palette ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">调色板、主题风格与动画 (Style & Theme)</span>
-        </div>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.palette" class="border-t border-border p-3 space-y-3 bg-card/50">
-        <!-- 8 Official & Curated Theme Style Presets -->
+    <OptionSection
+      group-key="palette"
+      title="调色板、主题风格与动画 (Style & Theme)"
+      :open="openSections.palette"
+      body-class="border-t border-border p-3 space-y-3 bg-card/50"
+      @toggle="toggleSection('palette')"
+    >
+      <template #icon>
+        <Palette class="h-4 w-4 text-primary shrink-0" />
+      </template>
+        <!-- 20 Official & Curated Theme Style Presets -->
         <div class="space-y-1.5">
           <label class="text-sm font-medium inspector-label">
             预设主题风格备选 (点击一键应用调色盘与坐标系配色)
@@ -856,40 +953,24 @@ async function scrollToOptionGroup(key: string) {
               <label class="text-sm font-medium inspector-label">缓动效果 (easing)</label>
               <Select
                 :model-value="getNested(['animationEasing'], 'cubicOut')"
-                :options="[
-                  { label: '平滑减速 (cubicOut)', value: 'cubicOut' },
-                  { label: '匀速线性 (linear)', value: 'linear' },
-                  { label: '弹性震荡 (elasticOut)', value: 'elasticOut' },
-                  { label: '回弹落地 (bounceOut)', value: 'bounceOut' },
-                  { label: '超越回缩 (backOut)', value: 'backOut' }
-                ]"
+                :options="ANIMATION_EASING_OPTIONS"
                 @update:model-value="setNested(['animationEasing'], $event)"
               />
             </div>
           </div>
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 2B. GLOBAL TEXT STYLE (option.textStyle)                                  -->
     <!-- ========================================================================= -->
-    <div data-option-group="textStyle" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('textStyle')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.textStyle ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.textStyle ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">全局文本与字体样式 (textStyle)</span>
-        </div>
-        <Badge variant="secondary">option.textStyle</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.textStyle" class="border-t border-border p-3 space-y-2.5 bg-card/50">
+    <OptionSection
+      group-key="textStyle"
+      title="全局文本与字体样式 (textStyle)"
+      badge="option.textStyle"
+      :open="openSections.textStyle"
+      @toggle="toggleSection('textStyle')"
+    >
         <div class="space-y-1.5">
           <label class="text-sm font-medium inspector-label">
             字体系列 (textStyle.fontFamily，覆盖 macOS / Windows 常用字体)
@@ -924,12 +1005,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">字体粗细 (fontWeight)</label>
             <Select
               :model-value="String(getNested(['textStyle', 'fontWeight'], 'normal'))"
-              :options="[
-                { label: '常规 (normal)', value: 'normal' },
-                { label: '中等 (500)', value: '500' },
-                { label: '半粗 (600)', value: '600' },
-                { label: '加粗 (bold)', value: 'bold' }
-              ]"
+              :options="FONT_WEIGHT_OPTIONS"
               @update:model-value="setNested(['textStyle', 'fontWeight'], $event)"
             />
           </div>
@@ -937,37 +1013,23 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">字体风格 (fontStyle)</label>
             <Select
               :model-value="String(getNested(['textStyle', 'fontStyle'], 'normal'))"
-              :options="[
-                { label: '正常 (normal)', value: 'normal' },
-                { label: '斜体 (italic)', value: 'italic' },
-                { label: '倾斜 (oblique)', value: 'oblique' }
-              ]"
+              :options="FONT_STYLE_OPTIONS"
               @update:model-value="setNested(['textStyle', 'fontStyle'], $event)"
             />
           </div>
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 3. TITLE SECTION (option.title)                                           -->
     <!-- ========================================================================= -->
-    <div data-option-group="title" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('title')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.title ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.title ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">标题组件配置 (title)</span>
-        </div>
-        <Badge variant="secondary">option.title</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.title" class="border-t border-border p-3 space-y-2.5 bg-card/50">
+    <OptionSection
+      group-key="title"
+      title="标题组件配置 (title)"
+      badge="option.title"
+      :open="openSections.title"
+      @toggle="toggleSection('title')"
+    >
         <div class="flex items-center justify-between">
           <span class="text-sm font-medium inspector-label">显示标题 (title.show)</span>
           <Switch
@@ -1058,11 +1120,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">主标题字重 (fontWeight)</label>
             <Select
               :model-value="String(getNested(['title', 'textStyle', 'fontWeight'], 600))"
-              :options="[
-                { label: '常规 (normal)', value: 'normal' },
-                { label: '半粗 (600)', value: '600' },
-                { label: '加粗 (bold)', value: 'bold' }
-              ]"
+              :options="FONT_WEIGHT_OPTIONS"
               @update:model-value="setNested(['title', 'textStyle', 'fontWeight'], $event)"
             />
           </div>
@@ -1089,28 +1147,18 @@ async function scrollToOptionGroup(key: string) {
             @update:model-value="setNested(['title', 'subtextStyle', 'color'], $event)"
           />
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 4. LEGEND SECTION (option.legend)                                         -->
     <!-- ========================================================================= -->
-    <div data-option-group="legend" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('legend')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.legend ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.legend ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">图例组件配置 (legend)</span>
-        </div>
-        <Badge variant="secondary">option.legend</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.legend" class="border-t border-border p-3 space-y-2.5 bg-card/50">
+    <OptionSection
+      group-key="legend"
+      title="图例组件配置 (legend)"
+      badge="option.legend"
+      :open="openSections.legend"
+      @toggle="toggleSection('legend')"
+    >
         <div class="flex items-center justify-between">
           <span class="text-sm font-medium inspector-label">显示图例 (show)</span>
           <Switch
@@ -1123,10 +1171,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">图例类型 (type)</label>
             <Select
               :model-value="getNested(['legend', 'type'], 'plain')"
-              :options="[
-                { label: '普通图例 (plain)', value: 'plain' },
-                { label: '可滚动翻页 (scroll)', value: 'scroll' }
-              ]"
+              :options="LEGEND_TYPE_OPTIONS"
               @update:model-value="setNested(['legend', 'type'], $event)"
             />
           </div>
@@ -1134,10 +1179,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">布局朝向 (orient)</label>
             <Select
               :model-value="getNested(['legend', 'orient'], 'horizontal')"
-              :options="[
-                { label: '水平排列 (horizontal)', value: 'horizontal' },
-                { label: '垂直排列 (vertical)', value: 'vertical' }
-              ]"
+              :options="ORIENT_OPTIONS"
               @update:model-value="setNested(['legend', 'orient'], $event)"
             />
           </div>
@@ -1145,13 +1187,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">标记图形 (icon)</label>
             <Select
               :model-value="getNested(['legend', 'icon'], 'roundRect')"
-              :options="[
-                { label: '圆角矩形 (roundRect)', value: 'roundRect' },
-                { label: '圆形 (circle)', value: 'circle' },
-                { label: '矩形 (rect)', value: 'rect' },
-                { label: '菱形 (diamond)', value: 'diamond' },
-                { label: '三角形 (triangle)', value: 'triangle' }
-              ]"
+              :options="LEGEND_ICON_OPTIONS"
               @update:model-value="setNested(['legend', 'icon'], $event)"
             />
           </div>
@@ -1273,28 +1309,18 @@ async function scrollToOptionGroup(key: string) {
             @update:model-value="setNested(['legend', 'textStyle', 'color'], $event)"
           />
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 5. TOOLTIP & AXIS POINTER SECTION (option.tooltip)                        -->
     <!-- ========================================================================= -->
-    <div data-option-group="tooltip" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('tooltip')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.tooltip ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.tooltip ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">提示框与指示器 (tooltip)</span>
-        </div>
-        <Badge variant="secondary">option.tooltip</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.tooltip" class="border-t border-border p-3 space-y-2.5 bg-card/50">
+    <OptionSection
+      group-key="tooltip"
+      title="提示框与指示器 (tooltip)"
+      badge="option.tooltip"
+      :open="openSections.tooltip"
+      @toggle="toggleSection('tooltip')"
+    >
         <div class="flex items-center justify-between">
           <span class="text-sm font-medium inspector-label">显示提示框 (tooltip.show)</span>
           <Switch
@@ -1307,11 +1333,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">触发类型 (trigger)</label>
             <Select
               :model-value="getNested(['tooltip', 'trigger'], 'axis')"
-              :options="[
-                { label: '坐标轴触发 (axis)', value: 'axis' },
-                { label: '数据项图形触发 (item)', value: 'item' },
-                { label: '不触发 (none)', value: 'none' }
-              ]"
+              :options="TOOLTIP_TRIGGER_OPTIONS"
               @update:model-value="setNested(['tooltip', 'trigger'], $event)"
             />
           </div>
@@ -1319,12 +1341,7 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">指示器类型 (axisPointer)</label>
             <Select
               :model-value="getNested(['tooltip', 'axisPointer', 'type'], 'line')"
-              :options="[
-                { label: '直线指示器 (line)', value: 'line' },
-                { label: '阴影指示器 (shadow)', value: 'shadow' },
-                { label: '十字准星 (cross)', value: 'cross' },
-                { label: '无指示器 (none)', value: 'none' }
-              ]"
+              :options="AXIS_POINTER_TYPE_OPTIONS"
               @update:model-value="setNested(['tooltip', 'axisPointer', 'type'], $event)"
             />
           </div>
@@ -1399,28 +1416,18 @@ async function scrollToOptionGroup(key: string) {
             支持模板 <code class="font-mono">{b}: {c}</code> 或函数 <code class="font-mono">(params) =&gt; `${params.name}: ${params.value}`</code>
           </p>
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 6. GRID COORDINATE SYSTEM (option.grid)                                   -->
     <!-- ========================================================================= -->
-    <div data-option-group="grid" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('grid')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.grid ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.grid ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">直角坐标系网格与边距 (grid)</span>
-        </div>
-        <Badge variant="secondary">option.grid</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.grid" class="border-t border-border p-3 space-y-2.5 bg-card/50">
+    <OptionSection
+      group-key="grid"
+      title="直角坐标系网格与边距 (grid)"
+      badge="option.grid"
+      :open="openSections.grid"
+      @toggle="toggleSection('grid')"
+    >
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap">
             <button
@@ -1508,9 +1515,7 @@ async function scrollToOptionGroup(key: string) {
             @update:model-value="setGridNested(['containLabel'], $event)"
           />
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 7. X-AXIS CONFIGURATION (option.xAxis)                                    -->
@@ -1555,21 +1560,13 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 8B. VISUAL MAP SECTION (option.visualMap)                                 -->
     <!-- ========================================================================= -->
-    <div data-option-group="visualMap" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('visualMap')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.visualMap ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.visualMap ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">视觉映射组件 (visualMap)</span>
-        </div>
-        <Badge variant="secondary">option.visualMap</Badge>
-      </button>
-
-      <CollapseTransition>
-      <div v-if="openSections.visualMap" class="border-t border-border p-3 space-y-2.5 bg-card/50">
+    <OptionSection
+      group-key="visualMap"
+      title="视觉映射组件 (visualMap)"
+      badge="option.visualMap"
+      :open="openSections.visualMap"
+      @toggle="toggleSection('visualMap')"
+    >
         <div class="flex items-center justify-between">
           <span class="text-sm font-medium inspector-label">启用视觉映射 (visualMap)</span>
           <Switch
@@ -1597,10 +1594,7 @@ async function scrollToOptionGroup(key: string) {
               <label class="text-sm font-medium inspector-label">映射类型 (type)</label>
               <Select
                 :model-value="getNested(['visualMap', 'type'], 'continuous')"
-                :options="[
-                  { label: '连续型 (continuous)', value: 'continuous' },
-                  { label: '分段型 (piecewise)', value: 'piecewise' }
-                ]"
+                :options="VISUAL_MAP_TYPE_OPTIONS"
                 @update:model-value="setNested(['visualMap', 'type'], $event)"
               />
             </div>
@@ -1608,10 +1602,7 @@ async function scrollToOptionGroup(key: string) {
               <label class="text-sm font-medium inspector-label">布局朝向 (orient)</label>
               <Select
                 :model-value="getNested(['visualMap', 'orient'], 'vertical')"
-                :options="[
-                  { label: '垂直 (vertical)', value: 'vertical' },
-                  { label: '水平 (horizontal)', value: 'horizontal' }
-                ]"
+                :options="ORIENT_OPTIONS"
                 @update:model-value="setNested(['visualMap', 'orient'], $event)"
               />
             </div>
@@ -1640,9 +1631,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
         </template>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9. TOOLBOX SECTION (option.toolbox)                                       -->
@@ -2021,28 +2010,20 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9C. RADAR COORDINATE SYSTEM (雷达图坐标系)                                -->
     <!-- ========================================================================= -->
-    <div data-option-group="radar" v-if="props.mode === 'instance' && hasRadarCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('radar')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.radar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.radar ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">雷达坐标系 (radar)</span>
-        </div>
-      </button>
-      <CollapseTransition>
-      <div v-if="openSections.radar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+    <OptionSection
+      v-if="props.mode === 'instance' && hasRadarCoord"
+      group-key="radar"
+      title="雷达坐标系 (radar)"
+      :open="openSections.radar"
+      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
+      @toggle="toggleSection('radar')"
+    >
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">雷达形状 (shape)</label>
             <Select
               :model-value="getNested(['radar', 'shape'], 'polygon')"
-              :options="[
-                { label: '多边形 (polygon)', value: 'polygon' },
-                { label: '圆形 (circle)', value: 'circle' }
-              ]"
+              :options="RADAR_SHAPE_OPTIONS"
               @update:model-value="setNested(['radar', 'shape'], $event)"
             />
           </div>
@@ -2072,26 +2053,19 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9D. 3D GRID / GLOBE VIEW CONTROL (3D 坐标系与视角控制)                     -->
     <!-- ========================================================================= -->
-    <div data-option-group="coord3D" v-if="props.mode === 'instance' && has3DCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('coord3D')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.coord3D ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.coord3D ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">3D 坐标系与视角 ({{ props.option.globe ? 'globe' : 'grid3D' }})</span>
-        </div>
-      </button>
-      <CollapseTransition>
-      <div v-if="openSections.coord3D" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+    <OptionSection
+      v-if="props.mode === 'instance' && has3DCoord"
+      group-key="coord3D"
+      :title="`3D 坐标系与视角 (${props.option.globe ? 'globe' : 'grid3D'})`"
+      :open="openSections.coord3D"
+      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
+      @toggle="toggleSection('coord3D')"
+    >
         <template v-if="props.option.grid3D">
           <div class="grid grid-cols-3 gap-2">
             <div class="space-y-1">
@@ -2181,35 +2155,25 @@ async function scrollToOptionGroup(key: string) {
             </div>
           </div>
         </template>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9E. CALENDAR COORDINATE SYSTEM (日历坐标系)                               -->
     <!-- ========================================================================= -->
-    <div data-option-group="calendar" v-if="props.mode === 'instance' && hasCalendarCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('calendar')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.calendar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.calendar ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">日历坐标系 (calendar)</span>
-        </div>
-      </button>
-      <CollapseTransition>
-      <div v-if="openSections.calendar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+    <OptionSection
+      v-if="props.mode === 'instance' && hasCalendarCoord"
+      group-key="calendar"
+      title="日历坐标系 (calendar)"
+      :open="openSections.calendar"
+      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
+      @toggle="toggleSection('calendar')"
+    >
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">排布方向 (orient)</label>
             <Select
               :model-value="getNested(['calendar', 'orient'], 'horizontal')"
-              :options="[
-                { label: '水平 (horizontal)', value: 'horizontal' },
-                { label: '垂直 (vertical)', value: 'vertical' }
-              ]"
+              :options="ORIENT_OPTIONS"
               @update:model-value="setNested(['calendar', 'orient'], $event)"
             />
           </div>
@@ -2255,9 +2219,7 @@ async function scrollToOptionGroup(key: string) {
             />
           </div>
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9F. SINGLE AXIS COORDINATE SYSTEM (单轴坐标系)                            -->
@@ -2275,11 +2237,7 @@ async function scrollToOptionGroup(key: string) {
           <label class="text-sm font-medium inspector-label">轴类型 (type)</label>
           <Select
             :model-value="getNested(['singleAxis', 'type'], 'time')"
-            :options="[
-              { label: '时间轴 (time)', value: 'time' },
-              { label: '数值轴 (value)', value: 'value' },
-              { label: '类目轴 (category)', value: 'category' }
-            ]"
+            :options="SINGLE_AXIS_TYPE_OPTIONS"
             @update:model-value="setNested(['singleAxis', 'type'], $event)"
           />
         </div>
@@ -2304,19 +2262,14 @@ async function scrollToOptionGroup(key: string) {
     <!-- ========================================================================= -->
     <!-- 9G. PARALLEL COORDINATE SYSTEM (平行坐标系)                               -->
     <!-- ========================================================================= -->
-    <div data-option-group="parallel" v-if="props.mode === 'instance' && hasParallelCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('parallel')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.parallel ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.parallel ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">平行坐标系 (parallel)</span>
-        </div>
-      </button>
-      <CollapseTransition>
-      <div v-if="openSections.parallel" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+    <OptionSection
+      v-if="props.mode === 'instance' && hasParallelCoord"
+      group-key="parallel"
+      title="平行坐标系 (parallel)"
+      :open="openSections.parallel"
+      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
+      @toggle="toggleSection('parallel')"
+    >
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">轴排布方向 (layout)</label>
@@ -2343,26 +2296,19 @@ async function scrollToOptionGroup(key: string) {
             @update:model-value="setNested(['parallel', 'parallelAxisDefault', 'axisLabel', 'color'], $event)"
           />
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <!-- ========================================================================= -->
     <!-- 9H. POLAR COORDINATE SYSTEM (极坐标系)                                    -->
     <!-- ========================================================================= -->
-    <div data-option-group="polar" v-if="props.mode === 'instance' && hasPolarCoord" class="rounded-lg border border-border/80 bg-background shadow-xs overflow-hidden">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between bg-muted/25 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50"
-        @click="toggleSection('polar')"
-      >
-        <div class="flex items-center gap-1.5">
-          <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted/70 text-muted-foreground transition-transform duration-200" :class="openSections.polar ? 'rotate-90 bg-[#22C55E]/15 text-[#22C55E]' : ''"><ChevronRight class="h-3.5 w-3.5" /></span>
-          <span class="transition-colors" :class="openSections.polar ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'">极坐标系 (polar / angleAxis)</span>
-        </div>
-      </button>
-      <CollapseTransition>
-      <div v-if="openSections.polar" class="border-t border-border p-3 space-y-2.5 bg-muted/10">
+    <OptionSection
+      v-if="props.mode === 'instance' && hasPolarCoord"
+      group-key="polar"
+      title="极坐标系 (polar / angleAxis)"
+      :open="openSections.polar"
+      body-class="border-t border-border p-3 space-y-2.5 bg-muted/10"
+      @toggle="toggleSection('polar')"
+    >
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">极坐标半径 (polar.radius)</label>
@@ -2387,9 +2333,7 @@ async function scrollToOptionGroup(key: string) {
             @update:model-value="setNested(['angleAxis', 'clockwise'], $event)"
           />
         </div>
-      </div>
-      </CollapseTransition>
-    </div>
+    </OptionSection>
 
     <div
       data-option-group="code"

@@ -1,8 +1,6 @@
-export interface FontPresetOption {
-  label: string
-  value: string
-  description: string
-}
+import type { FontPresetOption } from '../types/schema'
+
+export type { FontPresetOption }
 
 /**
  * 6 Curated Font Stacks covering local @font-face fonts + Apple macOS & Windows system fonts.

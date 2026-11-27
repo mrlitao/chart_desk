@@ -1,4 +1,6 @@
-export type SelectionStateType = 'canvas' | 'single' | 'multi'
+import type { SelectionStateType } from '../types/schema'
+
+export type { SelectionStateType }
 
 export class SelectionManager {
   public selectedIds: string[] = []

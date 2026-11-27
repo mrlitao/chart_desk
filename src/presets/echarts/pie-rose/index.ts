@@ -9,13 +9,17 @@ export const preset: PresetItem = {
   defaultSize: { width: 380, height: 280 },
   option: {
     title: { text: '告警类型分布玫瑰图' },
+    legend: {
+      top: 'bottom',
+      left: 'center'
+    },
     tooltip: { trigger: 'item' },
     series: [
       {
         name: '告警分布',
         type: 'pie',
-        radius: ['20%', '68%'],
-        center: ['50%', '56%'],
+        radius: ['18%', '62%'],
+        center: ['50%', '48%'],
         roseType: 'radius',
         itemStyle: { borderRadius: 5 },
         data: [

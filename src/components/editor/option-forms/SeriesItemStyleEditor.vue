@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
-import type { SeriesItemStyleConfig } from '@/core/types/schema'
-import { LINE_TYPE_OPTIONS } from '@/libs/options'
+import type { SeriesItemStyleConfig } from '@/types/schema'
+import { LINE_TYPE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
 import Button from '@/components/ui/Button.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import CollapseTransition from '@/components/ui/CollapseTransition.vue'
+import SvgIcon from '@/components/ui/SvgIcon.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import type { SeriesItemStyleEditorProps } from './types'
 
@@ -77,7 +78,7 @@ const customItemStyleCode = computed({
         title="删除 itemStyle 配置"
         @click="clearItemStyle"
       >
-        <Trash2 class="h-3.5 w-3.5" />
+        <SvgIcon :icon="Trash2" class="text-sm" />
       </Button>
       <Button
         v-else
@@ -87,7 +88,7 @@ const customItemStyleCode = computed({
         title="添加 itemStyle 配置"
         @click="addItemStyle"
       >
-        <Plus class="h-3.5 w-3.5 mr-1" />
+        <SvgIcon :icon="Plus" class="mr-1 text-xs" />
         <span>添加</span>
       </Button>
     </div>
@@ -126,7 +127,7 @@ const customItemStyleCode = computed({
         <UnitInput
           :model-value="props.modelValue?.borderWidth ?? 0"
           unit="px"
-          :unit-options="[{ label: 'px', value: 'px' }]"
+          :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
           :step="0.5"
           @update:model-value="updateField('borderWidth', Math.max(0, Number($event) || 0))"
@@ -153,7 +154,7 @@ const customItemStyleCode = computed({
         <UnitInput
           :model-value="typeof props.modelValue?.borderRadius === 'number' ? props.modelValue.borderRadius : 0"
           unit="px"
-          :unit-options="[{ label: 'px', value: 'px' }]"
+          :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
           @update:model-value="updateField('borderRadius', Math.max(0, Number($event) || 0))"
         />
@@ -206,7 +207,7 @@ const customItemStyleCode = computed({
         <UnitInput
           :model-value="props.modelValue?.shadowOffsetX ?? 0"
           unit="px"
-          :unit-options="[{ label: 'px', value: 'px' }]"
+          :unit-options="PX_ONLY_UNIT_OPTIONS"
           @update:model-value="updateField('shadowOffsetX', Number($event) || 0)"
         />
       </div>
@@ -217,7 +218,7 @@ const customItemStyleCode = computed({
         <UnitInput
           :model-value="props.modelValue?.shadowOffsetY ?? 0"
           unit="px"
-          :unit-options="[{ label: 'px', value: 'px' }]"
+          :unit-options="PX_ONLY_UNIT_OPTIONS"
           @update:model-value="updateField('shadowOffsetY', Number($event) || 0)"
         />
       </div>

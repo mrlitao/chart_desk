@@ -1,17 +1,13 @@
 import type {
   AlignDirection,
   DistributeDirection,
-  MatchSizeDirection
+  MatchSizeDirection,
+  UnitResolveContext
 } from '../types/schema'
 import type { AnyElementInstance } from './CanvasModel'
 import { pxDeltaToUnit, resolveElementUnitPx } from '../../utils/unit'
 
-export interface UnitResolveContext {
-  canvasWidthPx: number
-  canvasHeightPx: number
-  viewportWidthPx: number
-  viewportHeightPx: number
-}
+export type { UnitResolveContext }
 
 interface ElementFramePx {
   x: number

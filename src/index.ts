@@ -5,7 +5,8 @@ import './styles/index.css'
 export { ChartDeskEngine } from './core/engine/ChartDeskEngine'
 export { CanvasModel, type AnyElementInstance } from './core/engine/CanvasModel'
 export { SelectionManager, type SelectionStateType } from './core/engine/SelectionManager'
-export { AlignmentEngine } from './core/engine/AlignmentEngine'
+export { AlignmentEngine, type UnitResolveContext } from './core/engine/AlignmentEngine'
+export { HistoryManager } from './core/engine/HistoryManager'
 export { SchemaSerializer } from './core/engine/SchemaSerializer'
 
 // 2. Element Classes

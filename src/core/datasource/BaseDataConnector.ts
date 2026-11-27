@@ -1,12 +1,13 @@
 import type {
+  ConnectorStatus,
+  DataListener,
   DataProtocol,
   DataSourceConfig,
   DataSourceRuntimeStatus
 } from '../types/schema'
+import { parseRelaxedObject } from '@/utils/jsObjectCodec'
 
-export type DataListener = (payload: unknown, sourceId: string) => void
-
-export type ConnectorStatus = CommStatus
+export type { ConnectorStatus, DataListener }
 
 export abstract class BaseDataConnector {
   public readonly id: string
@@ -106,7 +107,7 @@ export abstract class BaseDataConnector {
   public triggerMockData(): boolean {
     if (!this.config.mockDataJson?.trim()) return false
     try {
-      const parsed = JSON.parse(this.config.mockDataJson)
+      const parsed = parseRelaxedObject(this.config.mockDataJson)
       this.emitData(parsed)
       return true
     } catch (err) {

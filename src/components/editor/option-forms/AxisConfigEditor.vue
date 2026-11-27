@@ -4,6 +4,8 @@ import { Plus, Trash2 } from 'lucide-vue-next'
 import {
   X_AXIS_TYPE_OPTIONS,
   Y_AXIS_TYPE_OPTIONS,
+  X_AXIS_POSITION_OPTIONS,
+  Y_AXIS_POSITION_OPTIONS,
   LINE_TYPE_OPTIONS,
   PX_ONLY_UNIT_OPTIONS
 } from '@/libs/options'
@@ -71,6 +73,18 @@ function removeAxis(idx: number) {
     activeAxisIndex.value = 0
   } else if (activeAxisIndex.value >= cur.length) {
     activeAxisIndex.value = cur.length - 1
+  }
+  const indexField = props.axisType === 'xAxis' ? 'xAxisIndex' : 'yAxisIndex'
+  if (Array.isArray(props.option.series)) {
+    for (const s of props.option.series) {
+      if (s && typeof s === 'object' && typeof s[indexField] === 'number') {
+        if (s[indexField] === idx) {
+          delete s[indexField]
+        } else if (s[indexField] > idx) {
+          s[indexField] -= 1
+        }
+      }
+    }
   }
   emit('change')
 }
@@ -229,10 +243,7 @@ const categoryDataText = computed({
           <label class="text-sm font-medium inspector-label">轴位置 (position)</label>
           <Select
             :model-value="getNested(['position'], activeAxisIndex === 0 ? 'bottom' : 'top')"
-            :options="[
-              { label: '底部 (bottom)', value: 'bottom' },
-              { label: '顶部 (top)', value: 'top' }
-            ]"
+            :options="X_AXIS_POSITION_OPTIONS"
             @update:model-value="setNested(['position'], $event)"
           />
         </div>
@@ -263,10 +274,7 @@ const categoryDataText = computed({
           <label class="text-sm font-medium inspector-label">轴位置 (position)</label>
           <Select
             :model-value="getNested(['position'], activeAxisIndex === 0 ? 'left' : 'right')"
-            :options="[
-              { label: '左侧 (left)', value: 'left' },
-              { label: '右侧 (right)', value: 'right' }
-            ]"
+            :options="Y_AXIS_POSITION_OPTIONS"
             @update:model-value="setNested(['position'], $event)"
           />
         </div>
@@ -281,7 +289,7 @@ const categoryDataText = computed({
       </template>
     </div>
 
-    <div v-if="props.axisType !== 'xAxis' && getNested(['type'], defaultAxisType) === 'category'" class="space-y-1">
+    <div v-if="getNested(['type'], defaultAxisType) === 'category'" class="space-y-1">
       <label class="text-sm font-medium inspector-label">类目数据 (逗号分隔)</label>
       <Input v-model="categoryDataText" placeholder="1月, 2月, 3月, 4月, 5月, 6月" />
     </div>

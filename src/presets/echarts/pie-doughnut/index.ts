@@ -9,13 +9,17 @@ export const preset: PresetItem = {
   defaultSize: { width: 380, height: 280 },
   option: {
     title: { text: '计算集群负载占比' },
+    legend: {
+      top: 'bottom',
+      left: 'center'
+    },
     tooltip: { trigger: 'item' },
     series: [
       {
         name: '集群占比',
         type: 'pie',
-        radius: ['42%', '70%'],
-        center: ['50%', '56%'],
+        radius: ['40%', '66%'],
+        center: ['50%', '50%'],
         padAngle: 2,
         itemStyle: {
           borderRadius: 6

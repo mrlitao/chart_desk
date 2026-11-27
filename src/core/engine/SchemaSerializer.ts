@@ -3,7 +3,7 @@ import { CanvasModel } from './CanvasModel'
 import { parseRelaxedObject, stringifyJsObject } from '../../utils/jsObjectCodec'
 
 export class SchemaSerializer {
-  public static readonly CURRENT_VERSION = '1.2.1'
+  public static readonly CURRENT_VERSION = '1.2.2'
 
   public serialize(canvas: CanvasModel): ChartDeskSchema {
     return {

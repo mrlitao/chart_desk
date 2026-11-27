@@ -2,22 +2,9 @@
 import { ref } from 'vue'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
 import { ChevronDown } from 'lucide-vue-next'
+import type { DropdownMenuProps } from './types'
 
-export interface DropdownItem {
-  key: string
-  label: string
-  icon?: any
-  divider?: boolean
-  hidden?: boolean
-}
-
-interface Props {
-  items: DropdownItem[]
-  label?: string
-  align?: 'left' | 'right'
-}
-
-const props = withDefaults(defineProps<Props>(), { label: '', align: 'right' })
+const props = withDefaults(defineProps<DropdownMenuProps>(), { label: '', align: 'right' })
 const emit = defineEmits<{ (e: 'select', key: string): void }>()
 
 const open = ref(false)
@@ -56,10 +43,20 @@ function pick(key: string) {
         <button
           type="button"
           role="menuitem"
-          class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+          class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+          :class="
+            item.danger
+              ? 'text-destructive hover:bg-destructive/15'
+              : 'hover:bg-accent hover:text-accent-foreground'
+          "
           @click="pick(item.key)"
         >
-          <component :is="item.icon" v-if="item.icon" class="h-4 w-4 text-[#22C55E]" />
+          <component
+            :is="item.icon"
+            v-if="item.icon"
+            class="h-4 w-4"
+            :class="item.danger ? 'text-destructive' : 'text-[#22C55E]'"
+          />
           <span>{{ item.label }}</span>
         </button>
       </template>

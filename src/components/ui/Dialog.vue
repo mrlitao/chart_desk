@@ -4,16 +4,9 @@ import { onKeyStroke } from '@vueuse/core'
 import { X, Maximize2, Minimize2, GripHorizontal } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import SvgIcon from './SvgIcon.vue'
+import type { DialogProps } from './types'
 
-interface Props {
-  open: boolean
-  title: string
-  description?: string
-  maxWidthClass?: string
-  closeOnBackdrop?: boolean
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<DialogProps>(), {
   description: '',
   maxWidthClass: 'max-w-3xl',
   closeOnBackdrop: true
@@ -74,7 +67,7 @@ function startDrag(event: MouseEvent) {
   window.addEventListener('mouseup', onMouseUp)
 }
 onKeyStroke('Escape', (e) => {
-  if (props.open && props.closeOnBackdrop) {
+  if (props.open) {
     e.preventDefault()
     emit('update:open', false)
   }

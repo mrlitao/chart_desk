@@ -48,14 +48,15 @@ export interface ColorPickerProps {
 
 export interface DialogProps {
   open: boolean
-  title?: string
+  title: string
   description?: string
-  maxWidth?: string
-  screenFull?: boolean
+  maxWidthClass?: string
+  closeOnBackdrop?: boolean
 }
 
 export interface DropdownMenuProps {
   items: DropdownItem[]
+  label?: string
   align?: 'left' | 'right'
 }
 
@@ -83,11 +84,13 @@ export interface SelectProps {
 export interface SwitchProps {
   modelValue?: boolean
   disabled?: boolean
+  class?: string
 }
 
 export interface TabsProps {
   modelValue: string
   tabs: TabItem[]
+  class?: string
 }
 
 export interface TooltipProps {

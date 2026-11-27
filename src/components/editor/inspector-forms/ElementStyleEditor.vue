@@ -7,6 +7,7 @@ import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
+import BorderBoxConfigEditor from './BorderBoxConfigEditor.vue'
 import type { ElementStyleEditorProps } from './types'
 
 const props = defineProps<ElementStyleEditorProps>()
@@ -28,6 +29,7 @@ function handleBgUpload(event: Event) {
     updateStyle('backgroundImage', String(reader.result || ''))
   }
   reader.readAsDataURL(file)
+  input.value = ''
 }
 </script>
 
@@ -129,6 +131,17 @@ function handleBgUpload(event: Event) {
           @update:model-value="updateStyle('opacity', clampNumber($event, 0, 1, 1))"
         />
       </div>
+    </div>
+
+    <!-- Element Border Configurator at the bottom of 容器布局与背景外观 -->
+    <div class="border-t border-border pt-3">
+      <BorderBoxConfigEditor
+        :model-value="props.modelValue.borderConfig"
+        title="组件边框配置"
+        :default-padding="props.modelValue.padding ?? 16"
+        @update:model-value="updateStyle('borderConfig', $event)"
+        @change="emit('change')"
+      />
     </div>
   </div>
 </template>

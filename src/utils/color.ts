@@ -22,15 +22,15 @@ export function isLightHexColor(color: string): boolean {
 }
 
 /**
- * 将 #RRGGBB、#RRGGBBAA 或 rgba(r,g,b,a) 字符串解析为 { hex, alpha }，alpha 范围 0~100
+ * 将 #RGB、#RRGGBB、#RRGGBBAA 或 rgb/rgba(r,g,b,a) 字符串解析为 { hex, alpha }，alpha 范围 0~100
  */
 export function parseColorToHexAndAlpha(
   raw: string | undefined,
   fallbackHex = '#3b82f6'
 ): { hex: string; alpha: number } {
   const str = (raw || '').trim()
-  if (!str || str === 'transparent') {
-    return { hex: fallbackHex, alpha: 0 }
+  if (!str || str === 'transparent' || str === 'none') {
+    return { hex: '#000000', alpha: 0 }
   }
   if (/^#[0-9a-fA-F]{6}$/.test(str)) {
     return { hex: str.toLowerCase(), alpha: 100 }

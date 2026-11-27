@@ -27,3 +27,11 @@ export interface RightInspectorProps {
   engine: ChartDeskEngine
   width?: number
 }
+
+export interface AlignmentButtonGroupProps {
+  mode: 'canvas' | 'selection'
+  showDistribute?: boolean
+  showMatchSize?: boolean
+  canDistribute?: boolean
+  tooltipPlacement?: 'top' | 'bottom'
+}

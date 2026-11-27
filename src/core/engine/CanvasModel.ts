@@ -2,6 +2,7 @@ import type {
   AnyElementSchema,
   CanvasConfig,
   CanvasLayoutMode,
+  ContainerBorderConfig,
   DataSourceConfig,
   EChartsOptionRecord
 } from '../types/schema'
@@ -28,6 +29,7 @@ export class CanvasModel {
   public layoutMode: CanvasLayoutMode
   public gridSize: number
   public showGrid: boolean
+  public borderConfig?: ContainerBorderConfig
   public globalOption: EChartsOptionRecord
   public globalDataSources: DataSourceConfig[]
   public elements: AnyElementInstance[]
@@ -45,6 +47,9 @@ export class CanvasModel {
     this.layoutMode = config?.layoutMode ?? 'grid'
     this.gridSize = config?.gridSize ?? 30
     this.showGrid = config?.showGrid ?? true
+    this.borderConfig = config?.borderConfig
+      ? JSON.parse(JSON.stringify(config.borderConfig))
+      : undefined
     this.globalOption = config?.globalOption
       ? JSON.parse(JSON.stringify(config.globalOption))
       : createDefaultGlobalOption()
@@ -131,6 +136,9 @@ export class CanvasModel {
       layoutMode: this.layoutMode,
       gridSize: this.gridSize,
       showGrid: this.showGrid,
+      ...(this.borderConfig
+        ? { borderConfig: JSON.parse(JSON.stringify(this.borderConfig)) }
+        : {}),
       globalOption: JSON.parse(JSON.stringify(this.globalOption)),
       globalDataSources: JSON.parse(JSON.stringify(this.globalDataSources))
     }

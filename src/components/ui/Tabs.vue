@@ -1,19 +1,8 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils'
+import type { TabsProps } from './types'
 
-export interface TabItem {
-  key: string
-  label: string
-  badge?: string | number
-}
-
-interface Props {
-  modelValue: string
-  tabs: TabItem[]
-  class?: string
-}
-
-const props = defineProps<Props>()
+const props = defineProps<TabsProps>()
 const emit = defineEmits<{
   (e: 'update:modelValue', key: string): void
 }>()
@@ -21,14 +10,16 @@ const emit = defineEmits<{
 
 <template>
   <div :class="cn('flex flex-col', props.class)">
-    <div class="inline-flex h-9 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground">
+    <div role="tablist" class="inline-flex h-9 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground">
       <button
         v-for="tab in props.tabs"
         :key="tab.key"
         type="button"
+        role="tab"
+        :aria-selected="props.modelValue === tab.key"
         :class="
           cn(
-            'inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none',
+            'inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none cursor-pointer',
             props.modelValue === tab.key
               ? 'bg-background text-foreground shadow-sm'
               : 'hover:text-foreground/80'

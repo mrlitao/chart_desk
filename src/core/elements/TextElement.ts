@@ -1,15 +1,13 @@
 import { BaseElement } from './BaseElement'
-import type { TextElementConfig, TextElementSchema, TextGradientStop } from '../types/schema'
+import type {
+  TextElementConfig,
+  TextElementSchema,
+  TextGradientPreset
+} from '../types/schema'
+
+export type { TextGradientPreset }
 
 const WEEKDAY_CN = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-
-export interface TextGradientPreset {
-  key: string
-  name: string
-  type: 'linear' | 'mirror' | 'radial' | 'conic'
-  angle: number
-  stops: TextGradientStop[]
-}
 
 export const TEXT_GRADIENT_PRESETS: TextGradientPreset[] = [
   {
@@ -148,6 +146,10 @@ export class TextElement extends BaseElement<TextElementSchema> {
     if (stops.length === 0) return undefined
 
     const sorted = [...stops].sort((a, b) => a.offset - b.offset)
+    if (sorted.length === 1) {
+      const c = sorted[0].color
+      return `linear-gradient(90deg, ${c} 0%, ${c} 100%)`
+    }
     const type = this.textConfig.gradientType || 'linear'
     const angle = this.textConfig.gradientAngle ?? 90
 

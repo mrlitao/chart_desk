@@ -3,13 +3,10 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ensureEchartsExtensions } from '@/core/option/echartsExtensions'
 import { OptionMerger } from '@/core/option/OptionMerger'
-import type { EChartsOptionRecord } from '@/core/types/schema'
-import type { AnyElementInstance } from '@/core/engine/CanvasModel'
+import type { DataVElementConfig, EChartsOptionRecord } from '@/types/schema'
 import { ChartElement } from '@/core/elements/ChartElement'
 import { TextElement } from '@/core/elements/TextElement'
 import { SvgElement } from '@/core/elements/SvgElement'
-import { DataVElement } from '@/core/elements/DataVElement'
-import type { DataSourceManager } from '@/core/datasource/DataSourceManager'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import type { ElementNodeViewProps } from './types'
 
@@ -50,14 +47,38 @@ let clockTimer: ReturnType<typeof setInterval> | null = null
 const runtimePayload = ref<unknown>(undefined)
 const currentNow = ref<Date>(new Date())
 
+const elementBorderDatavConfig = computed<DataVElementConfig | null>(() => {
+  const bc = props.element.style.borderConfig
+  if (!bc || !bc.variant) return null
+  return {
+    datavType: 'border',
+    variant: bc.variant,
+    primaryColor: bc.primaryColor || '#38bdf8',
+    secondaryColor: bc.secondaryColor || '#1d4ed8',
+    backgroundColor: bc.backgroundColor || 'transparent',
+    title: bc.title,
+    titleWidth: bc.titleWidth,
+    fontSize: bc.fontSize,
+    textColor: bc.textColor,
+    duration: bc.duration ?? 3,
+    reverse: bc.reverse
+  }
+})
+
 const containerStyle = computed(() => {
   const s = props.element.style
+  const bc = s.borderConfig
+  const hasBorderBox = Boolean(bc && bc.variant)
   const layoutMap: Record<string, string> = {
     free: 'flex flex-col',
     'flex-center': 'flex items-center justify-center',
     'flex-between': 'flex flex-col justify-between',
     grid: 'grid place-items-center'
   }
+  const padValue = hasBorderBox
+    ? `${bc!.paddingTop ?? s.padding ?? 0}px ${bc!.paddingRight ?? s.padding ?? 0}px ${bc!.paddingBottom ?? s.padding ?? 0}px ${bc!.paddingLeft ?? s.padding ?? 0}px`
+    : `${s.padding ?? 0}px`
+
   return {
     className: layoutMap[s.layoutMode] || 'flex flex-col',
     style: {
@@ -70,7 +91,7 @@ const containerStyle = computed(() => {
       borderWidth: `${s.borderWidth ?? 0}px`,
       borderStyle: (s.borderWidth ?? 0) > 0 ? 'solid' : 'none',
       borderColor: s.borderColor || 'transparent',
-      padding: `${s.padding ?? 0}px`,
+      padding: padValue,
       opacity: s.opacity ?? 1
     }
   }
@@ -109,12 +130,21 @@ const textInlineStyle = computed(() => {
   return baseStyle
 })
 
+const sanitizedElementSvg = computed(() => {
+  if (!(props.element instanceof SvgElement)) return ''
+  const raw = props.element.svgConfig.svgContent || ''
+  return raw
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+})
+
 const svgInlineStyle = computed(() => {
   if (!(props.element instanceof SvgElement)) return {}
   const c = props.element.svgConfig
   return {
     color: c.strokeColor || '#3b82f6',
-    backgroundColor: c.fillColor || 'transparent'
+    backgroundColor: c.fillColor || 'transparent',
+    ...(c.strokeWidth !== undefined ? { '--svg-el-stroke-width': String(c.strokeWidth) } : {})
   }
 })
 
@@ -172,7 +202,7 @@ function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
       }
     }
   }
-  for (const axisKey of ['xAxis', 'yAxis', 'singleAxis', 'angleAxis', 'radiusAxis'] as const) {
+  for (const axisKey of ['xAxis', 'yAxis', 'singleAxis', 'angleAxis', 'radiusAxis', 'xAxis3D', 'yAxis3D', 'zAxis3D'] as const) {
     const axis = opt[axisKey]
     if (!axis) continue
     const list = Array.isArray(axis) ? axis : [axis]
@@ -182,11 +212,43 @@ function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
       item.nameTextStyle = mergeTextStyleFallback(item.nameTextStyle, ts, true)
     }
   }
+  if (opt.grid3D && typeof opt.grid3D === 'object' && !Array.isArray(opt.grid3D)) {
+    opt.grid3D.axisLabel = mergeTextStyleFallback(opt.grid3D.axisLabel, ts, true)
+    opt.grid3D.nameTextStyle = mergeTextStyleFallback(opt.grid3D.nameTextStyle, ts, true)
+  }
   if (opt.radar) {
     const radars = Array.isArray(opt.radar) ? opt.radar : [opt.radar]
     for (const r of radars) {
       if (r && typeof r === 'object') {
         r.axisName = mergeTextStyleFallback(r.axisName, ts, true)
+      }
+    }
+  }
+  if (opt.visualMap) {
+    const vms = Array.isArray(opt.visualMap) ? opt.visualMap : [opt.visualMap]
+    for (const vm of vms) {
+      if (vm && typeof vm === 'object') {
+        vm.textStyle = mergeTextStyleFallback(vm.textStyle, ts, true)
+      }
+    }
+  }
+  if (opt.calendar) {
+    const cals = Array.isArray(opt.calendar) ? opt.calendar : [opt.calendar]
+    for (const cal of cals) {
+      if (cal && typeof cal === 'object') {
+        cal.dayLabel = mergeTextStyleFallback(cal.dayLabel, ts, true)
+        cal.monthLabel = mergeTextStyleFallback(cal.monthLabel, ts, true)
+      }
+    }
+  }
+  if (opt.parallel) {
+    const pars = Array.isArray(opt.parallel) ? opt.parallel : [opt.parallel]
+    for (const p of pars) {
+      if (p && typeof p === 'object') {
+        const pad = p.parallelAxisDefault && typeof p.parallelAxisDefault === 'object' ? p.parallelAxisDefault : {}
+        pad.axisLabel = mergeTextStyleFallback(pad.axisLabel, ts, true)
+        pad.nameTextStyle = mergeTextStyleFallback(pad.nameTextStyle, ts, true)
+        p.parallelAxisDefault = pad
       }
     }
   }
@@ -199,12 +261,16 @@ function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
       'tree',
       'treemap',
       'sunburst',
-      'graph'
+      'graph',
+      'chord'
     ])
     for (const s of opt.series) {
       if (!s || typeof s !== 'object') continue
       if (s.label || defaultLabeledTypes.has(s.type)) {
         s.label = mergeTextStyleFallback(s.label, ts, true)
+      }
+      if (s.type === 'tree' && s.leaves && typeof s.leaves === 'object') {
+        s.leaves.label = mergeTextStyleFallback(s.leaves.label, ts, true)
       }
       if (s.type === 'gauge') {
         s.detail = mergeTextStyleFallback(s.detail, ts, false)
@@ -328,6 +394,20 @@ watch(
   { deep: true }
 )
 
+watch(
+  () => [props.element.style.padding, props.element.style.borderConfig],
+  () => {
+    if (props.element instanceof ChartElement) {
+      requestAnimationFrame(() => {
+        if (!disposed) {
+          chartInstance?.resize()
+        }
+      })
+    }
+  },
+  { deep: true }
+)
+
 onBeforeUnmount(() => {
   disposed = true
   if (clockTimer) {
@@ -352,15 +432,23 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="h-full w-full overflow-hidden transition-colors"
+    class="relative h-full w-full overflow-hidden transition-colors"
     :class="containerStyle.className"
     :style="containerStyle.style"
   >
+    <!-- Optional Component DataV Border Layer -->
+    <div
+      v-if="elementBorderDatavConfig"
+      class="pointer-events-none absolute inset-0 z-0"
+    >
+      <DataVNodeRenderer :config="elementBorderDatavConfig" />
+    </div>
+
     <!-- ECharts Element -->
     <template v-if="props.element.type === 'echarts'">
       <div
         ref="chartDomRef"
-        class="h-full w-full flex-1"
+        class="relative z-10 h-full w-full min-h-0 min-w-0 flex-1"
         :class="props.interactive ? '' : 'pointer-events-none'"
       />
     </template>
@@ -368,7 +456,7 @@ onBeforeUnmount(() => {
     <!-- Text / DateTime Element (with Gradient Background-Clip Support) -->
     <template v-else-if="props.element.type === 'text'">
       <div
-        class="flex h-full w-full items-center"
+        class="relative z-10 flex h-full w-full items-center"
         :style="{
           justifyContent:
             props.element.textConfig.textAlign === 'center'
@@ -387,15 +475,17 @@ onBeforeUnmount(() => {
     <!-- SVG Icon Element -->
     <template v-else-if="props.element.type === 'svg'">
       <div
-        class="flex h-full w-full items-center justify-center rounded-md p-2 svg-wrapper"
+        class="relative z-10 flex h-full w-full items-center justify-center rounded-md p-2 svg-wrapper"
         :style="svgInlineStyle"
-        v-html="props.element.svgConfig.svgContent"
+        v-html="sanitizedElementSvg"
       />
     </template>
 
     <!-- DataV Element (Border / Decoration / Button) -->
     <template v-else-if="props.element.type === 'datav'">
-      <DataVNodeRenderer :config="props.element.datavConfig" />
+      <div class="relative z-10 h-full w-full">
+        <DataVNodeRenderer :config="props.element.datavConfig" />
+      </div>
     </template>
   </div>
 </template>
@@ -406,5 +496,6 @@ onBeforeUnmount(() => {
   height: 100%;
   max-width: 100%;
   max-height: 100%;
+  stroke-width: var(--svg-el-stroke-width, 1.8);
 }
 </style>

@@ -7,13 +7,17 @@ export type { HttpSessionOptions, HttpSession }
 /**
  * 读取本地存储中的身份认证标识，兼容 `CHART-DESK_AUTHORIZATION` 与 `CHART-DESK-AUTHORIZATION`
  */
-function resolveAuthToken(): string {
+export function resolveAuthToken(): string {
   if (typeof window === 'undefined' || !window.localStorage) return ''
-  return (
-    window.localStorage.getItem('CHART-DESK_AUTHORIZATION') ||
-    window.localStorage.getItem('CHART-DESK-AUTHORIZATION') ||
-    ''
-  )
+  try {
+    return (
+      window.localStorage.getItem('CHART-DESK_AUTHORIZATION') ||
+      window.localStorage.getItem('CHART-DESK-AUTHORIZATION') ||
+      ''
+    )
+  } catch {
+    return ''
+  }
 }
 
 /**
@@ -87,6 +91,7 @@ export function createHttpSession(options: HttpSessionOptions): HttpSession {
   }
 
   const stop = (): void => {
+    const wasActive = running || controller !== null || timer !== null
     running = false
     if (timer) {
       clearInterval(timer)
@@ -94,7 +99,9 @@ export function createHttpSession(options: HttpSessionOptions): HttpSession {
     }
     controller?.abort()
     controller = null
-    options.onStatus?.('closed')
+    if (wasActive) {
+      options.onStatus?.('closed')
+    }
   }
 
   const start = (): void => {

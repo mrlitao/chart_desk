@@ -12,6 +12,8 @@ export class SseConnector extends BaseDataConnector {
     super(config, onStatusChange)
   }
 
+  public loadingRelease: (() => void) | null = null
+
   public connect(): void {
     this.disconnect()
     if (!this.config.enabled) return
@@ -35,10 +37,12 @@ export class SseConnector extends BaseDataConnector {
     const releaseLoading = () => {
       if (useLoading && !loadingReleased) {
         loadingReleased = true
+        this.loadingRelease = null
         hideGlobalLoading()
       }
     }
     if (useLoading) {
+      this.loadingRelease = releaseLoading
       showGlobalLoading('正在连接 SSE 数据流...')
     }
 
@@ -73,6 +77,9 @@ export class SseConnector extends BaseDataConnector {
   }
 
   public disconnect(): void {
+    if (this.loadingRelease) {
+      this.loadingRelease()
+    }
     if (this.mockInterval) {
       clearInterval(this.mockInterval)
       this.mockInterval = null

@@ -16,18 +16,11 @@ import type {
   AlignDirection,
   DistributeDirection,
   MatchSizeDirection
-} from '@/core/types/schema'
+} from '@/types/schema'
 import Tooltip from '@/components/ui/Tooltip.vue'
+import type { AlignmentButtonGroupProps } from './types'
 
-interface Props {
-  mode: 'canvas' | 'selection'
-  showDistribute?: boolean
-  showMatchSize?: boolean
-  canDistribute?: boolean
-  tooltipPlacement?: 'top' | 'bottom'
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<AlignmentButtonGroupProps>(), {
   showDistribute: false,
   showMatchSize: false,
   canDistribute: true,

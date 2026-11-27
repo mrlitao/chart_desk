@@ -124,6 +124,37 @@ export interface ElementFrame {
   visible: boolean
 }
 
+export interface ContainerBorderConfig {
+  /** 选中的 DataV 边框变体（如 'border-box-1' | 'border-box-2' | 'border-box-8' | 'border-box-11' | 'border-box-12'），为空或 undefined 表示未启用边框 */
+  variant?: string
+  /** 上内间距 (px) */
+  paddingTop: number
+  /** 右内间距 (px) */
+  paddingRight: number
+  /** 下内间距 (px) */
+  paddingBottom: number
+  /** 左内间距 (px) */
+  paddingLeft: number
+  /** 主色调 */
+  primaryColor: string
+  /** 副色调 / 流光色 */
+  secondaryColor: string
+  /** 内部填充底色 */
+  backgroundColor: string
+  /** 顶部标题文字 (border-box-11) */
+  title?: string
+  /** 标题牌宽度 (border-box-11) */
+  titleWidth?: number
+  /** 标题字号 (border-box-11) */
+  fontSize?: number
+  /** 标题文字颜色 (border-box-11) */
+  textColor?: string
+  /** 动效周期 (秒) */
+  duration?: number
+  /** 反向扫描 (border-box-8) */
+  reverse?: boolean
+}
+
 export interface ElementStyle {
   backgroundColor: string
   backgroundImage: string
@@ -134,6 +165,7 @@ export interface ElementStyle {
   padding: number
   opacity: number
   layoutMode: ElementLayoutMode
+  borderConfig?: ContainerBorderConfig
 }
 
 export type TextGradientType = 'linear' | 'mirror' | 'radial' | 'conic'
@@ -256,6 +288,7 @@ export interface CanvasConfig {
   layoutMode: CanvasLayoutMode
   gridSize: number
   showGrid: boolean
+  borderConfig?: ContainerBorderConfig
   globalOption: EChartsOptionRecord
   globalDataSources: DataSourceConfig[]
 }
@@ -264,6 +297,48 @@ export interface ChartDeskSavePayload {
   schema: ChartDeskSchema
   thumbnail: string
   thumbnailBlob: Blob | null
+}
+
+export interface UnitResolveContext {
+  canvasWidthPx: number
+  canvasHeightPx: number
+  viewportWidthPx: number
+  viewportHeightPx: number
+}
+
+export interface FontPresetOption {
+  label: string
+  value: string
+  description: string
+}
+
+export interface PresetItem {
+  key: string
+  name: string
+  category: ElementType
+  subCategory: string
+  description: string
+  thumbnail?: string
+  thumbnailLight?: string
+  thumbnailDark?: string
+  defaultSize: { width: number; height: number }
+  defaultStyle?: Partial<ElementStyle>
+  option?: EChartsOptionRecord
+  textConfig?: TextElementConfig
+  svgConfig?: SvgElementConfig
+  datavConfig?: DataVElementConfig
+}
+
+export interface EChartsThemeStylePreset {
+  key: string
+  name: string
+  description: string
+  backgroundColor: string
+  textColor: string
+  subtextColor: string
+  axisLineColor: string
+  splitLineColor: string
+  colors: string[]
 }
 
 export interface ChartDeskSchema {

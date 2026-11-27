@@ -1,30 +1,13 @@
 import type {
   AnyElementSchema,
-  DataVElementConfig,
   ElementStyle,
   ElementType,
   EChartsOptionRecord,
-  SvgElementConfig,
-  TextElementConfig
+  PresetItem
 } from '../types/schema'
 import { BUILTIN_MODULAR_PRESETS } from '@/presets'
 
-export interface PresetItem {
-  key: string
-  name: string
-  category: ElementType
-  subCategory: string
-  description: string
-  thumbnail?: string
-  thumbnailLight?: string
-  thumbnailDark?: string
-  defaultSize: { width: number; height: number }
-  defaultStyle?: Partial<ElementStyle>
-  option?: EChartsOptionRecord
-  textConfig?: TextElementConfig
-  svgConfig?: SvgElementConfig
-  datavConfig?: DataVElementConfig
-}
+export type { PresetItem }
 
 const DEFAULT_ELEMENT_STYLE: ElementStyle = {
   backgroundColor: 'rgba(24, 24, 27, 0.75)',
@@ -91,8 +74,43 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
   if (clean.radar) {
     const radars = Array.isArray(clean.radar) ? clean.radar : [clean.radar]
     for (const r of radars) {
-      if (r && typeof r === 'object' && r.axisName && typeof r.axisName === 'object') {
-        delete r.axisName.color
+      if (r && typeof r === 'object') {
+        if (r.axisName && typeof r.axisName === 'object') {
+          delete r.axisName.color
+        }
+        delete r.splitArea
+        delete r.axisLine
+        delete r.splitLine
+      }
+    }
+  }
+
+  if (clean.visualMap) {
+    const vms = Array.isArray(clean.visualMap) ? clean.visualMap : [clean.visualMap]
+    for (const vm of vms) {
+      if (vm && typeof vm === 'object') {
+        delete vm.textStyle
+      }
+    }
+  }
+
+  if (clean.calendar) {
+    const cals = Array.isArray(clean.calendar) ? clean.calendar : [clean.calendar]
+    for (const cal of cals) {
+      if (cal && typeof cal === 'object') {
+        if (cal.dayLabel && typeof cal.dayLabel === 'object') delete cal.dayLabel.color
+        if (cal.monthLabel && typeof cal.monthLabel === 'object') delete cal.monthLabel.color
+      }
+    }
+  }
+
+  if (clean.parallel) {
+    const pars = Array.isArray(clean.parallel) ? clean.parallel : [clean.parallel]
+    for (const p of pars) {
+      if (p && typeof p === 'object' && p.parallelAxisDefault && typeof p.parallelAxisDefault === 'object') {
+        delete p.parallelAxisDefault.axisLabel
+        delete p.parallelAxisDefault.nameTextStyle
+        delete p.parallelAxisDefault.axisLine
       }
     }
   }
@@ -100,7 +118,7 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
   if (Array.isArray(clean.series)) {
     for (const s of clean.series) {
       if (!s || typeof s !== 'object') continue
-      if (s.type !== 'candlestick') {
+      if (s.type !== 'candlestick' && s.type !== 'lines3D' && s.type !== 'map3D') {
         if (s.itemStyle && typeof s.itemStyle === 'object') {
           delete s.itemStyle.color
           delete s.itemStyle.borderColor

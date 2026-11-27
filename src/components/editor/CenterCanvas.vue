@@ -24,18 +24,18 @@ import {
   Keyboard
 } from 'lucide-vue-next'
 import AlignmentButtonGroup from './AlignmentButtonGroup.vue'
-import type { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
 import { resolveDimensionPx, resolveElementUnitPx, pxDeltaToUnit } from '@/utils/unit'
 import { isLightHexColor } from '@/utils/color'
 import { useThemeMode } from '@/composables/useThemeMode'
 import ElementNodeView from '@/components/renderer/ElementNodeView.vue'
+import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Dialog from '@/components/ui/Dialog.vue'
+import type { DataVElementConfig } from '@/types/schema'
+import type { CenterCanvasProps, PointerToolMode, ResizeDir } from './types'
 
-export interface CenterCanvasProps {
-  engine: ChartDeskEngine
-}
+export type { CenterCanvasProps, PointerToolMode }
 
 const props = defineProps<CenterCanvasProps>()
 const { isDark } = useThemeMode()
@@ -47,8 +47,6 @@ const gridDotColor = computed(() => {
 const emit = defineEmits<{
   (e: 'change'): void
 }>()
-
-export type PointerToolMode = 'select' | 'hand'
 
 const toolMode = ref<PointerToolMode>('select')
 const isSpacePressed = ref(false)
@@ -103,7 +101,6 @@ const contextMenu = ref<{
   targetType: 'canvas'
 })
 
-type ResizeDir = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 const resizeDirs: ResizeDir[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
 
 const selectionBadgeText = computed(() => {
@@ -127,6 +124,35 @@ const canvasBackgroundStyle = computed(() => {
     backgroundImage: c.backgroundImage ? `url(${c.backgroundImage})` : undefined,
     backgroundSize: c.backgroundSize || 'cover',
     backgroundPosition: 'center'
+  }
+})
+
+const canvasBorderDatavConfig = computed<DataVElementConfig | null>(() => {
+  const bc = props.engine.canvas.borderConfig
+  if (!bc || !bc.variant) return null
+  return {
+    datavType: 'border',
+    variant: bc.variant,
+    primaryColor: bc.primaryColor || '#38bdf8',
+    secondaryColor: bc.secondaryColor || '#1d4ed8',
+    backgroundColor: bc.backgroundColor || 'transparent',
+    title: bc.title,
+    titleWidth: bc.titleWidth,
+    fontSize: bc.fontSize,
+    textColor: bc.textColor,
+    duration: bc.duration ?? 3,
+    reverse: bc.reverse
+  }
+})
+
+const canvasBorderPaddingStyle = computed(() => {
+  const bc = props.engine.canvas.borderConfig
+  if (!bc || !bc.variant) return {}
+  return {
+    paddingTop: `${bc.paddingTop ?? 0}px`,
+    paddingRight: `${bc.paddingRight ?? 0}px`,
+    paddingBottom: `${bc.paddingBottom ?? 0}px`,
+    paddingLeft: `${bc.paddingLeft ?? 0}px`
   }
 })
 
@@ -547,6 +573,42 @@ function handleElementMouseDown(event: MouseEvent, elementId: string) {
                 ) / 100
             hGuides.push(otherY)
           }
+          const otherW = resolveElementUnitPx(
+            other.frame.width,
+            other.frame.widthUnit,
+            cw,
+            window.innerWidth,
+            window.innerHeight
+          )
+          const otherH = resolveElementUnitPx(
+            other.frame.height,
+            other.frame.heightUnit,
+            ch,
+            window.innerWidth,
+            window.innerHeight
+          )
+          const otherRight = otherX + otherW
+          const otherBottom = otherY + otherH
+          const elRight = elX + elW
+          const elBottom = elY + elH
+          if (Math.abs(elRight - otherRight) < 5) {
+            const snappedXPx = otherRight - elW
+            nextX = isXPx
+              ? Math.round(snappedXPx)
+              : Math.round(
+                  pxDeltaToUnit(snappedXPx, item.el.frame.xUnit, cw, window.innerWidth, window.innerHeight) * 100
+                ) / 100
+            vGuides.push(otherRight)
+          }
+          if (Math.abs(elBottom - otherBottom) < 5) {
+            const snappedYPx = otherBottom - elH
+            nextY = isYPx
+              ? Math.round(snappedYPx)
+              : Math.round(
+                  pxDeltaToUnit(snappedYPx, item.el.frame.yUnit, ch, window.innerWidth, window.innerHeight) * 100
+                ) / 100
+            hGuides.push(otherBottom)
+          }
         }
       }
 
@@ -711,6 +773,19 @@ function doRedo() {
   if (props.engine.redo()) emit('change')
 }
 
+const SHORTCUT_GUIDE_ROWS: [string, string][] = [
+  ['鼠标滚轮', '以光标为中心缩放画布'],
+  ['空格 + 左键 / H', '抓手平移图纸（V 切回选择）'],
+  ['方向键 / Shift+方向键', '微调 1px / 加速 10px'],
+  ['Delete / Backspace', '删除选中组件'],
+  ['Ctrl+C / Ctrl+V', '复制 / 粘贴'],
+  ['Ctrl+D / Ctrl+A', '创建副本 / 全选'],
+  ['Ctrl+Z / Ctrl+Shift+Z', '撤销 / 重做 (亦可 Ctrl+Y，全局生效)'],
+  ['Ctrl+S', '保存当前图纸 (全局生效)'],
+  ['Shift / Ctrl + 点击', '多选组件'],
+  ['右键', '图层顺序、复制粘贴、锁定、删除菜单']
+]
+
 const shortcutDialogOpen = ref(false)
 
 /**
@@ -798,6 +873,22 @@ function isTextEditableTarget(target: EventTarget | null): boolean {
   return false
 }
 
+function hasSelectedPageText(): boolean {
+  const sel = typeof window !== 'undefined' ? window.getSelection() : null
+  if (sel && !sel.isCollapsed && sel.toString().length > 0) {
+    return true
+  }
+  const active = typeof document !== 'undefined' ? document.activeElement : null
+  if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+    const start = active.selectionStart
+    const end = active.selectionEnd
+    if (typeof start === 'number' && typeof end === 'number' && end > start) {
+      return true
+    }
+  }
+  return false
+}
+
 function handleKeyDown(event: KeyboardEvent) {
   // Always let Monaco code editor or open modal dialogs handle their own keyboard events
   if (isInsideModalOrCodeEditor(event.target)) return
@@ -806,12 +897,14 @@ function handleKeyDown(event: KeyboardEvent) {
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase()
     if (key === 'z') {
+      if (isTextEditableTarget(event.target)) return
       event.preventDefault()
       if (event.shiftKey) doRedo()
       else doUndo()
       return
     }
     if (key === 'y') {
+      if (isTextEditableTarget(event.target)) return
       event.preventDefault()
       doRedo()
       return
@@ -828,6 +921,19 @@ function handleKeyDown(event: KeyboardEvent) {
     }
     isSpacePressed.value = true
     return
+  }
+
+  // Escape -> close context menu or deselect elements back to canvas
+  if (event.key === 'Escape') {
+    if (contextMenu.value.visible) {
+      closeContextMenu()
+      return
+    }
+    if (props.engine.selection.selectedIds.length > 0) {
+      props.engine.selection.selectCanvas()
+      emit('change')
+      return
+    }
   }
 
   // Tool mode shortcuts: V (Select), H (Hand)
@@ -877,6 +983,8 @@ function handleKeyDown(event: KeyboardEvent) {
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase()
     if (key === 'c') {
+      // If user has highlighted any text on the page, let native browser Ctrl+C copy that text
+      if (hasSelectedPageText()) return
       if (props.engine.selection.selectedIds.length > 0) {
         event.preventDefault()
         props.engine.copySelected()
@@ -1145,6 +1253,15 @@ function getHandlePositionClass(dir: ResizeDir): string {
           }"
         />
 
+        <!-- Optional Canvas DataV Border Overlay -->
+        <div
+          v-if="canvasBorderDatavConfig"
+          class="pointer-events-none absolute inset-0 z-[1]"
+          :style="canvasBorderPaddingStyle"
+        >
+          <DataVNodeRenderer :config="canvasBorderDatavConfig" />
+        </div>
+
         <!-- Alignment Guide Lines -->
         <div
           data-export-ignore
@@ -1265,18 +1382,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
     <Dialog v-model:open="shortcutDialogOpen" title="画布快捷键与鼠标操作" max-width-class="max-w-xl">
       <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <template
-          v-for="row in [
-            ['鼠标滚轮', '以光标为中心缩放画布'],
-            ['空格 + 左键 / H', '抓手平移图纸（V 切回选择）'],
-            ['方向键 / Shift+方向键', '微调 1px / 加速 10px'],
-            ['Delete / Backspace', '删除选中组件'],
-            ['Ctrl+C / Ctrl+V', '复制 / 粘贴'],
-            ['Ctrl+D / Ctrl+A', '创建副本 / 全选'],
-            ['Ctrl+Z / Ctrl+Shift+Z', '撤销 / 重做 (亦可 Ctrl+Y，全局生效)'],
-            ['Ctrl+S', '保存当前图纸 (全局生效)'],
-            ['Shift / Ctrl + 点击', '多选组件'],
-            ['右键', '图层顺序、复制粘贴、锁定、删除菜单']
-          ]"
+          v-for="row in SHORTCUT_GUIDE_ROWS"
           :key="row[0]"
         >
           <kbd class="rounded border border-[#22C55E]/40 bg-[#22C55E]/10 px-2 py-0.5 font-mono text-xs text-[#22C55E]">

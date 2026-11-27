@@ -8,7 +8,22 @@ import {
   CHORD_LINE_COLOR_OPTIONS,
   ORIENT_OPTIONS,
   SHADING_3D_OPTIONS,
-  EMPHASIS_FOCUS_OPTIONS
+  EMPHASIS_FOCUS_OPTIONS,
+  LINE_TYPE_OPTIONS,
+  SERIES_COLOR_BY_OPTIONS,
+  LINE_STEP_OPTIONS,
+  PIE_ROSE_TYPE_OPTIONS,
+  RIPPLE_BRUSH_TYPE_OPTIONS,
+  FUNNEL_SORT_OPTIONS,
+  FUNNEL_ALIGN_OPTIONS,
+  GRAPH_LAYOUT_OPTIONS,
+  SANKEY_NODE_ALIGN_OPTIONS,
+  TREE_LAYOUT_OPTIONS,
+  TREE_ORIENT_OPTIONS,
+  TREE_EDGE_SHAPE_OPTIONS,
+  TREEMAP_NODE_CLICK_OPTIONS,
+  SUNBURST_SORT_OPTIONS,
+  SUNBURST_NODE_CLICK_OPTIONS
 } from '@/libs/options'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
@@ -205,10 +220,7 @@ const seriesDataJson = computed({
         <label class="text-sm font-medium inspector-label">取色策略 (colorBy)</label>
         <Select
           :model-value="props.seriesItem.colorBy || 'series'"
-          :options="[
-            { label: '按系列取色 (series)', value: 'series' },
-            { label: '按数据项取色 (data)', value: 'data' }
-          ]"
+          :options="SERIES_COLOR_BY_OPTIONS"
           @update:model-value="props.seriesItem.colorBy = $event; emit('change')"
         />
       </div>
@@ -449,11 +461,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">线条类型 (lineStyle.type)</label>
           <Select
             :model-value="getNested(['lineStyle', 'type'], 'solid')"
-            :options="[
-              { label: '实线 (solid)', value: 'solid' },
-              { label: '虚线 (dashed)', value: 'dashed' },
-              { label: '点线 (dotted)', value: 'dotted' }
-            ]"
+            :options="LINE_TYPE_OPTIONS"
             @update:model-value="setNested(['lineStyle', 'type'], $event)"
           />
         </div>
@@ -463,12 +471,7 @@ const seriesDataJson = computed({
         <label class="text-sm font-medium inspector-label">阶梯线模式 (step)</label>
         <Select
           :model-value="String(props.seriesItem.step || 'false')"
-          :options="[
-            { label: '普通连线 (false)', value: 'false' },
-            { label: '当前点拐弯 (start)', value: 'start' },
-            { label: '中间点拐弯 (middle)', value: 'middle' },
-            { label: '下一点拐弯 (end)', value: 'end' }
-          ]"
+          :options="LINE_STEP_OPTIONS"
           @update:model-value="
             props.seriesItem.step = $event === 'false' ? false : $event;
             emit('change')
@@ -541,11 +544,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">玫瑰图模式 (roseType)</label>
           <Select
             :model-value="String(props.seriesItem.roseType || 'false')"
-            :options="[
-              { label: '常规饼图/环图 (false)', value: 'false' },
-              { label: '圆心角+半径玫瑰 (radius)', value: 'radius' },
-              { label: '等角半径玫瑰 (area)', value: 'area' }
-            ]"
+            :options="PIE_ROSE_TYPE_OPTIONS"
             @update:model-value="
               props.seriesItem.roseType = $event === 'false' ? false : $event;
               emit('change')
@@ -631,10 +630,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">波纹绘制 (brushType)</label>
           <Select
             :model-value="getNested(['rippleEffect', 'brushType'], 'stroke')"
-            :options="[
-              { label: '空心波纹 (stroke)', value: 'stroke' },
-              { label: '实心填充 (fill)', value: 'fill' }
-            ]"
+            :options="RIPPLE_BRUSH_TYPE_OPTIONS"
             @update:model-value="setNested(['rippleEffect', 'brushType'], $event)"
           />
         </div>
@@ -654,11 +650,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">排序 (sort)</label>
           <Select
             :model-value="props.seriesItem.sort || 'descending'"
-            :options="[
-              { label: '降序 (descending)', value: 'descending' },
-              { label: '升序 (ascending)', value: 'ascending' },
-              { label: '按数据 (none)', value: 'none' }
-            ]"
+            :options="FUNNEL_SORT_OPTIONS"
             @update:model-value="props.seriesItem.sort = $event; emit('change')"
           />
         </div>
@@ -666,11 +658,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">对齐 (funnelAlign)</label>
           <Select
             :model-value="props.seriesItem.funnelAlign || 'center'"
-            :options="[
-              { label: '居中 (center)', value: 'center' },
-              { label: '居左 (left)', value: 'left' },
-              { label: '居右 (right)', value: 'right' }
-            ]"
+            :options="FUNNEL_ALIGN_OPTIONS"
             @update:model-value="props.seriesItem.funnelAlign = $event; emit('change')"
           />
         </div>
@@ -731,11 +719,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">布局方式 (layout)</label>
           <Select
             :model-value="props.seriesItem.layout || 'none'"
-            :options="[
-              { label: '自定义坐标 (none)', value: 'none' },
-              { label: '环形布局 (circular)', value: 'circular' },
-              { label: '力引导布局 (force)', value: 'force' }
-            ]"
+            :options="GRAPH_LAYOUT_OPTIONS"
             @update:model-value="props.seriesItem.layout = $event; emit('change')"
           />
         </div>
@@ -842,11 +826,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">节点对齐 (nodeAlign)</label>
           <Select
             :model-value="props.seriesItem.nodeAlign || 'justify'"
-            :options="[
-              { label: '两端对齐 (justify)', value: 'justify' },
-              { label: '左/上对齐 (left)', value: 'left' },
-              { label: '右/下对齐 (right)', value: 'right' }
-            ]"
+            :options="SANKEY_NODE_ALIGN_OPTIONS"
             @update:model-value="props.seriesItem.nodeAlign = $event; emit('change')"
           />
         </div>
@@ -925,10 +905,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">布局方式 (layout)</label>
           <Select
             :model-value="props.seriesItem.layout || 'orthogonal'"
-            :options="[
-              { label: '正交树 (orthogonal)', value: 'orthogonal' },
-              { label: '径向树 (radial)', value: 'radial' }
-            ]"
+            :options="TREE_LAYOUT_OPTIONS"
             @update:model-value="props.seriesItem.layout = $event; emit('change')"
           />
         </div>
@@ -936,12 +913,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">展开方向 (orient)</label>
           <Select
             :model-value="props.seriesItem.orient || 'LR'"
-            :options="[
-              { label: '从左到右 (LR)', value: 'LR' },
-              { label: '从右到左 (RL)', value: 'RL' },
-              { label: '从上到下 (TB)', value: 'TB' },
-              { label: '从下到上 (BT)', value: 'BT' }
-            ]"
+            :options="TREE_ORIENT_OPTIONS"
             @update:model-value="props.seriesItem.orient = $event; emit('change')"
           />
         </div>
@@ -951,10 +923,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">连线形状 (edgeShape)</label>
           <Select
             :model-value="props.seriesItem.edgeShape || 'curve'"
-            :options="[
-              { label: '平滑曲线 (curve)', value: 'curve' },
-              { label: '正交折线 (polyline)', value: 'polyline' }
-            ]"
+            :options="TREE_EDGE_SHAPE_OPTIONS"
             @update:model-value="props.seriesItem.edgeShape = $event; emit('change')"
           />
         </div>
@@ -1018,11 +987,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">点击交互 (nodeClick)</label>
           <Select
             :model-value="String(props.seriesItem.nodeClick ?? 'zoomToNode')"
-            :options="[
-              { label: '下钻放大 (zoomToNode)', value: 'zoomToNode' },
-              { label: '跳转链接 (link)', value: 'link' },
-              { label: '无交互 (false)', value: 'false' }
-            ]"
+            :options="TREEMAP_NODE_CLICK_OPTIONS"
             @update:model-value="props.seriesItem.nodeClick = $event === 'false' ? false : $event; emit('change')"
           />
         </div>
@@ -1091,11 +1056,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">扇区排序 (sort)</label>
           <Select
             :model-value="String(props.seriesItem.sort ?? 'desc')"
-            :options="[
-              { label: '降序 (desc)', value: 'desc' },
-              { label: '升序 (asc)', value: 'asc' },
-              { label: '按数据原序 (null)', value: 'null' }
-            ]"
+            :options="SUNBURST_SORT_OPTIONS"
             @update:model-value="props.seriesItem.sort = $event === 'null' ? null : $event; emit('change')"
           />
         </div>
@@ -1103,11 +1064,7 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">点击下钻 (nodeClick)</label>
           <Select
             :model-value="String(props.seriesItem.nodeClick ?? 'rootToNode')"
-            :options="[
-              { label: '下钻为根 (rootToNode)', value: 'rootToNode' },
-              { label: '跳转链接 (link)', value: 'link' },
-              { label: '无交互 (false)', value: 'false' }
-            ]"
+            :options="SUNBURST_NODE_CLICK_OPTIONS"
             @update:model-value="props.seriesItem.nodeClick = $event === 'false' ? false : $event; emit('change')"
           />
         </div>
@@ -1960,25 +1917,46 @@ const seriesDataJson = computed({
           @update:model-value="setNested(['effect', 'show'], $event)"
         />
       </div>
-      <div v-if="getNested(['effect', 'show'], false)" class="grid grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">动画周期 (period)</label>
-          <Input
-            type="number"
-            min="0.5"
-            step="0.5"
-            :model-value="getNested(['effect', 'period'], 4)"
-            @update:model-value="setNested(['effect', 'period'], Math.max(0.5, Number($event) || 4))"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label">尾迹宽度 (trailWidth)</label>
-          <Input
-            type="number"
-            min="1"
-            :model-value="getNested(['effect', 'trailWidth'], 2)"
-            @update:model-value="setNested(['effect', 'trailWidth'], Math.max(1, Number($event) || 2))"
-          />
+      <div v-if="getNested(['effect', 'show'], false)" class="space-y-2">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">动画周期 (period)</label>
+            <Input
+              type="number"
+              min="0.5"
+              step="0.5"
+              :model-value="getNested(['effect', 'period'], 4)"
+              @update:model-value="setNested(['effect', 'period'], Math.max(0.5, Number($event) || 4))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">尾迹宽度 (trailWidth)</label>
+            <Input
+              type="number"
+              min="1"
+              step="0.5"
+              :model-value="getNested(['effect', 'trailWidth'], 2)"
+              @update:model-value="setNested(['effect', 'trailWidth'], Math.max(1, Number($event) || 2))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">尾迹长度 (trailLength 0~1)</label>
+            <Input
+              type="number"
+              min="0"
+              max="1"
+              step="0.05"
+              :model-value="getNested(['effect', 'trailLength'], 0.25)"
+              @update:model-value="setNested(['effect', 'trailLength'], Math.min(1, Math.max(0, Number($event))))"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-sm font-medium inspector-label">尾迹颜色 (trailColor)</label>
+            <ColorPicker
+              :model-value="getNested(['effect', 'trailColor'], '#22C55E')"
+              @update:model-value="setNested(['effect', 'trailColor'], $event)"
+            />
+          </div>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2.5">

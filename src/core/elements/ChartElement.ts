@@ -88,8 +88,8 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       compiled.tooltip.formatter = compileFormatterString(compiled.tooltip.formatter)
     }
 
-    // 1b. Compile xAxis / yAxis axisLabel.formatter when written as a JS callback string
-    for (const axisKey of ['xAxis', 'yAxis'] as const) {
+    // 1b. Compile xAxis / yAxis / singleAxis / angleAxis / radiusAxis axisLabel.formatter when written as a JS callback string
+    for (const axisKey of ['xAxis', 'yAxis', 'singleAxis', 'angleAxis', 'radiusAxis'] as const) {
       const axis = compiled[axisKey]
       if (!axis) continue
       const list = Array.isArray(axis) ? axis : [axis]
@@ -100,7 +100,7 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       }
     }
 
-    // 2. Compile series[].label.formatter & series[].itemStyle.__customStyleCode(itemData, itemIndex)
+    // 2. Compile series[].label.formatter, series[].detail.formatter (gauge) & series[].itemStyle.__customStyleCode
     const seriesList = Array.isArray(compiled.series)
       ? compiled.series
       : compiled.series
@@ -111,6 +111,9 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       if (!s || typeof s !== 'object') continue
       if (s.label && typeof s.label === 'object') {
         s.label.formatter = compileFormatterString(s.label.formatter)
+      }
+      if (s.detail && typeof s.detail === 'object') {
+        s.detail.formatter = compileFormatterString(s.detail.formatter)
       }
       const customCode = s.itemStyle?.__customStyleCode
       if (typeof customCode === 'string' && customCode.trim()) {

@@ -157,8 +157,7 @@ export class DataSourceManager {
     return () => {}
   }
 
-  public triggerSourceTest(sourceId: string): boolean {
-    const connector = this.globalConnectors.get(sourceId)
+  private triggerConnectorTest(connector: BaseDataConnector | undefined): boolean {
     if (!connector) return false
     const cfg = connector.config
     const url =
@@ -173,6 +172,14 @@ export class DataSourceManager {
     }
     connector.connect()
     return true
+  }
+
+  public triggerSourceTest(sourceId: string): boolean {
+    return this.triggerConnectorTest(this.globalConnectors.get(sourceId))
+  }
+
+  public triggerCustomElementTest(elementId: string): boolean {
+    return this.triggerConnectorTest(this.customConnectors.get(elementId))
   }
 
   public unbindCustomElement(elementId: string): void {

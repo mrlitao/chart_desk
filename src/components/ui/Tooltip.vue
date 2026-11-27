@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { ref, useSlots, onBeforeUnmount } from 'vue'
+import type { TooltipProps } from './types'
 
-interface Props {
-  content?: string
-  placement?: 'top' | 'bottom' | 'left' | 'right'
-  maxWidth?: string
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<TooltipProps>(), {
   content: '',
   placement: 'top',
-  maxWidth: '240px'
+  maxWidth: '240px',
+  disabled: false
 })
 
 const slots = useSlots()
@@ -19,6 +15,7 @@ const visible = ref(false)
 const coords = ref({ top: 0, left: 0 })
 
 function showTooltip() {
+  if (props.disabled) return
   if (!props.content && !slots.content) return
   if (!triggerRef.value) return
   const rect = triggerRef.value.getBoundingClientRect()

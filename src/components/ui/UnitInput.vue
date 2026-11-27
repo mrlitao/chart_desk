@@ -53,6 +53,17 @@ function onUnitChange(event: Event) {
   emit('change')
 }
 
+function onKeyDown(event: KeyboardEvent) {
+  if (props.disabled) return
+  if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    stepNumber(1)
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    stepNumber(-1)
+  }
+}
+
 function onBlur(event: Event) {
   const target = event.target as HTMLInputElement
   if (target.value.trim() === '') {
@@ -84,6 +95,7 @@ function onBlur(event: Event) {
       :disabled="props.disabled"
       class="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       @input="onInput"
+      @keydown="onKeyDown"
       @blur="onBlur"
     />
     <!-- Theme-adaptive custom spin buttons -->
