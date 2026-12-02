@@ -65,6 +65,8 @@ const isModalOpen = ref(false)
 const draftValue = ref('')
 const modalParseError = ref<string | null>(null)
 const copied = ref(false)
+const savedHintVisible = ref(false)
+let savedHintTimer: ReturnType<typeof setTimeout> | null = null
 let isInternalChange = false
 let monacoDefaultsConfigured = false
 
@@ -263,35 +265,75 @@ async function openEditorModal() {
         }
       }
     )
+    modalEditorInstance.value.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+      handleModalCtrlS()
+    })
   }
 }
+
+function handleModalKeyDown(event: KeyboardEvent) {
+  if (!isModalOpen.value) return
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    event.stopPropagation()
+    event.stopImmediatePropagation()
+    handleModalCtrlS()
+  }
+}
+
+watch(isModalOpen, (open) => {
+  if (open) {
+    window.addEventListener('keydown', handleModalKeyDown, true)
+  } else {
+    window.removeEventListener('keydown', handleModalKeyDown, true)
+  }
+})
 
 function closeEditorModal() {
   modalEditorInstance.value?.dispose()
   modalEditorInstance.value = null
   modalParseError.value = null
+  savedHintVisible.value = false
   isModalOpen.value = false
 }
 
-function applyModalChanges() {
-  if (!props.readOnly) {
-    if (isObjectLiteralMode.value) {
-      try {
-        const parsed = parseRelaxedObject(draftValue.value)
-        const normalized = stringifyJsObject(parsed, 2)
-        modalParseError.value = null
-        emit('update:objectValue', parsed)
-        emit('update:modelValue', normalized)
-        emit('change', normalized)
-      } catch (err) {
-        modalParseError.value = err instanceof Error ? err.message : '对象语法解析错误，请检查括号或引号'
-        return
-      }
-    } else {
-      emit('update:modelValue', draftValue.value)
-      emit('change', draftValue.value)
+function commitModalDraft(): boolean {
+  if (props.readOnly) return true
+  if (modalEditorInstance.value) {
+    draftValue.value = modalEditorInstance.value.getValue()
+  }
+  if (isObjectLiteralMode.value) {
+    try {
+      const parsed = parseRelaxedObject(draftValue.value)
+      const normalized = stringifyJsObject(parsed, 2)
+      modalParseError.value = null
+      emit('update:objectValue', parsed)
+      emit('update:modelValue', normalized)
+      emit('change', normalized)
+      return true
+    } catch (err) {
+      modalParseError.value = err instanceof Error ? err.message : '对象语法解析错误，请检查括号或引号'
+      return false
     }
   }
+  emit('update:modelValue', draftValue.value)
+  emit('change', draftValue.value)
+  return true
+}
+
+function handleModalCtrlS() {
+  if (props.readOnly) return
+  if (commitModalDraft()) {
+    savedHintVisible.value = true
+    if (savedHintTimer) clearTimeout(savedHintTimer)
+    savedHintTimer = setTimeout(() => {
+      savedHintVisible.value = false
+    }, 2000)
+  }
+}
+
+function applyModalChanges() {
+  if (!commitModalDraft()) return
   closeEditorModal()
 }
 
@@ -341,6 +383,8 @@ defineExpose({
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleModalKeyDown, true)
+  if (savedHintTimer) clearTimeout(savedHintTimer)
   editorInstance.value?.dispose()
   editorInstance.value = null
   modalEditorInstance.value?.dispose()
@@ -440,6 +484,13 @@ onBeforeUnmount(() => {
       </template>
 
       <template #footer>
+        <span
+          v-if="savedHintVisible"
+          class="mr-auto flex items-center gap-1 text-xs font-medium text-[#22C55E]"
+        >
+          <Check class="h-3.5 w-3.5" />
+          <span>已应用并保存代码 (Ctrl+S)</span>
+        </span>
         <Button variant="outline" size="sm" @click="closeEditorModal">
           {{ props.readOnly ? '关闭窗口' : '取消' }}
         </Button>

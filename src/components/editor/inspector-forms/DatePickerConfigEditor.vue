@@ -8,8 +8,8 @@ import Input from '@/components/ui/Input.vue'
 import ComboInput from '@/components/ui/ComboInput.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Badge from '@/components/ui/Badge.vue'
-import ColorPicker from '@/components/ui/ColorPicker.vue'
 import DatePickerView from '@/components/ui/DatePickerView.vue'
+import BoundControlThemeSection from './BoundControlThemeSection.vue'
 import type { DatePickerConfigEditorProps } from './types'
 
 const props = defineProps<DatePickerConfigEditorProps>()
@@ -22,19 +22,6 @@ const emit = defineEmits<{
 function handleDefaultValueChange(val: string | [string, string] | null) {
   props.element.datePickerConfig.value = val
   emit('sync-variable')
-  emit('change')
-}
-
-function handleInheritThemeToggle(inherit: boolean) {
-  props.element.datePickerConfig.inheritGlobalTheme = inherit
-  if (!inherit) {
-    if ((props.element.style.borderWidth ?? 0) <= 0) {
-      props.element.style.borderWidth = 1
-    }
-    if (!props.element.style.borderColor || props.element.style.borderColor === 'transparent') {
-      props.element.style.borderColor = '#334155'
-    }
-  }
   emit('change')
 }
 </script>
@@ -122,88 +109,11 @@ function handleInheritThemeToggle(inherit: boolean) {
       />
     </div>
 
-    <!-- 继承全局主题：独立一行，位于字号上方 -->
-    <div class="flex items-center justify-between border-t border-border/70 pt-2.5">
-      <label class="text-sm font-medium inspector-label">继承全局主题</label>
-      <Switch
-        :model-value="props.element.datePickerConfig.inheritGlobalTheme !== false"
-        @update:model-value="handleInheritThemeToggle"
-      />
-    </div>
-
-    <!-- 字号 + 文字颜色同行（非继承全局主题时展示文字颜色） -->
-    <div class="grid grid-cols-2 gap-2.5 items-center">
-      <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">字号 (px)</label>
-        <Input
-          type="number"
-          min="10"
-          max="36"
-          :model-value="props.element.datePickerConfig.fontSize ?? 13"
-          @update:model-value="
-            props.element.datePickerConfig.fontSize = Math.max(10, Number($event) || 13);
-            emit('change')
-          "
-        />
-      </div>
-      <div
-        v-if="props.element.datePickerConfig.inheritGlobalTheme === false"
-        class="space-y-1"
-      >
-        <label class="block text-sm font-medium inspector-label">文字颜色</label>
-        <ColorPicker
-          :model-value="props.element.datePickerConfig.textColor || '#e2e8f0'"
-          @update:model-value="props.element.datePickerConfig.textColor = $event; emit('change')"
-        />
-      </div>
-    </div>
-
-    <!-- 非继承全局主题时：边框设置 -->
-    <div
-      v-if="props.element.datePickerConfig.inheritGlobalTheme === false"
-      class="grid grid-cols-3 gap-2 border-t border-border/70 pt-2.5"
-    >
-      <div class="space-y-1">
-        <label class="block text-sm font-medium inspector-label">边框颜色</label>
-        <ColorPicker
-          :model-value="props.element.style.borderColor || '#334155'"
-          @update:model-value="props.element.style.borderColor = $event; emit('change')"
-        />
-      </div>
-      <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">边框宽 (px)</label>
-        <Input
-          type="number"
-          min="0"
-          max="20"
-          :model-value="props.element.style.borderWidth ?? 0"
-          @update:model-value="
-            props.element.style.borderWidth = Math.max(0, Number($event) || 0);
-            emit('change')
-          "
-        />
-      </div>
-      <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">圆角 (px)</label>
-        <Input
-          type="number"
-          min="0"
-          max="48"
-          :model-value="props.element.style.borderRadius ?? 6"
-          @update:model-value="
-            props.element.style.borderRadius = Math.max(0, Number($event) || 0);
-            emit('change')
-          "
-        />
-      </div>
-    </div>
-
-    <!-- Live Bound Variable Output Preview -->
-    <div class="space-y-1 border-t border-border pt-2.5">
-      <label class="text-sm font-medium inspector-label">全局变量实时值</label>
-      <div class="rounded-md border border-border/70 bg-muted/40 px-2.5 py-2 font-mono text-xs text-foreground/90 overflow-x-auto select-text">
-        {{ serializeDatePickerVariableCode(props.element.datePickerConfig) }}
-      </div>
-    </div>
+    <BoundControlThemeSection
+      :config="props.element.datePickerConfig"
+      :element-style="props.element.style"
+      :live-value-code="serializeDatePickerVariableCode(props.element.datePickerConfig)"
+      @change="emit('change')"
+    />
   </div>
 </template>

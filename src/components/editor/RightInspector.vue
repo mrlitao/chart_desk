@@ -28,6 +28,12 @@ import { TextElement } from '@/core/elements/TextElement'
 import { SvgElement } from '@/core/elements/SvgElement'
 import { DataVElement } from '@/core/elements/DataVElement'
 import { DatePickerElement } from '@/core/elements/DatePickerElement'
+import { InputElement } from '@/core/elements/InputElement'
+import { PaginationElement } from '@/core/elements/PaginationElement'
+import { RadioGroupElement } from '@/core/elements/RadioGroupElement'
+import { TabsElement } from '@/core/elements/TabsElement'
+import { ToggleGroupElement } from '@/core/elements/ToggleGroupElement'
+import { TableElement } from '@/core/elements/TableElement'
 import { VISUAL_CANVAS_LAYOUT_OPTIONS } from '@/libs/visualOptions'
 import { convertUnitValue } from '@/utils/unit'
 import { stringifyJsObject } from '@/utils/jsObjectCodec'
@@ -47,6 +53,8 @@ import ElementStyleEditor from './inspector-forms/ElementStyleEditor.vue'
 import BorderBoxConfigEditor from './inspector-forms/BorderBoxConfigEditor.vue'
 import GlobalVariablesEditor from './inspector-forms/GlobalVariablesEditor.vue'
 import DatePickerConfigEditor from './inspector-forms/DatePickerConfigEditor.vue'
+import InteractiveControlConfigEditor from './inspector-forms/InteractiveControlConfigEditor.vue'
+import TableConfigEditor from './inspector-forms/TableConfigEditor.vue'
 import TextConfigEditor from './inspector-forms/TextConfigEditor.vue'
 import DataVConfigEditor from './inspector-forms/DataVConfigEditor.vue'
 import SvgConfigEditor from './inspector-forms/SvgConfigEditor.vue'
@@ -105,7 +113,19 @@ const singleTabs = computed(() => {
           ? '组件配置'
           : type === 'date-picker'
             ? '日期选择'
-            : 'SVG 配置'
+            : type === 'input'
+              ? '输入框'
+              : type === 'pagination'
+                ? '分页配置'
+                : type === 'radio-group'
+                  ? '单选配置'
+                  : type === 'tabs'
+                    ? '选项卡'
+                    : type === 'toggle-group'
+                      ? '多选配置'
+                      : type === 'table'
+                        ? '表格配置'
+                        : 'SVG 配置'
   return [
     { key: 'layout', label: '位置与外观' },
     { key: 'option', label: optionLabel },
@@ -391,9 +411,7 @@ function handleElementNameChange(val: string | number) {
   const el = activeElement.value
   if (!el) return
   el.name = String(val)
-  if (el instanceof DatePickerElement) {
-    props.engine.syncDatePickerVariable(el)
-  }
+  props.engine.syncBoundControlVariable(el)
   emit('change')
 }
 
@@ -889,7 +907,32 @@ function updateMultiStyle(key: string, val: any) {
           />
         </template>
 
-        <!-- 5. SVG Icon Component Config -->
+        <!-- 5. Shadcn-UI Interactive Controls (Input / Pagination / RadioGroup / Tabs / ToggleGroup) -->
+        <template
+          v-else-if="
+            activeElement instanceof InputElement ||
+            activeElement instanceof PaginationElement ||
+            activeElement instanceof RadioGroupElement ||
+            activeElement instanceof TabsElement ||
+            activeElement instanceof ToggleGroupElement
+          "
+        >
+          <InteractiveControlConfigEditor
+            :element="activeElement"
+            @sync-variable="props.engine.syncBoundControlVariable(activeElement)"
+            @change="emit('change')"
+          />
+        </template>
+
+        <!-- 6. Shadcn-UI Data Table Config -->
+        <template v-else-if="activeElement instanceof TableElement">
+          <TableConfigEditor
+            :element="activeElement"
+            @change="emit('change')"
+          />
+        </template>
+
+        <!-- 7. SVG Icon Component Config -->
         <template v-else-if="activeElement instanceof SvgElement">
           <SvgConfigEditor
             :element="activeElement"
@@ -957,7 +1000,21 @@ function updateMultiStyle(key: string, val: any) {
               <Code2 class="h-4 w-4 text-primary" />
               <span>数据映射回调</span>
             </span>
-            <Badge variant="outline">(data, option, vars) =&gt; option</Badge>
+            <Badge variant="outline">
+              {{
+                activeElement instanceof PaginationElement
+                  ? '(data, config, vars) =&gt; total | config'
+                  : activeElement instanceof DataVElement
+                    ? '(data, config, vars) =&gt; title | config'
+                    : activeElement instanceof RadioGroupElement ||
+                        activeElement instanceof TabsElement ||
+                        activeElement instanceof ToggleGroupElement
+                      ? '(data, options, vars) =&gt; Array<{ label, value }>'
+                      : activeElement instanceof TableElement
+                        ? '(data, config, vars) =&gt; rows | config'
+                        : '(data, option, vars) =&gt; option'
+              }}
+            </Badge>
           </div>
           <div class="p-2.5">
             <MonacoCodeEditor

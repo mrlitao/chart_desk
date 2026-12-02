@@ -1,0 +1,39 @@
+import { BaseElement } from './BaseElement'
+import type { InputElementConfig, InputElementSchema } from '../types/schema'
+
+export function serializeInputVariableCode(config: InputElementConfig): string {
+  if (config.inputType === 'number') {
+    const num = Number(config.value)
+    return JSON.stringify(Number.isFinite(num) ? num : 0)
+  }
+  return JSON.stringify(config.value === undefined || config.value === null ? '' : String(config.value))
+}
+
+export class InputElement extends BaseElement<InputElementSchema> {
+  public readonly type = 'input' as const
+  public inputConfig: InputElementConfig
+
+  constructor(schema: InputElementSchema) {
+    super(schema)
+    const cfg = schema.inputConfig
+    const inputType = cfg?.inputType === 'number' ? 'number' : 'text'
+    this.inputConfig = {
+      inputType,
+      placeholder: cfg?.placeholder ?? (inputType === 'number' ? '输入数值...' : '输入关键字...'),
+      value: cfg?.value !== undefined ? cfg.value : inputType === 'number' ? 0 : '',
+      boundVariableId: cfg?.boundVariableId,
+      boundVariableName: cfg?.boundVariableName,
+      inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,
+      textColor: cfg?.textColor || '#e2e8f0',
+      fontSize: cfg?.fontSize ?? 13
+    }
+  }
+
+  public toJSON(): InputElementSchema {
+    return {
+      ...this.toBaseJSON(),
+      type: 'input',
+      inputConfig: JSON.parse(JSON.stringify(this.inputConfig))
+    }
+  }
+}

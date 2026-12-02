@@ -3,11 +3,10 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import type { ChartDeskSchema } from '@/types/schema'
 import { toBorderDataVConfig } from '@/core/elements/DataVElement'
-import { CanvasModel } from '@/core/engine/CanvasModel'
+import { CanvasModel, type AnyElementInstance } from '@/core/engine/CanvasModel'
 import { SchemaSerializer } from '@/core/engine/SchemaSerializer'
 import { DataSourceManager } from '@/core/datasource/DataSourceManager'
 import { buildGlobalVariableMap } from '@/core/engine/GlobalVariableRuntime'
-import { DatePickerElement } from '@/core/elements/DatePickerElement'
 import ElementNodeView from './ElementNodeView.vue'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import FullscreenLoading from '@/components/ui/FullscreenLoading.vue'
@@ -93,8 +92,8 @@ const canvasBorderPaddingStyle = computed(() => {
   }
 })
 
-function handlePreviewDateChange(dpEl: DatePickerElement) {
-  const varName = canvasModel.value.syncElementBoundVariable(dpEl)
+function handlePreviewControlChange(el: AnyElementInstance) {
+  const varName = canvasModel.value.syncElementBoundVariable(el)
   if (varName) {
     dataSources.notifyVariableChanged?.(varName)
   }
@@ -161,7 +160,7 @@ defineExpose({
               :global-variables="canvasModel.globalVariables"
               :data-sources="dataSources"
               :interactive="true"
-              @date-change="handlePreviewDateChange"
+              @control-change="handlePreviewControlChange"
             />
           </div>
         </template>

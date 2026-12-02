@@ -5,7 +5,7 @@ import type { DataSourceConfig } from '../types/schema'
 import {
   resolveProtocolParams,
   appendQueryParams,
-  mergeJsonBody
+  buildProtocolBody
 } from './paramResolver'
 
 export class SseConnector extends BaseDataConnector {
@@ -55,13 +55,21 @@ export class SseConnector extends BaseDataConnector {
     const vars = this.getGlobalVars?.() ?? {}
     const resolved = resolveProtocolParams(this.config.params, vars, 'sse', method)
     const finalUrl = appendQueryParams(sseCfg.url, resolved.query)
-    const finalBody = method === 'POST' ? mergeJsonBody(sseCfg.body, resolved.body) : undefined
+    const builtBody =
+      method === 'POST'
+        ? buildProtocolBody(
+            this.config.bodyType,
+            this.config.rawBodyJson ?? sseCfg.body,
+            resolved.body
+          )
+        : { body: undefined, contentType: undefined }
 
     this.session = createSseSession({
       url: finalUrl,
       method,
       headers: sseCfg.headers || {},
-      body: finalBody,
+      body: builtBody.body,
+      contentType: builtBody.contentType,
       retryDelay: Number(sseCfg.retryInterval ?? 10000),
       openWhenHidden: true,
       onMessage: (rawData, eventName) => {

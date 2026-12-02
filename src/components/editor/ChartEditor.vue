@@ -252,7 +252,9 @@ watch(
 )
 
 function handleGlobalEditorKeyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
+    if (document.querySelector('[role="dialog"]')) return
     event.preventDefault()
     handleSave()
   }

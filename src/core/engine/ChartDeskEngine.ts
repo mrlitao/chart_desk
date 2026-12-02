@@ -118,16 +118,52 @@ export class ChartDeskEngine {
   }
 
   /**
-   * Updates a DatePickerElement's bound global variable when its value, mode,
-   * valueFormat, or element name changes.
+   * Updates any bound interactive control's global variable and notifies
+   * dependent data sources when its value, options, or element name changes.
    */
-  public syncDatePickerVariable(el: DatePickerElement): string | undefined {
-    this.ensureBoundVariableForElement(el)
-    const varName = el.datePickerConfig.boundVariableName
+  public syncBoundControlVariable(el: AnyElementInstance): string | undefined {
+    const varName = this.canvas.syncElementBoundVariable(el)
     if (varName) {
       this.dataSources.notifyVariableChanged(varName)
     }
     return varName
+  }
+
+  /**
+   * Updates a DatePickerElement's bound global variable when its value, mode,
+   * valueFormat, or element name changes.
+   */
+  public syncDatePickerVariable(el: DatePickerElement): string | undefined {
+    return this.syncBoundControlVariable(el)
+  }
+
+  private clearClonedBoundVariable(schema: AnyElementSchema): void {
+    switch (schema.type) {
+      case 'date-picker':
+        schema.datePickerConfig.boundVariableId = undefined
+        schema.datePickerConfig.boundVariableName = undefined
+        break
+      case 'input':
+        schema.inputConfig.boundVariableId = undefined
+        schema.inputConfig.boundVariableName = undefined
+        break
+      case 'pagination':
+        schema.paginationConfig.boundVariableId = undefined
+        schema.paginationConfig.boundVariableName = undefined
+        break
+      case 'radio-group':
+        schema.radioGroupConfig.boundVariableId = undefined
+        schema.radioGroupConfig.boundVariableName = undefined
+        break
+      case 'tabs':
+        schema.tabsConfig.boundVariableId = undefined
+        schema.tabsConfig.boundVariableName = undefined
+        break
+      case 'toggle-group':
+        schema.toggleGroupConfig.boundVariableId = undefined
+        schema.toggleGroupConfig.boundVariableName = undefined
+        break
+    }
   }
 
   private offsetFrameByPx(
@@ -166,10 +202,7 @@ export class ChartDeskEngine {
       clonedSchema.name = `${el.name} (副本)`
       this.offsetFrameByPx(clonedSchema.frame, 24, 24, ctx)
       clonedSchema.frame.zIndex = maxZ + offsetZ++
-      if (clonedSchema.type === 'date-picker') {
-        clonedSchema.datePickerConfig.boundVariableId = undefined
-        clonedSchema.datePickerConfig.boundVariableName = undefined
-      }
+      this.clearClonedBoundVariable(clonedSchema)
       const inst = CanvasModel.instantiateElement(clonedSchema)
       this.canvas.addElement(inst)
       this.ensureBoundVariableForElement(inst)
@@ -316,10 +349,7 @@ export class ChartDeskEngine {
         this.offsetFrameByPx(cloned.frame, 24, 24, ctx)
       }
       cloned.frame.zIndex = maxZ + offsetZ++
-      if (cloned.type === 'date-picker') {
-        cloned.datePickerConfig.boundVariableId = undefined
-        cloned.datePickerConfig.boundVariableName = undefined
-      }
+      this.clearClonedBoundVariable(cloned)
       const inst = CanvasModel.instantiateElement(cloned)
       this.canvas.addElement(inst)
       this.ensureBoundVariableForElement(inst)

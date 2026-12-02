@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { Play, Radio, Globe, Wifi, Plus, Trash2 } from 'lucide-vue-next'
 import type {
   DataProtocol,
+  DataSourceBodyType,
   DataSourceConfig,
   DataSourceParamItem,
   DataSourceParamLocation,
@@ -41,9 +42,26 @@ const supportsBody = computed(() =>
   protocolSupportsBody(props.source.protocol, currentMethod.value)
 )
 
+const activeParamTab = ref<'query' | 'body'>('body')
+
+const currentBodyType = computed<DataSourceBodyType>(() => props.source.bodyType || 'json')
+
+const queryParams = computed(() =>
+  (props.source.params || []).filter((p) => p.location !== 'body')
+)
+
+const bodyParams = computed(() =>
+  (props.source.params || []).filter((p) => p.location === 'body')
+)
+
+const displayedParams = computed(() => {
+  if (!supportsBody.value) return props.source.params || []
+  return activeParamTab.value === 'body' ? bodyParams.value : queryParams.value
+})
+
 const paramCapabilityLabel = computed(() => {
   if (props.source.protocol === 'mqtt') return 'Topic 模板'
-  return supportsBody.value ? 'Query / Body' : 'Query'
+  return 'Query'
 })
 
 const variableSelectOptions = computed(() =>
@@ -74,7 +92,7 @@ function addParam() {
     props.source.protocol === 'mqtt'
       ? 'topic'
       : supportsBody.value
-        ? 'body'
+        ? activeParamTab.value
         : 'query'
   const firstVar = props.globalVariables?.[0]
   const item: DataSourceParamItem = {
@@ -89,6 +107,18 @@ function addParam() {
   }
   props.source.params.push(item)
   normalizeParamLocations()
+  emit('change')
+}
+
+function removeParamById(id: string) {
+  if (!Array.isArray(props.source.params)) return
+  props.source.params = props.source.params.filter((p) => p.id !== id)
+  normalizeParamLocations()
+  emit('change')
+}
+
+function setBodyType(nextType: DataSourceBodyType) {
+  props.source.bodyType = nextType
   emit('change')
 }
 
@@ -114,13 +144,6 @@ function handleParamSourceChange(param: DataSourceParamItem, nextSource: DataSou
   emit('change')
 }
 
-function removeParam(idx: number) {
-  if (!Array.isArray(props.source.params)) return
-  props.source.params.splice(idx, 1)
-  normalizeParamLocations()
-  emit('change')
-}
-
 function normalizeParamLocations() {
   if (!Array.isArray(props.source.params)) return
   for (const p of props.source.params) {
@@ -132,6 +155,36 @@ function normalizeParamLocations() {
       p.location = supportsBody.value ? 'body' : 'query'
     }
   }
+}
+
+function handleIntervalInput(raw: string | number) {
+  if (!props.source.http) return
+  if (raw === '') return
+  const num = Number(raw)
+  if (!Number.isFinite(num)) return
+  props.source.http.interval = num <= 0 ? 0 : Math.floor(num)
+  if (props.source.http.interval === 0 || props.source.http.interval >= 500) {
+    emit('change')
+  }
+}
+
+function normalizeInterval(event?: Event | string | number) {
+  if (!props.source.http) return
+  const raw = Number(props.source.http.interval ?? 0)
+  const next = !Number.isFinite(raw) || raw <= 0 ? 0 : Math.max(500, Math.floor(raw))
+  if (props.source.http.interval !== next) {
+    props.source.http.interval = next
+  }
+  if (
+    event &&
+    typeof event === 'object' &&
+    'target' in event &&
+    event.target instanceof HTMLInputElement &&
+    event.target.value !== String(next)
+  ) {
+    event.target.value = String(next)
+  }
+  emit('change')
 }
 
 function setProtocol(nextProto: DataProtocol) {
@@ -265,16 +318,20 @@ const headersText = computed({
           />
         </div>
         <div class="space-y-1">
-          <label class="text-sm font-medium inspector-label" title="0 为单次请求">轮询 (ms)</label>
+          <label
+            class="text-sm font-medium inspector-label"
+            title="0 为单次/条件触发（如绑定分页或全局变量变化时执行一次），循环轮询需 ≥ 500ms"
+          >
+            轮询 (ms)
+          </label>
           <Input
             type="number"
             min="0"
             step="500"
             :model-value="props.source.http.interval ?? 0"
-            @update:model-value="
-              props.source.http.interval = (Number($event) || 0) <= 0 ? 0 : Math.max(500, Number($event) || 0);
-              emit('change')
-            "
+            @update:model-value="handleIntervalInput"
+            @change="normalizeInterval"
+            @blur="normalizeInterval"
           />
         </div>
       </div>
@@ -387,35 +444,57 @@ const headersText = computed({
       </div>
     </template>
 
-    <!-- Request Parameters (Static / Global Variables / DatePicker Bound Variables) -->
+    <!-- Request Parameters (Query / Body with JSON, form-data, x-www-form-urlencoded) -->
     <div class="space-y-2 border-t border-border/70 pt-2.5">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-1.5">
-          <label class="text-sm font-medium inspector-label">请求参数</label>
-          <Badge variant="outline" class="font-mono text-[10px] px-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <label class="text-sm font-medium inspector-label shrink-0">请求参数</label>
+          <SegmentedControl
+            v-if="supportsBody"
+            :block="false"
+            size="xs"
+            :model-value="activeParamTab"
+            :options="[
+              { value: 'query', label: `Query${queryParams.length ? ` (${queryParams.length})` : ''}` },
+              { value: 'body', label: `Body${bodyParams.length ? ` (${bodyParams.length})` : ''}` }
+            ]"
+            @update:model-value="activeParamTab = $event as 'query' | 'body'"
+          />
+          <Badge v-else variant="outline" class="font-mono text-[10px] px-1.5">
             {{ paramCapabilityLabel }}
           </Badge>
         </div>
-        <Button variant="outline" size="xs" @click="addParam">
+        <Button variant="outline" size="xs" class="shrink-0" @click="addParam">
           <Plus class="h-3 w-3" />
           <span>参数</span>
         </Button>
       </div>
 
-      <div v-if="props.source.params && props.source.params.length > 0" class="space-y-2">
+      <!-- Body Format Switcher (JSON | form-data | x-www-form-urlencoded) -->
+      <div v-if="supportsBody && activeParamTab === 'body'" class="flex items-center gap-2">
+        <span class="text-xs text-muted-foreground shrink-0">Body 格式</span>
+        <SegmentedControl
+          size="xs"
+          class="flex-1"
+          :model-value="currentBodyType"
+          :options="[
+            { value: 'json', label: 'JSON', title: 'application/json' },
+            { value: 'form-data', label: 'form-data', title: 'multipart/form-data' },
+            { value: 'x-www-form-urlencoded', label: 'urlencoded', title: 'application/x-www-form-urlencoded' }
+          ]"
+          @update:model-value="setBodyType($event as DataSourceBodyType)"
+        />
+      </div>
+
+      <!-- Key-Value Param Rows (Shared across Query, form-data, urlencoded, and JSON structured fields) -->
+      <div v-if="displayedParams.length > 0" class="space-y-2">
         <div
-          v-for="(param, pIdx) in props.source.params"
+          v-for="param in displayedParams"
           :key="param.id"
           class="rounded-md border border-border/80 bg-background/80 p-2 space-y-1.5"
         >
-          <!-- Row 1: Key + Source Toggle + Delete -->
-          <div class="flex items-center gap-1.5 min-w-0">
-            <Input
-              class="h-7 min-w-0 flex-1 font-mono text-xs"
-              :model-value="param.key"
-              :placeholder="props.source.protocol === 'mqtt' ? '占位符名' : '参数名'"
-              @update:model-value="param.key = String($event); emit('change')"
-            />
+          <!-- Row 1: 静态/变量 + 删除图标按钮 独占一行 -->
+          <div class="flex items-center justify-between gap-2">
             <SegmentedControl
               :block="false"
               size="xs"
@@ -432,59 +511,67 @@ const headersText = computed({
               size="icon"
               class="h-7 w-7 shrink-0"
               title="删除参数"
-              @click="removeParam(pIdx)"
+              @click="removeParamById(param.id)"
             >
               <Trash2 class="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
 
-          <!-- Row 2: Value / Variable Selector + Optional Query/Body Location -->
+          <!-- Row 2: 静态时 [类型选择器 + key 输入框] 在一行；变量时 [key 输入框] -->
           <div class="flex items-center gap-1.5 min-w-0">
-            <template v-if="param.source === 'variable'">
-              <Select
-                class="flex-1 min-w-0"
-                :class="isMissingVariable(param) ? 'border-destructive focus:ring-destructive' : ''"
-                :model-value="isMissingVariable(param) ? '' : param.variableName || ''"
-                :options="variableSelectOptions"
-                :placeholder="
-                  isMissingVariable(param)
-                    ? `变量「${param.variableName}」不存在，请重选`
-                    : variableSelectOptions.length > 0
-                      ? '选择全局变量...'
-                      : '请先添加全局变量或日期组件'
-                "
-                @update:model-value="handleSelectParamVariable(param, String($event))"
-              />
-            </template>
-            <template v-else>
-              <Select
-                class="w-[68px] shrink-0"
-                :model-value="param.staticType || 'string'"
-                :options="STATIC_TYPE_OPTIONS"
-                @update:model-value="param.staticType = $event as DataSourceStaticValueType; emit('change')"
-              />
-              <Input
-                class="h-7 min-w-0 flex-1 font-mono text-xs"
-                :model-value="param.staticValue || ''"
-                :placeholder="param.staticType === 'json' ? '[1, 2]' : '静态值'"
-                @update:model-value="param.staticValue = String($event); emit('change')"
-              />
-            </template>
+            <Select
+              v-if="param.source === 'static' && (!supportsBody || activeParamTab === 'query' || currentBodyType === 'json')"
+              class="w-[74px] shrink-0"
+              :model-value="param.staticType || 'string'"
+              :options="STATIC_TYPE_OPTIONS"
+              @update:model-value="param.staticType = $event as DataSourceStaticValueType; emit('change')"
+            />
+            <Input
+              class="h-7 min-w-0 flex-1 font-mono text-xs"
+              :model-value="param.key"
+              :placeholder="props.source.protocol === 'mqtt' ? '占位符名' : '参数名 (key)'"
+              @update:model-value="param.key = String($event); emit('change')"
+            />
+          </div>
 
-            <SegmentedControl
-              v-if="supportsBody"
-              :block="false"
-              size="xs"
-              class="shrink-0"
-              :model-value="param.location === 'body' ? 'body' : 'query'"
-              :options="[
-                { value: 'query', label: 'Query' },
-                { value: 'body', label: 'Body' }
-              ]"
-              @update:model-value="param.location = $event as DataSourceParamLocation; emit('change')"
+          <!-- Row 3: 静态值输入框 / 变量选择器 独占一行 -->
+          <div class="flex items-center min-w-0">
+            <Select
+              v-if="param.source === 'variable'"
+              class="w-full min-w-0"
+              :class="isMissingVariable(param) ? 'border-destructive focus:ring-destructive' : ''"
+              :model-value="isMissingVariable(param) ? '' : param.variableName || ''"
+              :options="variableSelectOptions"
+              :placeholder="
+                isMissingVariable(param)
+                  ? `变量「${param.variableName}」不存在，请重选`
+                  : variableSelectOptions.length > 0
+                    ? '选择全局变量...'
+                    : '请先添加全局变量或日期组件'
+              "
+              @update:model-value="handleSelectParamVariable(param, String($event))"
+            />
+            <Input
+              v-else
+              class="h-7 w-full font-mono text-xs"
+              :model-value="param.staticValue || ''"
+              :placeholder="param.staticType === 'json' ? '[1, 2]' : '静态值'"
+              @update:model-value="param.staticValue = String($event); emit('change')"
             />
           </div>
         </div>
+      </div>
+
+      <!-- Optional Raw JSON Body Template when Body format is JSON -->
+      <div v-if="supportsBody && activeParamTab === 'body' && currentBodyType === 'json'" class="space-y-1">
+        <label class="text-xs font-medium text-muted-foreground">JSON 请求体模板 (可选)</label>
+        <MonacoCodeEditor
+          :model-value="props.source.rawBodyJson || '{}'"
+          language="json"
+          height="78px"
+          title="编辑 JSON 请求体模板"
+          @update:model-value="props.source.rawBodyJson = $event; emit('change')"
+        />
       </div>
     </div>
 

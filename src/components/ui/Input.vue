@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<InputProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string | number): void
   (e: 'change', value: string | number): void
+  (e: 'blur', event: FocusEvent): void
   (e: 'clear'): void
 }>()
 
@@ -88,6 +89,7 @@ function onClear() {
       @input="onInput"
       @keydown="onKeyDown"
       @change="onChange"
+      @blur="emit('blur', $event)"
     />
     <!-- Theme-adaptive custom spin buttons for number inputs (prevents white background in dark mode) -->
     <div

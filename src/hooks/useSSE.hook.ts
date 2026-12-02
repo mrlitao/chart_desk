@@ -34,8 +34,14 @@ export function createSseSession(options: SseSessionOptions): SseSession {
       ...(options.headers || {}),
     };
     const isPost = (options.method || "GET").toUpperCase() === "POST";
-    if (isPost)
-      headers["Content-Type"] = headers["Content-Type"] || "application/json";
+    if (isPost) {
+      if (options.body instanceof FormData) {
+        delete headers["Content-Type"];
+        delete headers["content-type"];
+      } else if (!headers["Content-Type"] && !headers["content-type"]) {
+        headers["Content-Type"] = options.contentType || "application/json";
+      }
+    }
 
     void fetchEventSource(options.url, {
       method: options.method || "GET",

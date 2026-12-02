@@ -117,7 +117,13 @@ const SHORT_SUBCATEGORY_LABELS: Record<string, string> = {
   '日期时间文字': '时间',
   '指标卡片': '指标',
   '标签徽章': '徽章',
-  '日期选择': '日期'
+  '日期选择': '日期',
+  '输入框': '输入',
+  '分页器': '分页',
+  '单选框': '单选',
+  '选项卡': '页签',
+  '多选切换': '多选',
+  '表格': '表格'
 }
 
 function getShortSubLabel(sub: string): string {
@@ -155,7 +161,22 @@ const categoryPresets = computed(() => {
       (item) => item.subCategory !== '边框' && item.datavConfig?.datavType !== 'border'
     )
     const datePickers = props.engine.presets.getPresetsByCategory('date-picker')
-    return [...datePickers, ...datavNonBorder]
+    const inputs = props.engine.presets.getPresetsByCategory('input')
+    const paginations = props.engine.presets.getPresetsByCategory('pagination')
+    const radioGroups = props.engine.presets.getPresetsByCategory('radio-group')
+    const tabsList = props.engine.presets.getPresetsByCategory('tabs')
+    const toggleGroups = props.engine.presets.getPresetsByCategory('toggle-group')
+    const tables = props.engine.presets.getPresetsByCategory('table')
+    return [
+      ...datePickers,
+      ...inputs,
+      ...paginations,
+      ...radioGroups,
+      ...tabsList,
+      ...toggleGroups,
+      ...tables,
+      ...datavNonBorder
+    ]
   }
   return list
 })
@@ -493,6 +514,141 @@ function removeLayer(id: string) {
                       >
                         预设
                       </span>
+                    </div>
+                  </template>
+
+                  <!-- 6. Shadcn-UI Input Preview -->
+                  <template v-else-if="item.category === 'input' && item.inputConfig">
+                    <div
+                      class="pointer-events-none flex w-[92%] items-center justify-between gap-1.5 rounded-md border px-2.5 py-2 text-[11px] shadow-xs"
+                      :class="
+                        isDark
+                          ? 'border-zinc-700 bg-zinc-900/90 text-zinc-300'
+                          : 'border-zinc-300 bg-zinc-50 text-zinc-700'
+                      "
+                    >
+                      <span class="truncate opacity-70">{{ item.inputConfig.placeholder }}</span>
+                      <span class="shrink-0 rounded bg-[#22C55E]/15 px-1.5 py-0.5 text-[9px] font-mono text-[#22C55E]">
+                        {{ item.inputConfig.inputType === 'number' ? '123' : 'Aa' }}
+                      </span>
+                    </div>
+                  </template>
+
+                  <!-- 7. Shadcn-UI Pagination Preview -->
+                  <template v-else-if="item.category === 'pagination'">
+                    <div class="pointer-events-none flex items-center gap-1 text-[10px] font-mono">
+                      <span
+                        class="rounded border px-1.5 py-0.5"
+                        :class="isDark ? 'border-zinc-700 text-zinc-400' : 'border-zinc-300 text-zinc-600'"
+                      >
+                        &lt;
+                      </span>
+                      <span class="rounded bg-[#22C55E] px-1.5 py-0.5 font-semibold text-white">1</span>
+                      <span
+                        class="rounded border px-1.5 py-0.5"
+                        :class="isDark ? 'border-zinc-700 text-zinc-300' : 'border-zinc-300 text-zinc-700'"
+                      >
+                        2
+                      </span>
+                      <span
+                        class="rounded border px-1.5 py-0.5"
+                        :class="isDark ? 'border-zinc-700 text-zinc-300' : 'border-zinc-300 text-zinc-700'"
+                      >
+                        3
+                      </span>
+                      <span
+                        class="rounded border px-1.5 py-0.5"
+                        :class="isDark ? 'border-zinc-700 text-zinc-400' : 'border-zinc-300 text-zinc-600'"
+                      >
+                        &gt;
+                      </span>
+                    </div>
+                  </template>
+
+                  <!-- 8. Shadcn-UI RadioGroup Preview -->
+                  <template v-else-if="item.category === 'radio-group'">
+                    <div class="pointer-events-none flex items-center gap-2.5 text-[11px]">
+                      <span class="flex items-center gap-1">
+                        <span class="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#22C55E]">
+                          <span class="h-2 w-2 rounded-full bg-[#22C55E]" />
+                        </span>
+                        <span :class="isDark ? 'text-zinc-200' : 'text-zinc-800'">选项 A</span>
+                      </span>
+                      <span class="flex items-center gap-1 opacity-65">
+                        <span
+                          class="h-3.5 w-3.5 rounded-full border"
+                          :class="isDark ? 'border-zinc-600' : 'border-zinc-400'"
+                        />
+                        <span :class="isDark ? 'text-zinc-300' : 'text-zinc-700'">选项 B</span>
+                      </span>
+                    </div>
+                  </template>
+
+                  <!-- 9. Shadcn-UI Tabs Preview -->
+                  <template v-else-if="item.category === 'tabs'">
+                    <div
+                      class="pointer-events-none inline-flex items-center gap-0.5 rounded-md p-1 text-[10px]"
+                      :class="isDark ? 'bg-zinc-900 text-zinc-400' : 'bg-zinc-100 text-zinc-600'"
+                    >
+                      <span
+                        class="rounded px-2 py-0.5 font-medium shadow-xs"
+                        :class="isDark ? 'bg-zinc-800 text-zinc-100' : 'bg-white text-zinc-900'"
+                      >
+                        日视图
+                      </span>
+                      <span class="px-2 py-0.5">周视图</span>
+                      <span class="px-2 py-0.5">月视图</span>
+                    </div>
+                  </template>
+
+                  <!-- 10. Shadcn-UI ToggleGroup Preview -->
+                  <template v-else-if="item.category === 'toggle-group'">
+                    <div class="pointer-events-none flex items-center gap-1 text-[10px]">
+                      <span class="rounded border border-[#22C55E]/60 bg-[#22C55E]/15 px-2 py-1 font-medium text-[#22C55E]">
+                        华东
+                      </span>
+                      <span
+                        class="rounded border px-2 py-1"
+                        :class="isDark ? 'border-zinc-700 text-zinc-300' : 'border-zinc-300 text-zinc-700'"
+                      >
+                        华南
+                      </span>
+                      <span
+                        class="rounded border px-2 py-1"
+                        :class="isDark ? 'border-zinc-700 text-zinc-300' : 'border-zinc-300 text-zinc-700'"
+                      >
+                        华北
+                      </span>
+                    </div>
+                  </template>
+
+                  <!-- 11. Shadcn-UI Data Table Preview -->
+                  <template v-else-if="item.category === 'table'">
+                    <div
+                      class="pointer-events-none w-[92%] overflow-hidden rounded border text-[9px] font-mono"
+                      :class="isDark ? 'border-zinc-700 bg-zinc-900/90 text-zinc-300' : 'border-zinc-300 bg-zinc-50 text-zinc-700'"
+                    >
+                      <div
+                        class="grid grid-cols-3 border-b px-1.5 py-1 font-semibold"
+                        :class="isDark ? 'border-zinc-700 bg-zinc-800/80 text-zinc-200' : 'border-zinc-200 bg-zinc-100 text-zinc-800'"
+                      >
+                        <span>编号</span>
+                        <span>节点</span>
+                        <span class="text-right">吞吐</span>
+                      </div>
+                      <div class="grid grid-cols-3 px-1.5 py-0.5">
+                        <span>01</span>
+                        <span>华东</span>
+                        <span class="text-right text-[#22C55E]">12.4k</span>
+                      </div>
+                      <div
+                        class="grid grid-cols-3 px-1.5 py-0.5"
+                        :class="isDark ? 'bg-white/5' : 'bg-zinc-200/40'"
+                      >
+                        <span>02</span>
+                        <span>华南</span>
+                        <span class="text-right text-[#22C55E]">9.8k</span>
+                      </div>
                     </div>
                   </template>
                 </div>

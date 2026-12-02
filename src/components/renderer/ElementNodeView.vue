@@ -5,14 +5,28 @@ import { ensureEchartsExtensions } from '@/core/option/echartsExtensions'
 import { OptionMerger } from '@/core/option/OptionMerger'
 import { propagateBaseTextStyle } from '@/core/option/textStylePropagation'
 import { buildGlobalVariableMap } from '@/core/engine/GlobalVariableRuntime'
-import type { EChartsOptionRecord } from '@/types/schema'
-import { toBorderDataVConfig } from '@/core/elements/DataVElement'
+import type { ControlOptionValue, EChartsOptionRecord } from '@/types/schema'
+import { DataVElement, toBorderDataVConfig } from '@/core/elements/DataVElement'
 import { ChartElement } from '@/core/elements/ChartElement'
 import { TextElement } from '@/core/elements/TextElement'
 import { SvgElement } from '@/core/elements/SvgElement'
-import { DatePickerElement, resolveDatePickerTheme } from '@/core/elements/DatePickerElement'
+import { DatePickerElement } from '@/core/elements/DatePickerElement'
+import { InputElement } from '@/core/elements/InputElement'
+import { PaginationElement } from '@/core/elements/PaginationElement'
+import { RadioGroupElement } from '@/core/elements/RadioGroupElement'
+import { TabsElement } from '@/core/elements/TabsElement'
+import { ToggleGroupElement } from '@/core/elements/ToggleGroupElement'
+import { TableElement } from '@/core/elements/TableElement'
+import { resolveControlTheme } from '@/core/elements/controlTheme'
+import type { BoundControlElementInstance } from '@/core/engine/CanvasModel'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import DatePickerView from '@/components/ui/DatePickerView.vue'
+import InputControlView from '@/components/ui/InputControlView.vue'
+import PaginationControlView from '@/components/ui/PaginationControlView.vue'
+import RadioGroupControlView from '@/components/ui/RadioGroupControlView.vue'
+import TabsControlView from '@/components/ui/TabsControlView.vue'
+import ToggleGroupControlView from '@/components/ui/ToggleGroupControlView.vue'
+import TableControlView from '@/components/ui/TableControlView.vue'
 import type { ElementNodeViewProps } from './types'
 
 const props = withDefaults(defineProps<ElementNodeViewProps>(), {
@@ -22,12 +36,49 @@ const props = withDefaults(defineProps<ElementNodeViewProps>(), {
 
 const emit = defineEmits<{
   (e: 'date-change', element: DatePickerElement, value: string | [string, string] | null): void
+  (e: 'control-change', element: BoundControlElementInstance): void
 }>()
 
 function handleDatePickerUpdate(val: string | [string, string] | null) {
   if (props.element instanceof DatePickerElement) {
     props.element.datePickerConfig.value = val
     emit('date-change', props.element, val)
+    emit('control-change', props.element)
+  }
+}
+
+function handleInputUpdate(val: string | number) {
+  if (props.element instanceof InputElement) {
+    props.element.inputConfig.value = val
+    emit('control-change', props.element)
+  }
+}
+
+function handlePaginationUpdate(page: number) {
+  if (props.element instanceof PaginationElement) {
+    props.element.paginationConfig.currentPage = page
+    emit('control-change', props.element)
+  }
+}
+
+function handleRadioGroupUpdate(val: ControlOptionValue) {
+  if (props.element instanceof RadioGroupElement) {
+    props.element.radioGroupConfig.value = val
+    emit('control-change', props.element)
+  }
+}
+
+function handleTabsUpdate(val: ControlOptionValue) {
+  if (props.element instanceof TabsElement) {
+    props.element.tabsConfig.value = val
+    emit('control-change', props.element)
+  }
+}
+
+function handleToggleGroupUpdate(val: ControlOptionValue[]) {
+  if (props.element instanceof ToggleGroupElement) {
+    props.element.toggleGroupConfig.value = val
+    emit('control-change', props.element)
   }
 }
 
@@ -68,21 +119,28 @@ const elementBorderDatavConfig = computed(() =>
   toBorderDataVConfig(props.element.style.borderConfig)
 )
 
-const datePickerInheritedTheme = computed(() => {
-  if (!(props.element instanceof DatePickerElement)) return null
-  if (props.element.datePickerConfig.inheritGlobalTheme === false) return null
-  return resolveDatePickerTheme(
-    props.element.datePickerConfig,
-    props.globalOption,
-    props.globalFontFamily
-  )
+const controlInheritedContainerTheme = computed(() => {
+  const el = props.element
+  if (el instanceof DatePickerElement && el.datePickerConfig.inheritGlobalTheme !== false) {
+    return resolveControlTheme(el.datePickerConfig, props.globalOption, props.globalFontFamily)
+  }
+  if (el instanceof InputElement && el.inputConfig.inheritGlobalTheme !== false) {
+    return resolveControlTheme(el.inputConfig, props.globalOption, props.globalFontFamily)
+  }
+  if (el instanceof TabsElement && el.tabsConfig.inheritGlobalTheme !== false) {
+    return resolveControlTheme(el.tabsConfig, props.globalOption, props.globalFontFamily)
+  }
+  if (el instanceof TableElement && el.tableConfig.inheritGlobalTheme !== false) {
+    return resolveControlTheme(el.tableConfig, props.globalOption, props.globalFontFamily)
+  }
+  return null
 })
 
 const containerStyle = computed(() => {
   const s = props.element.style
   const bc = s.borderConfig
   const hasBorderBox = Boolean(bc && bc.variant)
-  const dpTheme = datePickerInheritedTheme.value
+  const dpTheme = controlInheritedContainerTheme.value
   const layoutMap: Record<string, string> = {
     free: 'flex flex-col',
     'flex-center': 'flex items-center justify-center',
@@ -115,6 +173,36 @@ const containerStyle = computed(() => {
       opacity: s.opacity ?? 1
     }
   }
+})
+
+const resolvedDataVConfig = computed(() => {
+  if (!(props.element instanceof DataVElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
+const resolvedPaginationConfig = computed(() => {
+  if (!(props.element instanceof PaginationElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
+const resolvedRadioGroupConfig = computed(() => {
+  if (!(props.element instanceof RadioGroupElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
+const resolvedTabsConfig = computed(() => {
+  if (!(props.element instanceof TabsElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
+const resolvedToggleGroupConfig = computed(() => {
+  if (!(props.element instanceof ToggleGroupElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
+const resolvedTableConfig = computed(() => {
+  if (!(props.element instanceof TableElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
 })
 
 const textDisplayContent = computed(() => {
@@ -395,9 +483,9 @@ onBeforeUnmount(() => {
     </template>
 
     <!-- DataV Element (Border / Decoration / Button) -->
-    <template v-else-if="props.element.type === 'datav'">
+    <template v-else-if="props.element.type === 'datav' && resolvedDataVConfig">
       <div class="relative z-10 h-full w-full">
-        <DataVNodeRenderer :config="props.element.datavConfig" />
+        <DataVNodeRenderer :config="resolvedDataVConfig" />
       </div>
     </template>
 
@@ -410,6 +498,83 @@ onBeforeUnmount(() => {
           :global-font-family="props.globalFontFamily"
           :interactive="props.interactive"
           @update:value="handleDatePickerUpdate"
+        />
+      </div>
+    </template>
+
+    <!-- Shadcn-UI Input Element -->
+    <template v-else-if="props.element.type === 'input'">
+      <div class="relative z-10 h-full w-full">
+        <InputControlView
+          :config="props.element.inputConfig"
+          :global-option="props.globalOption"
+          :global-font-family="props.globalFontFamily"
+          :interactive="props.interactive"
+          @update:value="handleInputUpdate"
+        />
+      </div>
+    </template>
+
+    <!-- Shadcn-UI Pagination Element -->
+    <template v-else-if="props.element.type === 'pagination' && resolvedPaginationConfig">
+      <div class="relative z-10 h-full w-full">
+        <PaginationControlView
+          :config="resolvedPaginationConfig"
+          :global-option="props.globalOption"
+          :global-font-family="props.globalFontFamily"
+          :interactive="props.interactive"
+          @update:value="handlePaginationUpdate"
+        />
+      </div>
+    </template>
+
+    <!-- Shadcn-UI RadioGroup Element -->
+    <template v-else-if="props.element.type === 'radio-group' && resolvedRadioGroupConfig">
+      <div class="relative z-10 h-full w-full">
+        <RadioGroupControlView
+          :config="resolvedRadioGroupConfig"
+          :global-option="props.globalOption"
+          :global-font-family="props.globalFontFamily"
+          :interactive="props.interactive"
+          @update:value="handleRadioGroupUpdate"
+        />
+      </div>
+    </template>
+
+    <!-- Shadcn-UI Tabs Element (TabsTrigger only) -->
+    <template v-else-if="props.element.type === 'tabs' && resolvedTabsConfig">
+      <div class="relative z-10 h-full w-full">
+        <TabsControlView
+          :config="resolvedTabsConfig"
+          :global-option="props.globalOption"
+          :global-font-family="props.globalFontFamily"
+          :interactive="props.interactive"
+          @update:value="handleTabsUpdate"
+        />
+      </div>
+    </template>
+
+    <!-- Shadcn-UI ToggleGroup Element -->
+    <template v-else-if="props.element.type === 'toggle-group' && resolvedToggleGroupConfig">
+      <div class="relative z-10 h-full w-full">
+        <ToggleGroupControlView
+          :config="resolvedToggleGroupConfig"
+          :global-option="props.globalOption"
+          :global-font-family="props.globalFontFamily"
+          :interactive="props.interactive"
+          @update:value="handleToggleGroupUpdate"
+        />
+      </div>
+    </template>
+
+    <!-- Shadcn-UI Data Table Element -->
+    <template v-else-if="props.element.type === 'table' && resolvedTableConfig">
+      <div class="relative z-10 h-full w-full overflow-hidden">
+        <TableControlView
+          :config="resolvedTableConfig"
+          :global-option="props.globalOption"
+          :global-font-family="props.globalFontFamily"
+          :interactive="props.interactive"
         />
       </div>
     </template>

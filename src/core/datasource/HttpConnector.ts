@@ -4,7 +4,7 @@ import type { DataSourceConfig } from '../types/schema'
 import {
   resolveProtocolParams,
   appendQueryParams,
-  mergeJsonBody
+  buildProtocolBody
 } from './paramResolver'
 
 export class HttpConnector extends BaseDataConnector {
@@ -30,14 +30,22 @@ export class HttpConnector extends BaseDataConnector {
     const vars = this.getGlobalVars?.() ?? {}
     const resolved = resolveProtocolParams(this.config.params, vars, 'http', method)
     const finalUrl = appendQueryParams(httpCfg.url, resolved.query)
-    const finalBody = mergeJsonBody(httpCfg.body, resolved.body)
+    const builtBody = buildProtocolBody(
+      this.config.bodyType,
+      this.config.rawBodyJson ?? httpCfg.body,
+      resolved.body
+    )
+
+    const rawInterval = Number(httpCfg.interval ?? 0)
+    const normalizedInterval = rawInterval <= 0 ? 0 : Math.max(500, Math.floor(rawInterval))
 
     this.session = createHttpSession({
       url: finalUrl,
       method,
       headers: httpCfg.headers || {},
-      body: finalBody,
-      interval: Number(httpCfg.interval ?? 0),
+      body: builtBody.body,
+      contentType: builtBody.contentType,
+      interval: normalizedInterval,
       loading: Boolean(this.config.loading),
       onData: (data) => {
         this.emitData(data)
@@ -53,11 +61,8 @@ export class HttpConnector extends BaseDataConnector {
   }
 
   public async fetchOnce(): Promise<void> {
-    if (this.session) {
-      await this.session.fetchOnce()
-    } else {
-      this.connect()
-    }
+    // Re-resolve latest global variables / bound control params before executing
+    this.connect()
   }
 
   public disconnect(): void {

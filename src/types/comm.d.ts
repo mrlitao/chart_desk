@@ -43,6 +43,8 @@ export type DataSourceParamSource = 'static' | 'variable'
 
 export type DataSourceParamLocation = 'query' | 'body' | 'topic'
 
+export type DataSourceBodyType = 'json' | 'form-data' | 'x-www-form-urlencoded'
+
 export type DataSourceStaticValueType = 'string' | 'number' | 'boolean' | 'json'
 
 export interface DataSourceParamItem {
@@ -75,6 +77,10 @@ export interface DataSourceConfig {
   mqtt?: MqttProtocolConfig
   /** 请求传参列表（支持静态参数与全局变量/日期组件绑定变量） */
   params?: DataSourceParamItem[]
+  /** Body 传参格式（仅支持请求体的方法生效）：json | form-data | x-www-form-urlencoded */
+  bodyType?: DataSourceBodyType
+  /** 可选原始 JSON Body 模板（当 bodyType 为 json 时与结构化 Body 参数合并） */
+  rawBodyJson?: string
   /** 可选离线回退 JSON 负载 */
   mockDataJson?: string
 }
@@ -117,7 +123,8 @@ export interface HttpSessionOptions {
   url: string
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   headers?: Record<string, string>
-  body?: string
+  body?: BodyInit
+  contentType?: string
   interval?: number
   loading?: boolean
   onData: (data: unknown) => void
@@ -135,7 +142,8 @@ export interface SseSessionOptions {
   url: string
   method?: 'GET' | 'POST'
   headers?: Record<string, string>
-  body?: string
+  body?: BodyInit
+  contentType?: string
   openWhenHidden?: boolean
   retryDelay?: number
   onMessage: (data: string, event?: string) => void

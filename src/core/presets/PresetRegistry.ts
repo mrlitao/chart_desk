@@ -6,6 +6,14 @@ import type {
   PresetItem
 } from '../types/schema'
 import { BUILTIN_MODULAR_PRESETS } from '@/presets'
+import { DEFAULT_DATAV_CALLBACK } from '../elements/DataVElement'
+import { DEFAULT_PAGINATION_CALLBACK } from '../elements/PaginationElement'
+import { DEFAULT_OPTIONS_CONTROL_CALLBACK } from '../elements/controlOptions'
+import {
+  DEFAULT_TABLE_CALLBACK,
+  DEFAULT_TABLE_COLUMNS,
+  DEFAULT_TABLE_ROWS
+} from '../elements/TableElement'
 
 export type { PresetItem }
 
@@ -289,7 +297,7 @@ export class PresetRegistry {
         ),
         dataBinding: {
           mode: 'none',
-          callbackCode: defaultCallback
+          callbackCode: DEFAULT_DATAV_CALLBACK
         }
       }
     }
@@ -319,6 +327,187 @@ export class PresetRegistry {
         dataBinding: {
           mode: 'none',
           callbackCode: defaultCallback
+        }
+      }
+    }
+
+    if (preset.category === 'input') {
+      return {
+        id,
+        name: preset.name,
+        type: 'input',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        inputConfig: JSON.parse(
+          JSON.stringify(
+            preset.inputConfig || {
+              inputType: 'text',
+              placeholder: '请输入内容...',
+              value: '',
+              inheritGlobalTheme: true,
+              textColor: '#e2e8f0',
+              fontSize: 13
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: defaultCallback
+        }
+      }
+    }
+
+    if (preset.category === 'pagination') {
+      return {
+        id,
+        name: preset.name,
+        type: 'pagination',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        paginationConfig: JSON.parse(
+          JSON.stringify(
+            preset.paginationConfig || {
+              currentPage: 1,
+              total: 100,
+              pageSize: 10,
+              siblingCount: 1,
+              inheritGlobalTheme: true,
+              textColor: '#e2e8f0',
+              fontSize: 13
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_PAGINATION_CALLBACK
+        }
+      }
+    }
+
+    if (preset.category === 'radio-group') {
+      return {
+        id,
+        name: preset.name,
+        type: 'radio-group',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        radioGroupConfig: JSON.parse(
+          JSON.stringify(
+            preset.radioGroupConfig || {
+              options: [
+                { label: '选项 A', value: 'option_a' },
+                { label: '选项 B', value: 'option_b' }
+              ],
+              direction: 'horizontal',
+              value: 'option_a',
+              inheritGlobalTheme: true,
+              textColor: '#e2e8f0',
+              fontSize: 13
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_OPTIONS_CONTROL_CALLBACK
+        }
+      }
+    }
+
+    if (preset.category === 'tabs') {
+      return {
+        id,
+        name: preset.name,
+        type: 'tabs',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        tabsConfig: JSON.parse(
+          JSON.stringify(
+            preset.tabsConfig || {
+              options: [
+                { label: '日视图', value: 'day' },
+                { label: '周视图', value: 'week' }
+              ],
+              value: 'day',
+              inheritGlobalTheme: true,
+              textColor: '#e2e8f0',
+              fontSize: 13
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_OPTIONS_CONTROL_CALLBACK
+        }
+      }
+    }
+
+    if (preset.category === 'toggle-group') {
+      return {
+        id,
+        name: preset.name,
+        type: 'toggle-group',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        toggleGroupConfig: JSON.parse(
+          JSON.stringify(
+            preset.toggleGroupConfig || {
+              options: [
+                { label: '华东', value: 'east' },
+                { label: '华南', value: 'south' }
+              ],
+              value: ['east'],
+              variant: 'outline',
+              inheritGlobalTheme: true,
+              textColor: '#e2e8f0',
+              fontSize: 13
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_OPTIONS_CONTROL_CALLBACK
+        }
+      }
+    }
+
+    if (preset.category === 'table') {
+      return {
+        id,
+        name: preset.name,
+        type: 'table',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        tableConfig: JSON.parse(
+          JSON.stringify(
+            preset.tableConfig || {
+              columns: DEFAULT_TABLE_COLUMNS,
+              rows: DEFAULT_TABLE_ROWS,
+              fixedHeader: true,
+              striped: true,
+              cellBorderMode: 'horizontal',
+              cellBorderStyle: 'solid',
+              headFontSize: 12,
+              headBold: true,
+              rowHeight: 36,
+              scrollMode: 'none',
+              scrollSpeed: 28,
+              scrollIntervalMs: 2000,
+              pauseOnHover: true,
+              inheritGlobalTheme: true,
+              textColor: '#e2e8f0',
+              fontSize: 13
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_TABLE_CALLBACK
         }
       }
     }
@@ -354,7 +543,13 @@ export class PresetRegistry {
       text: 2,
       svg: 3,
       datav: 4,
-      'date-picker': 5
+      'date-picker': 5,
+      input: 6,
+      pagination: 7,
+      'radio-group': 8,
+      tabs: 9,
+      'toggle-group': 10,
+      table: 11
     }
     const sorted = [...BUILTIN_MODULAR_PRESETS].sort((a, b) => {
       const catDiff = (categoryOrder[a.category] || 9) - (categoryOrder[b.category] || 9)

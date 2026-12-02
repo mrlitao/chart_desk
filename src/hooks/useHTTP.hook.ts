@@ -50,8 +50,14 @@ export function createHttpSession(options: HttpSessionOptions): HttpSession {
 
       const method = (options.method || 'GET').toUpperCase()
       const isBodyMethod = method !== 'GET' && method !== 'HEAD'
-      if (isBodyMethod && options.body && !headers['Content-Type']) {
-        headers['Content-Type'] = 'application/json'
+      if (isBodyMethod && options.body) {
+        if (options.body instanceof FormData) {
+          // Let fetch automatically generate the multipart boundary
+          delete headers['Content-Type']
+          delete headers['content-type']
+        } else if (!headers['Content-Type'] && !headers['content-type']) {
+          headers['Content-Type'] = options.contentType || 'application/json'
+        }
       }
 
       const response = await fetch(options.url, {

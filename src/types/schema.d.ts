@@ -6,7 +6,18 @@ import type {
   ElementDataBinding
 } from './comm'
 
-export type ElementType = 'echarts' | 'text' | 'svg' | 'datav' | 'date-picker'
+export type ElementType =
+  | 'echarts'
+  | 'text'
+  | 'svg'
+  | 'datav'
+  | 'date-picker'
+  | 'input'
+  | 'pagination'
+  | 'radio-group'
+  | 'tabs'
+  | 'toggle-group'
+  | 'table'
 
 export type CanvasLayoutMode = 'free' | 'grid'
 
@@ -251,6 +262,89 @@ export interface DatePickerElementConfig {
   fontSize?: number
 }
 
+export type ControlOptionValue = string | number | boolean
+
+export interface ControlOptionItem {
+  label: string
+  value: ControlOptionValue
+  [key: string]: unknown
+}
+
+export interface BaseBoundControlConfig {
+  /** 自动绑定的全局变量 ID */
+  boundVariableId?: string
+  /** 自动绑定的全局变量名 */
+  boundVariableName?: string
+  /** 是否继承图纸全局主题（默认 true） */
+  inheritGlobalTheme?: boolean
+  /** 文本颜色（关闭继承全局主题时生效） */
+  textColor?: string
+  /** 字号 (px) */
+  fontSize?: number
+}
+
+export interface InputElementConfig extends BaseBoundControlConfig {
+  inputType: 'text' | 'number'
+  placeholder: string
+  value: string | number
+}
+
+export interface PaginationElementConfig extends BaseBoundControlConfig {
+  currentPage: number
+  total: number
+  pageSize: number
+  siblingCount?: number
+}
+
+export interface RadioGroupElementConfig extends BaseBoundControlConfig {
+  options: ControlOptionItem[]
+  direction: 'horizontal' | 'vertical'
+  value: ControlOptionValue
+}
+
+export interface TabsElementConfig extends BaseBoundControlConfig {
+  options: ControlOptionItem[]
+  value: ControlOptionValue
+}
+
+export interface ToggleGroupElementConfig extends BaseBoundControlConfig {
+  options: ControlOptionItem[]
+  value: ControlOptionValue[]
+  variant?: 'default' | 'outline'
+}
+
+export interface TableColumnItem {
+  key: string
+  title: string
+  width?: string
+  align?: 'left' | 'center' | 'right'
+}
+
+export type TableScrollMode = 'none' | 'smooth' | 'step'
+export type TableCellBorderMode = 'none' | 'horizontal' | 'grid'
+
+export interface TableElementConfig extends BaseBoundControlConfig {
+  columns: TableColumnItem[]
+  rows: Record<string, unknown>[]
+  fixedHeader: boolean
+  striped: boolean
+  stripeColor?: string
+  cellBorderMode: TableCellBorderMode
+  cellBorderStyle: 'solid' | 'dashed'
+  cellBorderColor?: string
+  headBgColor?: string
+  headTextColor?: string
+  headFontSize?: number
+  headBold?: boolean
+  rowHeight?: number
+  scrollMode: TableScrollMode
+  /** 缓慢滚动速度 (px/s) */
+  scrollSpeed: number
+  /** 单行滑动间隔 (ms) */
+  scrollIntervalMs: number
+  pauseOnHover: boolean
+}
+
 export interface BaseElementSchema {
   id: string
   name: string
@@ -297,12 +391,48 @@ export interface DatePickerElementSchema extends BaseElementSchema {
   datePickerConfig: DatePickerElementConfig
 }
 
+export interface InputElementSchema extends BaseElementSchema {
+  type: 'input'
+  inputConfig: InputElementConfig
+}
+
+export interface PaginationElementSchema extends BaseElementSchema {
+  type: 'pagination'
+  paginationConfig: PaginationElementConfig
+}
+
+export interface RadioGroupElementSchema extends BaseElementSchema {
+  type: 'radio-group'
+  radioGroupConfig: RadioGroupElementConfig
+}
+
+export interface TabsElementSchema extends BaseElementSchema {
+  type: 'tabs'
+  tabsConfig: TabsElementConfig
+}
+
+export interface ToggleGroupElementSchema extends BaseElementSchema {
+  type: 'toggle-group'
+  toggleGroupConfig: ToggleGroupElementConfig
+}
+
+export interface TableElementSchema extends BaseElementSchema {
+  type: 'table'
+  tableConfig: TableElementConfig
+}
+
 export type AnyElementSchema =
   | ChartElementSchema
   | TextElementSchema
   | SvgElementSchema
   | DataVElementSchema
   | DatePickerElementSchema
+  | InputElementSchema
+  | PaginationElementSchema
+  | RadioGroupElementSchema
+  | TabsElementSchema
+  | ToggleGroupElementSchema
+  | TableElementSchema
 
 export interface GlobalVariableItem {
   id: string
@@ -376,6 +506,12 @@ export interface PresetItem {
   svgConfig?: SvgElementConfig
   datavConfig?: DataVElementConfig
   datePickerConfig?: DatePickerElementConfig
+  inputConfig?: InputElementConfig
+  paginationConfig?: PaginationElementConfig
+  radioGroupConfig?: RadioGroupElementConfig
+  tabsConfig?: TabsElementConfig
+  toggleGroupConfig?: ToggleGroupElementConfig
+  tableConfig?: TableElementConfig
 }
 
 export interface EChartsThemeStylePreset {

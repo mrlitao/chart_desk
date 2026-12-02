@@ -1320,9 +1320,9 @@ function getHandlePositionClass(dir: ResizeDir): string {
               :global-variables="props.engine.canvas.globalVariables"
               :data-sources="props.engine.dataSources"
               :interactive="false"
-              @date-change="
-                (dpEl) => {
-                  props.engine.syncDatePickerVariable(dpEl)
+              @control-change="
+                (ctrlEl) => {
+                  props.engine.syncBoundControlVariable(ctrlEl)
                   emit('change')
                 }
               "

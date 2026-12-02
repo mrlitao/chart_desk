@@ -1,5 +1,6 @@
 import type {
   DataProtocol,
+  DataSourceBodyType,
   DataSourceParamItem,
   DataSourceStaticValueType
 } from '@/types/comm'
@@ -133,6 +134,61 @@ export function mergeJsonBody(
     }
   }
   return JSON.stringify({ ...base, ...bodyParams })
+}
+
+export interface BuiltProtocolBody {
+  body: BodyInit | undefined
+  contentType?: string
+}
+
+function serializeScalarOrJson(v: unknown): string {
+  if (v === null || v === undefined) return ''
+  if (Array.isArray(v) || typeof v === 'object') {
+    return JSON.stringify(v)
+  }
+  return String(v)
+}
+
+export function buildProtocolBody(
+  bodyType: DataSourceBodyType | undefined,
+  existingBody: string | undefined,
+  bodyParams: Record<string, unknown>
+): BuiltProtocolBody {
+  const mode: DataSourceBodyType = bodyType || 'json'
+  const entries = Object.entries(bodyParams)
+
+  if (mode === 'form-data') {
+    if (entries.length === 0) {
+      return { body: undefined, contentType: undefined }
+    }
+    const formData = new FormData()
+    for (const [k, v] of entries) {
+      if (v === undefined) continue
+      formData.append(k, serializeScalarOrJson(v))
+    }
+    return { body: formData, contentType: undefined }
+  }
+
+  if (mode === 'x-www-form-urlencoded') {
+    if (entries.length === 0) {
+      return { body: undefined, contentType: undefined }
+    }
+    const search = new URLSearchParams()
+    for (const [k, v] of entries) {
+      if (v === undefined) continue
+      search.append(k, serializeScalarOrJson(v))
+    }
+    return {
+      body: search.toString(),
+      contentType: 'application/x-www-form-urlencoded;charset=UTF-8'
+    }
+  }
+
+  const jsonBody = mergeJsonBody(existingBody, bodyParams)
+  return {
+    body: jsonBody,
+    contentType: jsonBody ? 'application/json' : undefined
+  }
 }
 
 export function interpolateMqttTopic(

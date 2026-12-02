@@ -58,7 +58,7 @@ function handleRemove(item: GlobalVariableItem) {
 }
 
 function getCardColor(item: GlobalVariableItem, idx: number): string {
-  if (item.locked) return '#38bdf8'
+  if (item.locked) return item.color || '#38bdf8'
   return item.color || GLOBAL_VAR_COLORS[idx % GLOBAL_VAR_COLORS.length]
 }
 
@@ -144,19 +144,8 @@ function getValueEval(item: GlobalVariableItem): ReturnType<typeof evaluateVaria
           <X class="h-3 w-3" />
         </button>
 
-        <!-- Row 1: Variable Name Input + Type / Lock Badges -->
+        <!-- Row 1: Component Lock Tag (front) + Type Badge + Variable Name Input -->
         <div class="flex items-center gap-1.5 mb-2">
-          <div class="relative flex-1 min-w-0">
-            <Input
-              :model-value="item.name"
-              :disabled="Boolean(item.locked)"
-              placeholder="变量名 (如 option)"
-              class="h-7 font-mono text-xs bg-background/90"
-              :class="!getNameValidation(item).valid ? 'border-destructive focus-visible:ring-destructive' : ''"
-              @update:model-value="handleNameInput(item, $event)"
-            />
-          </div>
-
           <Badge
             v-if="item.locked"
             variant="secondary"
@@ -174,6 +163,17 @@ function getValueEval(item: GlobalVariableItem): ReturnType<typeof evaluateVaria
           >
             {{ getValueEval(item).typeLabel }}
           </Badge>
+
+          <div class="relative flex-1 min-w-0">
+            <Input
+              :model-value="item.name"
+              :disabled="Boolean(item.locked)"
+              placeholder="变量名 (如 option)"
+              class="h-7 font-mono text-xs bg-background/90"
+              :class="!getNameValidation(item).valid ? 'border-destructive focus-visible:ring-destructive' : ''"
+              @update:model-value="handleNameInput(item, $event)"
+            />
+          </div>
         </div>
 
         <!-- Validation Error Strip (Only shown if invalid) -->

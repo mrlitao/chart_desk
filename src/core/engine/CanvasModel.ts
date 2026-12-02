@@ -18,6 +18,21 @@ import {
   DatePickerElement,
   serializeDatePickerVariableCode
 } from '../elements/DatePickerElement'
+import { InputElement, serializeInputVariableCode } from '../elements/InputElement'
+import {
+  PaginationElement,
+  serializePaginationVariableCode
+} from '../elements/PaginationElement'
+import {
+  RadioGroupElement,
+  serializeRadioGroupVariableCode
+} from '../elements/RadioGroupElement'
+import { TabsElement, serializeTabsVariableCode } from '../elements/TabsElement'
+import {
+  ToggleGroupElement,
+  serializeToggleGroupVariableCode
+} from '../elements/ToggleGroupElement'
+import { TableElement } from '../elements/TableElement'
 import { generateUniqueVariableName } from './GlobalVariableRuntime'
 
 export type AnyElementInstance =
@@ -26,6 +41,31 @@ export type AnyElementInstance =
   | SvgElement
   | DataVElement
   | DatePickerElement
+  | InputElement
+  | PaginationElement
+  | RadioGroupElement
+  | TabsElement
+  | ToggleGroupElement
+  | TableElement
+
+export type BoundControlElementInstance =
+  | DatePickerElement
+  | InputElement
+  | PaginationElement
+  | RadioGroupElement
+  | TabsElement
+  | ToggleGroupElement
+
+export function isBoundControlElement(el: AnyElementInstance): el is BoundControlElementInstance {
+  return (
+    el instanceof DatePickerElement ||
+    el instanceof InputElement ||
+    el instanceof PaginationElement ||
+    el instanceof RadioGroupElement ||
+    el instanceof TabsElement ||
+    el instanceof ToggleGroupElement
+  )
+}
 
 export class CanvasModel {
   public name: string
@@ -106,6 +146,18 @@ export class CanvasModel {
         return new DataVElement(schema)
       case 'date-picker':
         return new DatePickerElement(schema)
+      case 'input':
+        return new InputElement(schema)
+      case 'pagination':
+        return new PaginationElement(schema)
+      case 'radio-group':
+        return new RadioGroupElement(schema)
+      case 'tabs':
+        return new TabsElement(schema)
+      case 'toggle-group':
+        return new ToggleGroupElement(schema)
+      case 'table':
+        return new TableElement(schema)
     }
   }
 
@@ -191,34 +243,95 @@ export class CanvasModel {
 
   /**
    * Ensures a component-bound locked global variable exists and stays synced
-   * (e.g., DatePickerElement auto-creates and updates its locked global variable).
+   * (DatePicker / Input / Pagination / RadioGroup / Tabs / ToggleGroup).
    */
   public syncElementBoundVariable(el: AnyElementInstance): string | undefined {
-    if (!(el instanceof DatePickerElement)) return undefined
-    const cfg = el.datePickerConfig
+    const spec = this.resolveBoundVariableSpec(el)
+    if (!spec) return undefined
+
     const existing = this.globalVariables.find((v) => v.boundElementId === el.id)
     const varName =
       existing?.name ||
-      cfg.boundVariableName ||
-      generateUniqueVariableName(
-        cfg.mode === 'range' ? 'dateRange' : 'dateValue',
-        this.globalVariables
-      )
-    const varId = existing?.id || cfg.boundVariableId || `gv_dp_${el.id}`
-    const valueCode = serializeDatePickerVariableCode(cfg)
+      spec.config.boundVariableName ||
+      generateUniqueVariableName(spec.defaultPrefix, this.globalVariables)
+    const varId = existing?.id || spec.config.boundVariableId || `${spec.idPrefix}${el.id}`
 
     const saved = this.upsertBoundVariable({
       id: varId,
       name: varName,
-      valueCode,
+      valueCode: spec.valueCode,
       locked: true,
       boundElementId: el.id,
       boundElementName: el.name,
-      color: '#38bdf8'
+      color: spec.color
     })
-    cfg.boundVariableId = saved.id
-    cfg.boundVariableName = saved.name
+    spec.config.boundVariableId = saved.id
+    spec.config.boundVariableName = saved.name
     return saved.name
+  }
+
+  private resolveBoundVariableSpec(el: AnyElementInstance): {
+    config: { boundVariableId?: string; boundVariableName?: string }
+    defaultPrefix: string
+    idPrefix: string
+    valueCode: string
+    color: string
+  } | null {
+    if (el instanceof DatePickerElement) {
+      return {
+        config: el.datePickerConfig,
+        defaultPrefix: el.datePickerConfig.mode === 'range' ? 'dateRange' : 'dateValue',
+        idPrefix: 'gv_dp_',
+        valueCode: serializeDatePickerVariableCode(el.datePickerConfig),
+        color: '#38bdf8'
+      }
+    }
+    if (el instanceof InputElement) {
+      return {
+        config: el.inputConfig,
+        defaultPrefix: 'inputValue',
+        idPrefix: 'gv_in_',
+        valueCode: serializeInputVariableCode(el.inputConfig),
+        color: '#34d399'
+      }
+    }
+    if (el instanceof PaginationElement) {
+      return {
+        config: el.paginationConfig,
+        defaultPrefix: 'pageNo',
+        idPrefix: 'gv_pg_',
+        valueCode: serializePaginationVariableCode(el.paginationConfig),
+        color: '#a78bfa'
+      }
+    }
+    if (el instanceof RadioGroupElement) {
+      return {
+        config: el.radioGroupConfig,
+        defaultPrefix: 'radioValue',
+        idPrefix: 'gv_rg_',
+        valueCode: serializeRadioGroupVariableCode(el.radioGroupConfig),
+        color: '#f472b6'
+      }
+    }
+    if (el instanceof TabsElement) {
+      return {
+        config: el.tabsConfig,
+        defaultPrefix: 'tabValue',
+        idPrefix: 'gv_tb_',
+        valueCode: serializeTabsVariableCode(el.tabsConfig),
+        color: '#fbbf24'
+      }
+    }
+    if (el instanceof ToggleGroupElement) {
+      return {
+        config: el.toggleGroupConfig,
+        defaultPrefix: 'toggleValues',
+        idPrefix: 'gv_tg_',
+        valueCode: serializeToggleGroupVariableCode(el.toggleGroupConfig),
+        color: '#fb7185'
+      }
+    }
+    return null
   }
 
   public addGlobalDataSource(source: DataSourceConfig): void {
