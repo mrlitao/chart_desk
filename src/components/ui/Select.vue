@@ -42,15 +42,15 @@ function onClear() {
       :disabled="props.disabled"
       :class="
         cn(
-          'block h-8 w-full truncate whitespace-nowrap rounded-md border border-input bg-background px-2 py-1 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+          'block h-8 w-full truncate whitespace-nowrap rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
           props.clearable && hasValue && !props.disabled ? 'pr-7' : '',
           props.class
         )
       "
       @change="onChange"
     >
-      <option v-if="props.placeholder" value="" disabled>{{ props.placeholder }}</option>
-      <option v-for="opt in props.options" :key="String(opt.value)" :value="opt.value">
+      <option v-if="props.placeholder" value="" disabled class="bg-popover text-muted-foreground">{{ props.placeholder }}</option>
+      <option v-for="opt in props.options" :key="String(opt.value)" :value="opt.value" class="bg-popover text-popover-foreground">
         {{ opt.label }}
       </option>
     </select>

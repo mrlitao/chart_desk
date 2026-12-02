@@ -3,11 +3,10 @@
  */
 import type {
   DataSourceConfig,
-  ElementDataBinding,
-  GlobalDataRequestStats
+  ElementDataBinding
 } from './comm'
 
-export type ElementType = 'echarts' | 'text' | 'svg' | 'datav'
+export type ElementType = 'echarts' | 'text' | 'svg' | 'datav' | 'date-picker'
 
 export type CanvasLayoutMode = 'free' | 'grid'
 
@@ -228,6 +227,30 @@ export interface DataVElementConfig {
   reverse?: boolean
 }
 
+export type DatePickerMode = 'single' | 'range'
+
+export interface DatePickerElementConfig {
+  mode: DatePickerMode
+  showPresets: boolean
+  placeholder: string
+  /** 组件视图展示格式（默认 YYYY-MM-DD） */
+  displayFormat: string
+  /** 值变更输出格式（默认 YYYY-MM-DD，含时间时单日补全 00:00:00，范围补全 [00:00:00, 23:59:59]） */
+  valueFormat: string
+  /** 当前选中日期（单日为 YYYY-MM-DD，范围为 [begin, end]） */
+  value: string | [string, string] | null
+  /** 自动绑定的全局变量 ID */
+  boundVariableId?: string
+  /** 自动绑定的全局变量名 */
+  boundVariableName?: string
+  /** 是否继承图纸全局主题（默认 true） */
+  inheritGlobalTheme?: boolean
+  /** 文本颜色（关闭继承全局主题时生效） */
+  textColor?: string
+  /** 字号 (px) */
+  fontSize?: number
+}
+
 export interface BaseElementSchema {
   id: string
   name: string
@@ -269,11 +292,33 @@ export interface DataVElementSchema extends BaseElementSchema {
   datavConfig: DataVElementConfig
 }
 
+export interface DatePickerElementSchema extends BaseElementSchema {
+  type: 'date-picker'
+  datePickerConfig: DatePickerElementConfig
+}
+
 export type AnyElementSchema =
   | ChartElementSchema
   | TextElementSchema
   | SvgElementSchema
   | DataVElementSchema
+  | DatePickerElementSchema
+
+export interface GlobalVariableItem {
+  id: string
+  /** 合法 JS 标识符名称（如 option、dateRange、tenantId） */
+  name: string
+  /** JS 变量值源码（支持基础类型、Array、Object、Function） */
+  valueCode: string
+  /** 是否为组件固定绑定变量（锁定：不可在全局变量面板编辑或删除） */
+  locked?: boolean
+  /** 绑定的画布元素 ID */
+  boundElementId?: string
+  /** 绑定的画布元素名称 */
+  boundElementName?: string
+  /** 视觉色块标识色 */
+  color?: string
+}
 
 export interface CanvasConfig {
   name: string
@@ -290,7 +335,10 @@ export interface CanvasConfig {
   showGrid: boolean
   borderConfig?: ContainerBorderConfig
   globalOption: EChartsOptionRecord
-  globalDataSources: DataSourceConfig[]
+  /** @deprecated 已迁移至顶层 ChartDeskSchema.globalDataSources，仅保留用于兼容旧版 JSON 导入 */
+  globalDataSources?: DataSourceConfig[]
+  /** @deprecated 已迁移至顶层 ChartDeskSchema.globalVariables，仅保留用于兼容旧版 JSON 导入 */
+  globalVariables?: GlobalVariableItem[]
 }
 
 export interface ChartDeskSavePayload {
@@ -327,6 +375,7 @@ export interface PresetItem {
   textConfig?: TextElementConfig
   svgConfig?: SvgElementConfig
   datavConfig?: DataVElementConfig
+  datePickerConfig?: DatePickerElementConfig
 }
 
 export interface EChartsThemeStylePreset {
@@ -345,6 +394,7 @@ export interface ChartDeskSchema {
   version: string
   updatedAt: string
   canvas: CanvasConfig
+  globalDataSources: DataSourceConfig[]
+  globalVariables: GlobalVariableItem[]
   elements: AnyElementSchema[]
-  dataSourceStats?: GlobalDataRequestStats
 }

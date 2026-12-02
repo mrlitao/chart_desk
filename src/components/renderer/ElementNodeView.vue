@@ -3,17 +3,33 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ensureEchartsExtensions } from '@/core/option/echartsExtensions'
 import { OptionMerger } from '@/core/option/OptionMerger'
-import type { DataVElementConfig, EChartsOptionRecord } from '@/types/schema'
+import { propagateBaseTextStyle } from '@/core/option/textStylePropagation'
+import { buildGlobalVariableMap } from '@/core/engine/GlobalVariableRuntime'
+import type { EChartsOptionRecord } from '@/types/schema'
+import { toBorderDataVConfig } from '@/core/elements/DataVElement'
 import { ChartElement } from '@/core/elements/ChartElement'
 import { TextElement } from '@/core/elements/TextElement'
 import { SvgElement } from '@/core/elements/SvgElement'
+import { DatePickerElement, resolveDatePickerTheme } from '@/core/elements/DatePickerElement'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
+import DatePickerView from '@/components/ui/DatePickerView.vue'
 import type { ElementNodeViewProps } from './types'
 
 const props = withDefaults(defineProps<ElementNodeViewProps>(), {
   interactive: false,
   globalFontFamily: ''
 })
+
+const emit = defineEmits<{
+  (e: 'date-change', element: DatePickerElement, value: string | [string, string] | null): void
+}>()
+
+function handleDatePickerUpdate(val: string | [string, string] | null) {
+  if (props.element instanceof DatePickerElement) {
+    props.element.datePickerConfig.value = val
+    emit('date-change', props.element, val)
+  }
+}
 
 const snapshotCloner = new OptionMerger()
 const chartDomRef = ref<HTMLElement | null>(null)
@@ -46,29 +62,27 @@ let clockTimer: ReturnType<typeof setInterval> | null = null
 
 const runtimePayload = ref<unknown>(undefined)
 const currentNow = ref<Date>(new Date())
+const resolvedGlobalVars = computed(() => buildGlobalVariableMap(props.globalVariables))
 
-const elementBorderDatavConfig = computed<DataVElementConfig | null>(() => {
-  const bc = props.element.style.borderConfig
-  if (!bc || !bc.variant) return null
-  return {
-    datavType: 'border',
-    variant: bc.variant,
-    primaryColor: bc.primaryColor || '#38bdf8',
-    secondaryColor: bc.secondaryColor || '#1d4ed8',
-    backgroundColor: bc.backgroundColor || 'transparent',
-    title: bc.title,
-    titleWidth: bc.titleWidth,
-    fontSize: bc.fontSize,
-    textColor: bc.textColor,
-    duration: bc.duration ?? 3,
-    reverse: bc.reverse
-  }
+const elementBorderDatavConfig = computed(() =>
+  toBorderDataVConfig(props.element.style.borderConfig)
+)
+
+const datePickerInheritedTheme = computed(() => {
+  if (!(props.element instanceof DatePickerElement)) return null
+  if (props.element.datePickerConfig.inheritGlobalTheme === false) return null
+  return resolveDatePickerTheme(
+    props.element.datePickerConfig,
+    props.globalOption,
+    props.globalFontFamily
+  )
 })
 
 const containerStyle = computed(() => {
   const s = props.element.style
   const bc = s.borderConfig
   const hasBorderBox = Boolean(bc && bc.variant)
+  const dpTheme = datePickerInheritedTheme.value
   const layoutMap: Record<string, string> = {
     free: 'flex flex-col',
     'flex-center': 'flex items-center justify-center',
@@ -79,18 +93,24 @@ const containerStyle = computed(() => {
     ? `${bc!.paddingTop ?? s.padding ?? 0}px ${bc!.paddingRight ?? s.padding ?? 0}px ${bc!.paddingBottom ?? s.padding ?? 0}px ${bc!.paddingLeft ?? s.padding ?? 0}px`
     : `${s.padding ?? 0}px`
 
+  const effectiveBorderWidth = dpTheme
+    ? (s.borderWidth ?? 0) > 0
+      ? s.borderWidth
+      : 1
+    : (s.borderWidth ?? 0)
+
   return {
     className: layoutMap[s.layoutMode] || 'flex flex-col',
     style: {
-      backgroundColor: s.backgroundColor || 'transparent',
+      backgroundColor: dpTheme ? dpTheme.surfaceBg : s.backgroundColor || 'transparent',
       backgroundImage: s.backgroundImage ? `url(${s.backgroundImage})` : undefined,
       backgroundSize: s.backgroundSize || 'cover',
       backgroundPosition: 'center',
       backgroundRepeat: 'no-repeat',
       borderRadius: `${s.borderRadius ?? 0}px`,
-      borderWidth: `${s.borderWidth ?? 0}px`,
-      borderStyle: (s.borderWidth ?? 0) > 0 ? 'solid' : 'none',
-      borderColor: s.borderColor || 'transparent',
+      borderWidth: `${effectiveBorderWidth}px`,
+      borderStyle: effectiveBorderWidth > 0 ? 'solid' : 'none',
+      borderColor: dpTheme ? dpTheme.borderColor : s.borderColor || 'transparent',
       padding: padValue,
       opacity: s.opacity ?? 1
     }
@@ -99,7 +119,11 @@ const containerStyle = computed(() => {
 
 const textDisplayContent = computed(() => {
   if (props.element instanceof TextElement) {
-    return props.element.resolveDisplayContent(runtimePayload.value, currentNow.value)
+    return props.element.resolveDisplayContent(
+      runtimePayload.value,
+      currentNow.value,
+      resolvedGlobalVars.value
+    )
   }
   return ''
 })
@@ -164,128 +188,16 @@ function setupClockTimer() {
 
 let disposed = false
 
-function mergeTextStyleFallback(
-  target: Record<string, any> | undefined,
-  base: Record<string, any>,
-  includeFontSize = true
-): Record<string, any> {
-  const next: Record<string, any> = target && typeof target === 'object' ? { ...target } : {}
-  const keys = includeFontSize
-    ? ['color', 'fontSize', 'fontFamily', 'fontWeight', 'fontStyle']
-    : ['color', 'fontFamily', 'fontWeight', 'fontStyle']
-  for (const k of keys) {
-    if (base[k] !== undefined && next[k] === undefined) {
-      next[k] = base[k]
-    }
-  }
-  return next
-}
-
-function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
-  const ts = opt.textStyle
-  if (!ts || typeof ts !== 'object') return
-
-  if (opt.title) {
-    const titles = Array.isArray(opt.title) ? opt.title : [opt.title]
-    for (const t of titles) {
-      if (t && typeof t === 'object') {
-        t.textStyle = mergeTextStyleFallback(t.textStyle, ts, false)
-        t.subtextStyle = mergeTextStyleFallback(t.subtextStyle, ts, false)
-      }
-    }
-  }
-  if (opt.legend) {
-    const legends = Array.isArray(opt.legend) ? opt.legend : [opt.legend]
-    for (const l of legends) {
-      if (l && typeof l === 'object') {
-        l.textStyle = mergeTextStyleFallback(l.textStyle, ts, true)
-      }
-    }
-  }
-  for (const axisKey of ['xAxis', 'yAxis', 'singleAxis', 'angleAxis', 'radiusAxis', 'xAxis3D', 'yAxis3D', 'zAxis3D'] as const) {
-    const axis = opt[axisKey]
-    if (!axis) continue
-    const list = Array.isArray(axis) ? axis : [axis]
-    for (const item of list) {
-      if (!item || typeof item !== 'object') continue
-      item.axisLabel = mergeTextStyleFallback(item.axisLabel, ts, true)
-      item.nameTextStyle = mergeTextStyleFallback(item.nameTextStyle, ts, true)
-    }
-  }
-  if (opt.grid3D && typeof opt.grid3D === 'object' && !Array.isArray(opt.grid3D)) {
-    opt.grid3D.axisLabel = mergeTextStyleFallback(opt.grid3D.axisLabel, ts, true)
-    opt.grid3D.nameTextStyle = mergeTextStyleFallback(opt.grid3D.nameTextStyle, ts, true)
-  }
-  if (opt.radar) {
-    const radars = Array.isArray(opt.radar) ? opt.radar : [opt.radar]
-    for (const r of radars) {
-      if (r && typeof r === 'object') {
-        r.axisName = mergeTextStyleFallback(r.axisName, ts, true)
-      }
-    }
-  }
-  if (opt.visualMap) {
-    const vms = Array.isArray(opt.visualMap) ? opt.visualMap : [opt.visualMap]
-    for (const vm of vms) {
-      if (vm && typeof vm === 'object') {
-        vm.textStyle = mergeTextStyleFallback(vm.textStyle, ts, true)
-      }
-    }
-  }
-  if (opt.calendar) {
-    const cals = Array.isArray(opt.calendar) ? opt.calendar : [opt.calendar]
-    for (const cal of cals) {
-      if (cal && typeof cal === 'object') {
-        cal.dayLabel = mergeTextStyleFallback(cal.dayLabel, ts, true)
-        cal.monthLabel = mergeTextStyleFallback(cal.monthLabel, ts, true)
-      }
-    }
-  }
-  if (opt.parallel) {
-    const pars = Array.isArray(opt.parallel) ? opt.parallel : [opt.parallel]
-    for (const p of pars) {
-      if (p && typeof p === 'object') {
-        const pad = p.parallelAxisDefault && typeof p.parallelAxisDefault === 'object' ? p.parallelAxisDefault : {}
-        pad.axisLabel = mergeTextStyleFallback(pad.axisLabel, ts, true)
-        pad.nameTextStyle = mergeTextStyleFallback(pad.nameTextStyle, ts, true)
-        p.parallelAxisDefault = pad
-      }
-    }
-  }
-  if (Array.isArray(opt.series)) {
-    const defaultLabeledTypes = new Set([
-      'pie',
-      'funnel',
-      'radar',
-      'sankey',
-      'tree',
-      'treemap',
-      'sunburst',
-      'graph',
-      'chord'
-    ])
-    for (const s of opt.series) {
-      if (!s || typeof s !== 'object') continue
-      if (s.label || defaultLabeledTypes.has(s.type)) {
-        s.label = mergeTextStyleFallback(s.label, ts, true)
-      }
-      if (s.type === 'tree' && s.leaves && typeof s.leaves === 'object') {
-        s.leaves.label = mergeTextStyleFallback(s.leaves.label, ts, true)
-      }
-      if (s.type === 'gauge') {
-        s.detail = mergeTextStyleFallback(s.detail, ts, false)
-        s.title = mergeTextStyleFallback(s.title, ts, false)
-        s.axisLabel = mergeTextStyleFallback(s.axisLabel, ts, false)
-      }
-    }
-  }
-}
-
 async function renderChart() {
   if (!(props.element instanceof ChartElement)) return
   if (!chartDomRef.value) return
 
-  const finalOption = props.element.resolveOption(props.globalOption, runtimePayload.value)
+  const finalOption = props.element.resolveOption(
+    props.globalOption,
+    runtimePayload.value,
+    undefined,
+    resolvedGlobalVars.value
+  )
   if (props.globalFontFamily && (!finalOption.textStyle || !finalOption.textStyle.fontFamily)) {
     finalOption.textStyle = {
       ...(finalOption.textStyle || {}),
@@ -364,6 +276,7 @@ watch(
   () => [
     props.globalOption,
     props.globalFontFamily,
+    props.globalVariables,
     props.element instanceof ChartElement ? props.element.option : null,
     props.element instanceof ChartElement ? props.element.inheritGlobalOption : null,
     props.element instanceof ChartElement ? props.element.renderer : null,
@@ -485,6 +398,19 @@ onBeforeUnmount(() => {
     <template v-else-if="props.element.type === 'datav'">
       <div class="relative z-10 h-full w-full">
         <DataVNodeRenderer :config="props.element.datavConfig" />
+      </div>
+    </template>
+
+    <!-- Shadcn-UI Date Picker Element -->
+    <template v-else-if="props.element.type === 'date-picker'">
+      <div class="relative z-10 h-full w-full">
+        <DatePickerView
+          :config="props.element.datePickerConfig"
+          :global-option="props.globalOption"
+          :global-font-family="props.globalFontFamily"
+          :interactive="props.interactive"
+          @update:value="handleDatePickerUpdate"
+        />
       </div>
     </template>
   </div>

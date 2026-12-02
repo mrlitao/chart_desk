@@ -7,6 +7,8 @@ import type {
   MatchSizeDirection
 } from '../types/schema'
 import { CanvasModel, type AnyElementInstance } from './CanvasModel'
+import { DatePickerElement } from '../elements/DatePickerElement'
+import { buildGlobalVariableMap } from './GlobalVariableRuntime'
 import { SelectionManager } from './SelectionManager'
 import { AlignmentEngine, type UnitResolveContext } from './AlignmentEngine'
 import { pxDeltaToUnit, resolveCanvasPixelSize, resolveElementUnitPx } from '../../utils/unit'
@@ -43,6 +45,9 @@ export class ChartDeskEngine {
       this.initDefaultDemoScene()
     }
 
+    this.dataSources.setVariableResolver(() =>
+      buildGlobalVariableMap(this.canvas.globalVariables)
+    )
     this.syncDataSources()
     this.history.reset(this.serializer.serialize(this.canvas))
   }
@@ -57,6 +62,9 @@ export class ChartDeskEngine {
     const keep = [...this.selection.selectedIds]
     this.dataSources.disposeAll()
     this.canvas = this.serializer.deserialize(schema)
+    for (const el of this.canvas.elements) {
+      this.ensureBoundVariableForElement(el)
+    }
     this.syncDataSources()
     this.selection.selectMultiple(keep.filter((id) => this.canvas.getElementById(id)))
     return true
@@ -96,8 +104,54 @@ export class ChartDeskEngine {
     const schema = this.presets.createElementSchema(presetKey, pos, maxZ + 1)
     const instance = CanvasModel.instantiateElement(schema)
     this.canvas.addElement(instance)
+    this.ensureBoundVariableForElement(instance)
     this.selection.selectSingle(instance.id)
     return instance
+  }
+
+  /**
+   * Ensures component-bound locked global variables exist and stay in sync
+   * (e.g., DatePickerElement automatically creates a locked global variable).
+   */
+  public ensureBoundVariableForElement(el: AnyElementInstance): void {
+    this.canvas.syncElementBoundVariable(el)
+  }
+
+  /**
+   * Updates a DatePickerElement's bound global variable when its value, mode,
+   * valueFormat, or element name changes.
+   */
+  public syncDatePickerVariable(el: DatePickerElement): string | undefined {
+    this.ensureBoundVariableForElement(el)
+    const varName = el.datePickerConfig.boundVariableName
+    if (varName) {
+      this.dataSources.notifyVariableChanged(varName)
+    }
+    return varName
+  }
+
+  private offsetFrameByPx(
+    frame: AnyElementSchema['frame'],
+    dxPx: number,
+    dyPx: number,
+    ctx: UnitResolveContext
+  ): void {
+    const dx = pxDeltaToUnit(
+      dxPx,
+      frame.xUnit,
+      ctx.canvasWidthPx,
+      ctx.viewportWidthPx,
+      ctx.viewportHeightPx
+    )
+    const dy = pxDeltaToUnit(
+      dyPx,
+      frame.yUnit,
+      ctx.canvasHeightPx,
+      ctx.viewportWidthPx,
+      ctx.viewportHeightPx
+    )
+    frame.x = Math.round((frame.x + dx) * 100) / 100
+    frame.y = Math.round((frame.y + dy) * 100) / 100
   }
 
   public duplicateSelected(): AnyElementInstance[] {
@@ -110,25 +164,15 @@ export class ChartDeskEngine {
       const clonedSchema = el.toJSON()
       clonedSchema.id = `el_${el.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
       clonedSchema.name = `${el.name} (副本)`
-      const dx = pxDeltaToUnit(
-        24,
-        clonedSchema.frame.xUnit,
-        ctx.canvasWidthPx,
-        ctx.viewportWidthPx,
-        ctx.viewportHeightPx
-      )
-      const dy = pxDeltaToUnit(
-        24,
-        clonedSchema.frame.yUnit,
-        ctx.canvasHeightPx,
-        ctx.viewportWidthPx,
-        ctx.viewportHeightPx
-      )
-      clonedSchema.frame.x = Math.round((clonedSchema.frame.x + dx) * 100) / 100
-      clonedSchema.frame.y = Math.round((clonedSchema.frame.y + dy) * 100) / 100
+      this.offsetFrameByPx(clonedSchema.frame, 24, 24, ctx)
       clonedSchema.frame.zIndex = maxZ + offsetZ++
+      if (clonedSchema.type === 'date-picker') {
+        clonedSchema.datePickerConfig.boundVariableId = undefined
+        clonedSchema.datePickerConfig.boundVariableName = undefined
+      }
       const inst = CanvasModel.instantiateElement(clonedSchema)
       this.canvas.addElement(inst)
+      this.ensureBoundVariableForElement(inst)
       duplicated.push(inst)
     }
 
@@ -269,48 +313,23 @@ export class ChartDeskEngine {
             ) * 100
           ) / 100
       } else {
-        const dx = pxDeltaToUnit(
-          24,
-          cloned.frame.xUnit,
-          ctx.canvasWidthPx,
-          ctx.viewportWidthPx,
-          ctx.viewportHeightPx
-        )
-        const dy = pxDeltaToUnit(
-          24,
-          cloned.frame.yUnit,
-          ctx.canvasHeightPx,
-          ctx.viewportWidthPx,
-          ctx.viewportHeightPx
-        )
-        cloned.frame.x = Math.round((cloned.frame.x + dx) * 100) / 100
-        cloned.frame.y = Math.round((cloned.frame.y + dy) * 100) / 100
+        this.offsetFrameByPx(cloned.frame, 24, 24, ctx)
       }
       cloned.frame.zIndex = maxZ + offsetZ++
+      if (cloned.type === 'date-picker') {
+        cloned.datePickerConfig.boundVariableId = undefined
+        cloned.datePickerConfig.boundVariableName = undefined
+      }
       const inst = CanvasModel.instantiateElement(cloned)
       this.canvas.addElement(inst)
+      this.ensureBoundVariableForElement(inst)
       pasted.push(inst)
     }
 
     // Update clipboard offset so consecutive Ctrl+V cascades nicely
     if (!targetPosition) {
       for (const item of this.clipboard) {
-        const dx = pxDeltaToUnit(
-          24,
-          item.frame.xUnit,
-          ctx.canvasWidthPx,
-          ctx.viewportWidthPx,
-          ctx.viewportHeightPx
-        )
-        const dy = pxDeltaToUnit(
-          24,
-          item.frame.yUnit,
-          ctx.canvasHeightPx,
-          ctx.viewportWidthPx,
-          ctx.viewportHeightPx
-        )
-        item.frame.x = Math.round((item.frame.x + dx) * 100) / 100
-        item.frame.y = Math.round((item.frame.y + dy) * 100) / 100
+        this.offsetFrameByPx(item.frame, 24, 24, ctx)
       }
     }
 
@@ -391,9 +410,7 @@ export class ChartDeskEngine {
   }
 
   public exportJSON(): ChartDeskSchema {
-    const schema = this.serializer.serialize(this.canvas)
-    schema.dataSourceStats = this.dataSources.getStats(this.canvas.globalDataSources)
-    return schema
+    return this.serializer.serialize(this.canvas)
   }
 
   public exportJSONString(pretty = true): string {
@@ -404,6 +421,9 @@ export class ChartDeskEngine {
   public loadJSON(input: string | ChartDeskSchema): void {
     this.dataSources.disposeAll()
     this.canvas = this.serializer.deserialize(input)
+    for (const el of this.canvas.elements) {
+      this.ensureBoundVariableForElement(el)
+    }
     this.selection.selectCanvas()
     this.syncDataSources()
   }

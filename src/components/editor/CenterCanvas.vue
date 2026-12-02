@@ -32,7 +32,7 @@ import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Dialog from '@/components/ui/Dialog.vue'
-import type { DataVElementConfig } from '@/types/schema'
+import { toBorderDataVConfig } from '@/core/elements/DataVElement'
 import type { CenterCanvasProps, PointerToolMode, ResizeDir } from './types'
 
 export type { CenterCanvasProps, PointerToolMode }
@@ -127,23 +127,9 @@ const canvasBackgroundStyle = computed(() => {
   }
 })
 
-const canvasBorderDatavConfig = computed<DataVElementConfig | null>(() => {
-  const bc = props.engine.canvas.borderConfig
-  if (!bc || !bc.variant) return null
-  return {
-    datavType: 'border',
-    variant: bc.variant,
-    primaryColor: bc.primaryColor || '#38bdf8',
-    secondaryColor: bc.secondaryColor || '#1d4ed8',
-    backgroundColor: bc.backgroundColor || 'transparent',
-    title: bc.title,
-    titleWidth: bc.titleWidth,
-    fontSize: bc.fontSize,
-    textColor: bc.textColor,
-    duration: bc.duration ?? 3,
-    reverse: bc.reverse
-  }
-})
+const canvasBorderDatavConfig = computed(() =>
+  toBorderDataVConfig(props.engine.canvas.borderConfig)
+)
 
 const canvasBorderPaddingStyle = computed(() => {
   const bc = props.engine.canvas.borderConfig
@@ -1054,7 +1040,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
 <template>
   <main class="flex flex-1 min-w-0 flex-col overflow-hidden bg-muted/30 select-none text-base">
     <!-- Canvas Sub-toolbar -->
-    <div class="flex min-h-11 shrink-0 flex-wrap items-center justify-between border-b border-border bg-card px-3 py-1.5 text-sm gap-2">
+    <div class="flex min-h-11 shrink-0 flex-wrap items-center justify-between border-b border-border bg-card px-2.5 py-1.5 text-sm gap-x-2 gap-y-1.5">
       <!-- Left: Pointer Tool Mode Switcher (Select vs Hand) & Selection Status -->
       <div class="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
         <!-- Tool Mode Switcher: Select (V) vs Hand Pan (H) -->
@@ -1089,31 +1075,29 @@ function getHandlePositionClass(dir: ResizeDir): string {
           </button>
         </div>
 
-        <span class="text-muted-foreground">|</span>
-
         <!-- Undo / Redo -->
-        <div class="inline-flex items-center gap-0.5">
+        <div class="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-border/60 bg-background/50 p-0.5">
           <Button
             variant="ghost"
             size="icon"
+            class="h-7 w-7"
             :disabled="!props.engine.history.canUndo"
             title="撤销 (Ctrl+Z)"
             @click="doUndo"
           >
-            <Undo2 class="h-4 w-4" />
+            <Undo2 class="h-3.5 w-3.5" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
+            class="h-7 w-7"
             :disabled="!props.engine.history.canRedo"
             title="重做 (Ctrl+Shift+Z / Ctrl+Y)"
             @click="doRedo"
           >
-            <Redo2 class="h-4 w-4" />
+            <Redo2 class="h-3.5 w-3.5" />
           </Button>
         </div>
-
-        <span class="text-muted-foreground">|</span>
 
         <button
           type="button"
@@ -1135,14 +1119,14 @@ function getHandlePositionClass(dir: ResizeDir): string {
         <Badge
           v-if="selectionBadgeText"
           variant="secondary"
-          class="truncate max-w-[160px] text-primary border border-primary/30"
+          class="truncate max-w-[140px] text-primary border border-primary/30"
         >
           {{ selectionBadgeText }}
         </Badge>
       </div>
 
       <!-- Center: Quick Alignment Actions when 1+ elements selected -->
-      <div v-if="props.engine.selection.selectedIds.length > 0" class="flex items-center gap-1.5">
+      <div v-if="props.engine.selection.selectedIds.length > 0" class="flex flex-wrap items-center gap-1">
         <AlignmentButtonGroup
           v-if="props.engine.selection.selectedIds.length === 1"
           mode="canvas"
@@ -1162,30 +1146,32 @@ function getHandlePositionClass(dir: ResizeDir): string {
           @match-size="props.engine.matchSelectedElementsSize($event); emit('change')"
         />
 
-        <span class="text-muted-foreground mx-0.5">|</span>
-        <Button variant="ghost" size="icon" title="复制 (Ctrl+C)" @click="props.engine.copySelected()">
-          <Copy class="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" title="删除选中 (Delete)" @click="props.engine.removeSelectedElements(); emit('change')">
-          <Trash2 class="h-4 w-4 text-destructive" />
-        </Button>
+        <div class="inline-flex shrink-0 items-center gap-0.5">
+          <Button variant="ghost" size="icon" class="h-7 w-7" title="复制 (Ctrl+C)" @click="props.engine.copySelected()">
+            <Copy class="h-3.5 w-3.5" />
+          </Button>
+          <Button variant="ghost" size="icon" class="h-7 w-7" title="删除选中 (Delete)" @click="props.engine.removeSelectedElements(); emit('change')">
+            <Trash2 class="h-3.5 w-3.5 text-destructive" />
+          </Button>
+        </div>
       </div>
 
       <!-- Right: Window Zoom Button Group (with 自适应 & 100%) + Grid -->
-      <div class="flex items-center gap-1.5">
+      <div class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
         <Button
           :variant="props.engine.canvas.showGrid ? 'secondary' : 'outline'"
           size="xs"
+          class="shrink-0"
           title="显示/隐藏图纸网格"
           @click="props.engine.canvas.showGrid = !props.engine.canvas.showGrid; emit('change')"
         >
           <Grid class="h-3.5 w-3.5" />
         </Button>
 
-        <div class="inline-flex items-center rounded-md border border-border bg-background p-0.5">
+        <div class="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-border bg-background p-0.5">
           <button
             type="button"
-            class="rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            class="whitespace-nowrap rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
             title="自适应窗口大小并居中图纸"
             @click="fitToViewport"
           >
@@ -1193,7 +1179,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
           </button>
           <button
             type="button"
-            class="rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            class="whitespace-nowrap rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
             title="100% 原始尺寸显示"
             @click="zoomTo100"
           >
@@ -1202,18 +1188,18 @@ function getHandlePositionClass(dir: ResizeDir): string {
           <span class="text-border px-0.5">|</span>
           <button
             type="button"
-            class="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+            class="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer"
             title="缩小画布 (也可使用鼠标滚轮缩放)"
             @click="zoomOut"
           >
             <ZoomOut class="h-3.5 w-3.5" />
           </button>
-          <span class="w-12 text-center font-mono text-xs font-medium">
+          <span class="w-11 text-center font-mono text-xs font-medium tabular-nums">
             {{ Math.round(scale * 100) }}%
           </span>
           <button
             type="button"
-            class="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+            class="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer"
             title="放大画布 (也可使用鼠标滚轮缩放)"
             @click="zoomIn"
           >
@@ -1310,11 +1296,12 @@ function getHandlePositionClass(dir: ResizeDir): string {
             @mousedown="handleElementMouseDown($event, el.id)"
             @contextmenu="handleElementContextMenu($event, el.id)"
           >
-            <!-- Top floating meta badge when selected -->
+            <!-- Top floating meta badge when selected (flips below if element is near top edge) -->
             <div
               v-if="props.engine.selection.isSelected(el.id)"
               data-export-ignore
-              class="pointer-events-none absolute -top-7 left-0 z-40 flex items-center gap-1.5 whitespace-nowrap rounded bg-[#22C55E] px-2 py-0.5 text-xs font-semibold text-white shadow"
+              class="pointer-events-none absolute left-0 z-40 flex items-center gap-1.5 whitespace-nowrap rounded bg-[#22C55E] px-2 py-0.5 text-xs font-semibold text-white shadow"
+              :class="(!el.frame.yUnit || el.frame.yUnit === 'px') && el.frame.y < 28 ? '-bottom-7' : '-top-7'"
             >
               <span>{{ el.name }}</span>
               <span class="font-mono opacity-85">
@@ -1330,8 +1317,15 @@ function getHandlePositionClass(dir: ResizeDir): string {
               :element="el"
               :global-option="props.engine.canvas.globalOption"
               :global-font-family="props.engine.canvas.fontFamily"
+              :global-variables="props.engine.canvas.globalVariables"
               :data-sources="props.engine.dataSources"
               :interactive="false"
+              @date-change="
+                (dpEl) => {
+                  props.engine.syncDatePickerVariable(dpEl)
+                  emit('change')
+                }
+              "
             />
 
             <!-- 8 Resize Handles (shown when selected and not locked) -->

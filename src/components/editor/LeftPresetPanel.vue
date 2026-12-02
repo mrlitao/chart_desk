@@ -13,7 +13,8 @@ import {
   Unlock,
   Trash2,
   FolderTree,
-  Plus
+  Plus,
+  Calendar
 } from 'lucide-vue-next'
 import type { ElementType } from '@/types/schema'
 import type { PresetItem } from '@/core/presets/PresetRegistry'
@@ -44,9 +45,13 @@ function thumbSrc(item: PresetItem): string | undefined {
 const activeCategory = ref<ElementType | 'layers'>('echarts')
 const searchKeyword = ref('')
 const selectedSubCategory = ref<string>('all')
+const presetScrollRef = ref<HTMLElement | null>(null)
 
 watch(activeCategory, () => {
   selectedSubCategory.value = 'all'
+  if (presetScrollRef.value) {
+    presetScrollRef.value.scrollTop = 0
+  }
 })
 
 const ECHARTS_SUBCATEGORY_ORDER: string[] = [
@@ -111,7 +116,8 @@ const SHORT_SUBCATEGORY_LABELS: Record<string, string> = {
   '日期时间': '时间',
   '日期时间文字': '时间',
   '指标卡片': '指标',
-  '标签徽章': '徽章'
+  '标签徽章': '徽章',
+  '日期选择': '日期'
 }
 
 function getShortSubLabel(sub: string): string {
@@ -145,9 +151,11 @@ const categoryPresets = computed(() => {
   if (activeCategory.value === 'layers') return []
   const list = props.engine.presets.getPresetsByCategory(activeCategory.value)
   if (activeCategory.value === 'datav') {
-    return list.filter(
+    const datavNonBorder = list.filter(
       (item) => item.subCategory !== '边框' && item.datavConfig?.datavType !== 'border'
     )
+    const datePickers = props.engine.presets.getPresetsByCategory('date-picker')
+    return [...datePickers, ...datavNonBorder]
   }
   return list
 })
@@ -240,13 +248,11 @@ function sanitizeThumbSvg(raw?: string): string {
 
 function getDataVPreviewConfig(item: PresetItem) {
   const cfg = item.datavConfig!
-  if (!isDark.value) {
-    const curText = cfg.textColor || '#ffffff'
-    if (isLightHexColor(curText)) {
-      return {
-        ...cfg,
-        textColor: '#0f172a'
-      }
+  if (cfg.variant === 'decoration-7') {
+    return {
+      ...cfg,
+      title: '态势监控',
+      fontSize: 12
     }
   }
   return cfg
@@ -350,6 +356,7 @@ function removeLayer(id: string) {
     <!-- Visual Thumbnail Grid List + Floating Category Filter Rail -->
     <div v-if="activeCategory !== 'layers'" class="relative flex flex-1 overflow-hidden">
       <div
+        ref="presetScrollRef"
         class="flex-1 overflow-y-auto p-1 space-y-3.5"
         :class="availableSubCategories.length > 1 ? 'pl-[56px]' : ''"
       >
@@ -395,10 +402,14 @@ function removeLayer(id: string) {
                 >
                   <Plus class="h-3.5 w-3.5" />
                 </button>
-                <!-- Visual Preview Viewport (theme-aware for all categories) -->
+                <!-- Visual Preview Viewport (theme-aware; dark-screen DataV/gradient previews keep high-contrast backdrop) -->
                 <div
                   class="relative flex aspect-[8/5] w-full items-center justify-center overflow-hidden p-1.5 transition-colors"
-                  :class="isDark ? 'bg-[#070b14]' : 'bg-white'"
+                  :class="
+                    isDark || item.category === 'datav'
+                      ? 'bg-[#070b14]'
+                      : 'bg-white'
+                  "
                 >
                   <!-- 1. ECharts Image Thumbnail (e.g., bar-simple.webp) -->
                   <template v-if="item.category === 'echarts'">
@@ -415,7 +426,11 @@ function removeLayer(id: string) {
                   <template v-else-if="item.category === 'text'">
                     <div
                       class="max-h-full w-full overflow-hidden text-center px-1.5 py-1 rounded border transition-colors"
-                      :class="isDark ? 'border-border/40 bg-zinc-900/70' : 'border-zinc-200 bg-zinc-100/80'"
+                      :class="
+                        isDark || item.textConfig?.enableGradient || isLightHexColor(item.textConfig?.color || '')
+                          ? 'border-slate-700/70 bg-slate-900'
+                          : 'border-zinc-200 bg-zinc-100/80'
+                      "
                     >
                       <div
                         class="truncate text-sm leading-snug"
@@ -453,6 +468,31 @@ function removeLayer(id: string) {
                     </div>
                     <div v-else class="h-full w-full pointer-events-none">
                       <DataVNodeRenderer :config="getDataVPreviewConfig(item)" />
+                    </div>
+                  </template>
+
+                  <!-- 5. Shadcn-UI Date Picker Preview -->
+                  <template v-else-if="item.category === 'date-picker' && item.datePickerConfig">
+                    <div
+                      class="pointer-events-none flex w-[92%] items-center justify-between gap-1.5 rounded-md border px-2.5 py-2 text-[11px] font-mono shadow-xs"
+                      :class="
+                        isDark
+                          ? 'border-zinc-700 bg-zinc-900/90 text-zinc-200'
+                          : 'border-zinc-300 bg-zinc-50 text-zinc-800'
+                      "
+                    >
+                      <span class="flex items-center gap-1.5 truncate">
+                        <Calendar class="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+                        <span class="truncate">
+                          {{ item.datePickerConfig.mode === 'range' ? '2026-11-20 ~ 11-27' : '2026-11-27' }}
+                        </span>
+                      </span>
+                      <span
+                        v-if="item.datePickerConfig.showPresets"
+                        class="shrink-0 rounded bg-[#22C55E]/15 px-1 py-0.5 text-[9px] text-[#22C55E]"
+                      >
+                        预设
+                      </span>
                     </div>
                   </template>
                 </div>

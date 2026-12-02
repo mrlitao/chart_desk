@@ -13,11 +13,40 @@ import { MqttConnector } from './MqttConnector'
 export class DataSourceManager {
   private globalConnectors = new Map<string, BaseDataConnector>()
   private customConnectors = new Map<string, BaseDataConnector>()
+  private variableResolver?: () => Record<string, unknown>
   /** Reactive counter bumped whenever any connector's status or payload updates */
   public readonly statusVersion = ref(0)
 
   private bumpStatus = () => {
     this.statusVersion.value += 1
+  }
+
+  public setVariableResolver(fn: () => Record<string, unknown>): void {
+    this.variableResolver = fn
+    for (const connector of this.globalConnectors.values()) {
+      connector.setVariableResolver(fn)
+    }
+    for (const connector of this.customConnectors.values()) {
+      connector.setVariableResolver(fn)
+    }
+  }
+
+  /**
+   * Re-triggers any enabled global or custom data source whose request params
+   * reference the updated global variable (e.g., DatePicker change).
+   */
+  public notifyVariableChanged(varName: string): void {
+    if (!varName) return
+    for (const connector of this.globalConnectors.values()) {
+      if (connector.config.enabled && connector.referencesVariable(varName)) {
+        this.triggerConnectorTest(connector)
+      }
+    }
+    for (const connector of this.customConnectors.values()) {
+      if (connector.config.enabled && connector.referencesVariable(varName)) {
+        this.triggerConnectorTest(connector)
+      }
+    }
   }
 
   public static createConnector(
@@ -54,6 +83,7 @@ export class DataSourceManager {
         const prevListeners = existing ? existing.getListeners() : []
         existing?.disconnect()
         const created = DataSourceManager.createConnector(cfg, this.bumpStatus)
+        if (this.variableResolver) created.setVariableResolver(this.variableResolver)
         this.globalConnectors.set(cfg.id, created)
         for (const listener of prevListeners) {
           created.subscribe(listener)
@@ -145,6 +175,7 @@ export class DataSourceManager {
 
     if (binding.mode === 'custom' && binding.customSource) {
       const connector = DataSourceManager.createConnector(binding.customSource, this.bumpStatus)
+      if (this.variableResolver) connector.setVariableResolver(this.variableResolver)
       this.customConnectors.set(elementId, connector)
       const unsub = connector.subscribe(listener)
       return () => {

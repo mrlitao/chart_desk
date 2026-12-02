@@ -6,27 +6,36 @@ import type {
   EChartsSetOptionOpts
 } from '../types/schema'
 import { OptionMerger } from '../option/OptionMerger'
+import { buildScopeEntries } from '../engine/GlobalVariableRuntime'
 
 const defaultMerger = new OptionMerger()
 
-function compileFormatterString(formatter: unknown): unknown {
+function compileFormatterString(
+  formatter: unknown,
+  globalVars?: Record<string, unknown>
+): unknown {
   if (typeof formatter !== 'string') return formatter
   const raw = formatter.trim()
   if (!raw) return formatter
+  const varsObj = globalVars ?? {}
   const looksLikeArrowOrFn =
     raw.startsWith('(') ||
     raw.startsWith('function') ||
     /^[a-zA-Z_$][\w$]*\s*=>/.test(raw)
   if (looksLikeArrowOrFn) {
     try {
-      const fn = new Function(`return (${raw})`)()
+      const scope = buildScopeEntries(varsObj, ['vars'])
+      const fn = new Function('vars', ...scope.names, `return (${raw})`)(varsObj, ...scope.values)
       if (typeof fn === 'function') return fn
     } catch (err) {
       console.warn(`[ChartDesk] formatter compile error:`, err)
     }
   } else if (/\breturn\b/.test(raw)) {
     try {
-      return new Function('params', 'ticket', 'callback', raw)
+      const scope = buildScopeEntries(varsObj, ['params', 'ticket', 'callback', 'vars'])
+      const inner = new Function('params', 'ticket', 'callback', 'vars', ...scope.names, raw)
+      return (params: any, ticket?: any, callback?: any) =>
+        inner(params, ticket, callback, varsObj, ...scope.values)
     } catch (err) {
       console.warn(`[ChartDesk] formatter body compile error:`, err)
     }
@@ -65,14 +74,15 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
   public resolveOption(
     globalOption: EChartsOptionRecord,
     runtimePayload?: unknown,
-    merger: OptionMerger = defaultMerger
+    merger: OptionMerger = defaultMerger,
+    globalVars?: Record<string, unknown>
   ): EChartsOptionRecord {
     const merged = merger.mergeOptions(globalOption, this.option, this.inheritGlobalOption)
     const afterData =
       runtimePayload === undefined || this.dataBinding.mode === 'none'
         ? merged
-        : this.applyCallbackTransform(runtimePayload, merged)
-    return this.compileOptionFunctions(afterData)
+        : this.applyCallbackTransform(runtimePayload, merged, globalVars)
+    return this.compileOptionFunctions(afterData, globalVars)
   }
 
   /**
@@ -80,12 +90,16 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
    * `series[].label.formatter`, `axisLabel.formatter`, and `series[].itemStyle.__customStyleCode`
    * into runtime JS functions.
    */
-  public compileOptionFunctions(option: EChartsOptionRecord): EChartsOptionRecord {
+  public compileOptionFunctions(
+    option: EChartsOptionRecord,
+    globalVars?: Record<string, unknown>
+  ): EChartsOptionRecord {
     const compiled = defaultMerger.clone(option)
+    const varsObj = globalVars ?? {}
 
     // 1. Compile tooltip.formatter when written as a JS callback string
     if (compiled.tooltip && typeof compiled.tooltip === 'object' && !Array.isArray(compiled.tooltip)) {
-      compiled.tooltip.formatter = compileFormatterString(compiled.tooltip.formatter)
+      compiled.tooltip.formatter = compileFormatterString(compiled.tooltip.formatter, varsObj)
     }
 
     // 1b. Compile xAxis / yAxis / singleAxis / angleAxis / radiusAxis axisLabel.formatter when written as a JS callback string
@@ -95,7 +109,7 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       const list = Array.isArray(axis) ? axis : [axis]
       for (const item of list) {
         if (item && typeof item === 'object' && item.axisLabel && typeof item.axisLabel === 'object') {
-          item.axisLabel.formatter = compileFormatterString(item.axisLabel.formatter)
+          item.axisLabel.formatter = compileFormatterString(item.axisLabel.formatter, varsObj)
         }
       }
     }
@@ -110,10 +124,10 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
     for (const s of seriesList) {
       if (!s || typeof s !== 'object') continue
       if (s.label && typeof s.label === 'object') {
-        s.label.formatter = compileFormatterString(s.label.formatter)
+        s.label.formatter = compileFormatterString(s.label.formatter, varsObj)
       }
       if (s.detail && typeof s.detail === 'object') {
-        s.detail.formatter = compileFormatterString(s.detail.formatter)
+        s.detail.formatter = compileFormatterString(s.detail.formatter, varsObj)
       }
       const customCode = s.itemStyle?.__customStyleCode
       if (typeof customCode === 'string' && customCode.trim()) {
@@ -128,9 +142,17 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
             code.startsWith('(') ||
             code.startsWith('function') ||
             /^[a-zA-Z_$][\w$]*\s*=>/.test(code)
-          const userFn = looksLikeFn
-            ? new Function(`return (${code})`)()
-            : new Function('itemData', 'itemIndex', 'params', code)
+          const fnScope = buildScopeEntries(varsObj, ['itemData', 'itemIndex', 'params', 'vars'])
+          let compiledFn: unknown
+          if (looksLikeFn) {
+            compiledFn = new Function('vars', ...fnScope.names, `return (${code})`)(varsObj, ...fnScope.values)
+          } else {
+            // Compile once (surfaces syntax errors immediately), then bind global variables per call
+            const bodyFn = new Function('itemData', 'itemIndex', 'params', 'vars', ...fnScope.names, code)
+            compiledFn = (itemData: any, itemIndex: number, params: any) =>
+              bodyFn(itemData, itemIndex, params, varsObj, ...fnScope.values)
+          }
+          const userFn = compiledFn as ((...args: any[]) => any) | undefined
 
           if (typeof userFn === 'function') {
             // If series.data is an array, pre-evaluate per-item style objects for properties like borderColor/opacity
@@ -182,16 +204,19 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
 
   public applyCallbackTransform(
     payload: unknown,
-    currentOption: EChartsOptionRecord
+    currentOption: EChartsOptionRecord,
+    globalVars?: Record<string, unknown>
   ): EChartsOptionRecord {
     const code = this.dataBinding.callbackCode?.trim()
     if (!code) return currentOption
 
     try {
       const clonedOption = defaultMerger.clone(currentOption)
+      const varsObj = globalVars ?? {}
+      const scope = buildScopeEntries(varsObj, ['data', 'option', 'vars'])
       // Support both function body (`return ...`) and full function expression
-      const fn = new Function('data', 'option', code)
-      const result = fn(payload, clonedOption)
+      const fn = new Function('data', 'option', 'vars', ...scope.names, code)
+      const result = fn(payload, clonedOption, varsObj, ...scope.values)
       if (result && typeof result === 'object') {
         return result as EChartsOptionRecord
       }

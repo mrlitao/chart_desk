@@ -1,4 +1,5 @@
 import { BaseElement } from './BaseElement'
+import { buildScopeEntries } from '../engine/GlobalVariableRuntime'
 import type {
   TextElementConfig,
   TextElementSchema,
@@ -172,7 +173,11 @@ export class TextElement extends BaseElement<TextElementSchema> {
     return `linear-gradient(${angle}deg, ${stopStr})`
   }
 
-  public resolveDisplayContent(runtimePayload?: unknown, now?: Date): string {
+  public resolveDisplayContent(
+    runtimePayload?: unknown,
+    now?: Date,
+    globalVars?: Record<string, unknown>
+  ): string {
     let baseText = this.textConfig.content
     if (this.textConfig.isDateTime) {
       const formatted = TextElement.formatDateTime(
@@ -191,8 +196,10 @@ export class TextElement extends BaseElement<TextElementSchema> {
     if (!code) return baseText
 
     try {
-      const fn = new Function('data', 'text', code)
-      const res = fn(runtimePayload, baseText)
+      const varsObj = globalVars ?? {}
+      const scope = buildScopeEntries(varsObj, ['data', 'text', 'vars'])
+      const fn = new Function('data', 'text', 'vars', ...scope.names, code)
+      const res = fn(runtimePayload, baseText, varsObj, ...scope.values)
       return res !== undefined && res !== null ? String(res) : baseText
     } catch {
       return baseText

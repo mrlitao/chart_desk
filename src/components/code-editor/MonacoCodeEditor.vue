@@ -352,7 +352,7 @@ onBeforeUnmount(() => {
   <!-- Mode 1: Direct interactive Monaco Editor (used inside modals) -->
   <div
     v-if="props.direct"
-    class="relative w-full overflow-hidden rounded-md border border-border bg-[#1e1e1e]"
+    class="relative w-full overflow-hidden rounded-md border border-border bg-background"
     :style="{ height: props.height }"
   >
     <div ref="containerRef" class="h-full w-full" />
@@ -361,22 +361,32 @@ onBeforeUnmount(() => {
   <!-- Mode 2: Sidebar Structure Preview with Hover Mask -> Click to Open Modal -->
   <div v-else class="w-full">
     <div
-      class="group relative w-full cursor-pointer overflow-hidden rounded-md border border-border bg-[#18181b] transition-colors hover:border-primary/70"
+      class="group relative w-full cursor-pointer overflow-hidden rounded-md border border-border bg-muted/40 dark:bg-[#18181b] transition-colors hover:border-primary/70"
       :style="{ maxHeight: props.height }"
       @click="openEditorModal"
     >
       <!-- Top Mini Structure Header -->
-      <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/90 px-2.5 py-1 text-xs text-zinc-400">
+      <div class="flex items-center justify-between border-b border-border/80 bg-muted/80 dark:border-zinc-800 dark:bg-zinc-900/90 px-2.5 py-1 text-xs text-muted-foreground dark:text-zinc-400">
         <span class="flex items-center gap-1.5 font-mono">
           <Code2 class="h-3.5 w-3.5 text-primary" />
           <span class="uppercase">{{ displayLanguageBadge }}</span>
-          <span class="text-zinc-500">{{ lineCount }}L</span>
+          <span class="text-muted-foreground/70 dark:text-zinc-500">{{ lineCount }}L</span>
         </span>
-        <Maximize2 class="h-3 w-3 text-zinc-500 transition-colors group-hover:text-primary" />
+        <Maximize2 class="h-3 w-3 text-muted-foreground/70 dark:text-zinc-500 transition-colors group-hover:text-primary" />
       </div>
 
       <!-- Code Structure Outline -->
-      <pre class="overflow-hidden p-2.5 font-mono text-xs leading-relaxed text-zinc-300">{{ structurePreviewText }}</pre>
+      <pre
+        class="overflow-hidden p-2.5 font-mono text-xs leading-relaxed text-foreground/90 dark:text-zinc-300 whitespace-pre-wrap break-all"
+        :style="
+          lineCount > 3
+            ? {
+                maskImage: 'linear-gradient(to bottom, black 68%, transparent 100%)',
+                webkitMaskImage: 'linear-gradient(to bottom, black 68%, transparent 100%)'
+              }
+            : undefined
+        "
+      >{{ structurePreviewText }}</pre>
 
       <!-- Hover Mask Overlay -->
       <div
@@ -417,7 +427,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div
-            class="relative w-full overflow-hidden rounded-md border border-border bg-[#1e1e1e]"
+            class="relative w-full overflow-hidden rounded-md border border-border bg-background"
             :class="isScreenFull ? 'flex-1 h-full' : 'h-[460px]'"
           >
             <div ref="modalContainerRef" class="h-full w-full" />

@@ -128,8 +128,13 @@ function onSelectChange(event: Event) {
         class="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
         @change="onSelectChange"
       >
-        <option value="" disabled>{{ props.selectPlaceholder }}</option>
-        <option v-for="opt in props.options" :key="String(opt.value)" :value="String(opt.value)">
+        <option value="" disabled class="bg-popover text-muted-foreground">{{ props.selectPlaceholder }}</option>
+        <option
+          v-for="opt in props.options"
+          :key="String(opt.value)"
+          :value="String(opt.value)"
+          class="bg-popover text-popover-foreground"
+        >
           {{ opt.label }}
         </option>
       </select>

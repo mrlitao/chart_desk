@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cn } from '@/lib/utils'
 import SvgIcon from './SvgIcon.vue'
 import type { SegmentedControlProps } from './types'
 
@@ -20,8 +21,13 @@ function selectOption(val: string | number) {
 
 <template>
   <div
-    class="inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded-md border border-border bg-muted/40 p-0.5"
-    :class="[props.block ? 'flex w-full' : '', props.class || '']"
+    :class="
+      cn(
+        'inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded-md border border-border bg-muted/40 p-0.5',
+        props.block ? 'flex w-full' : '',
+        props.class
+      )
+    "
   >
     <button
       v-for="opt in props.options"

@@ -2,6 +2,7 @@
 import { ChevronUp, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import { SIZE_UNIT_OPTIONS } from '@/libs/options'
+import { stepClampedNumber } from '@/utils/unit'
 import type { UnitInputProps } from './types'
 
 const props = withDefaults(defineProps<UnitInputProps>(), {
@@ -21,17 +22,7 @@ const emit = defineEmits<{
 
 function stepNumber(direction: 1 | -1) {
   if (props.disabled) return
-  const stepVal = props.step !== undefined && props.step !== '' ? Number(props.step) : 1
-  const validStep = Number.isFinite(stepVal) && stepVal > 0 ? stepVal : 1
-  const base = Number.isFinite(Number(props.modelValue)) ? Number(props.modelValue) : 0
-  const precision = (String(validStep).split('.')[1] || '').length
-  let next = Number((base + direction * validStep).toFixed(Math.max(precision, 4)))
-  if (props.min !== undefined && props.min !== '' && Number.isFinite(Number(props.min))) {
-    next = Math.max(Number(props.min), next)
-  }
-  if (props.max !== undefined && props.max !== '' && Number.isFinite(Number(props.max))) {
-    next = Math.min(Number(props.max), next)
-  }
+  const next = stepClampedNumber(props.modelValue, direction, props.step, props.min, props.max)
   emit('update:modelValue', next)
   emit('change')
 }
@@ -106,7 +97,12 @@ function onBlur(event: Event) {
       class="h-full shrink-0 cursor-pointer border-l border-input bg-muted/40 px-1 text-xs font-mono text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default"
       @change="onUnitChange"
     >
-      <option v-for="opt in props.unitOptions" :key="String(opt.value)" :value="opt.value">
+      <option
+        v-for="opt in props.unitOptions"
+        :key="String(opt.value)"
+        :value="opt.value"
+        class="bg-popover text-popover-foreground"
+      >
         {{ opt.label }}
       </option>
     </select>

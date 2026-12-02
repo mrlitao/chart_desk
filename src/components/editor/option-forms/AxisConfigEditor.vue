@@ -223,8 +223,8 @@ const categoryDataText = computed({
     </div>
 
     <!-- Visual Axis Type Pills + Axis Position -->
-    <div class="grid grid-cols-2 gap-2.5">
-      <div class="space-y-1">
+    <div class="grid grid-cols-3 gap-2">
+      <div class="col-span-2 space-y-1">
         <label class="text-sm font-medium inspector-label">类型</label>
         <SegmentedControl
           :model-value="getNested(['type'], defaultAxisType)"

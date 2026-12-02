@@ -10,6 +10,8 @@ export class SchemaSerializer {
       version: SchemaSerializer.CURRENT_VERSION,
       updatedAt: new Date().toISOString(),
       canvas: canvas.toConfigJSON(),
+      globalDataSources: JSON.parse(JSON.stringify(canvas.globalDataSources)),
+      globalVariables: JSON.parse(JSON.stringify(canvas.globalVariables)),
       elements: canvas.elements.map((el) => el.toJSON())
     }
   }
@@ -28,6 +30,13 @@ export class SchemaSerializer {
     }
 
     const elements = Array.isArray(parsed.elements) ? parsed.elements : []
-    return new CanvasModel(parsed.canvas, elements)
+    const globalDataSources = Array.isArray(parsed.globalDataSources)
+      ? parsed.globalDataSources
+      : parsed.canvas.globalDataSources
+    const globalVariables = Array.isArray(parsed.globalVariables)
+      ? parsed.globalVariables
+      : parsed.canvas.globalVariables
+
+    return new CanvasModel(parsed.canvas, elements, globalDataSources, globalVariables)
   }
 }

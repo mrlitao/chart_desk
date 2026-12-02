@@ -39,6 +39,30 @@ export interface MqttProtocolConfig {
   qos?: 0 | 1 | 2
 }
 
+export type DataSourceParamSource = 'static' | 'variable'
+
+export type DataSourceParamLocation = 'query' | 'body' | 'topic'
+
+export type DataSourceStaticValueType = 'string' | 'number' | 'boolean' | 'json'
+
+export interface DataSourceParamItem {
+  id: string
+  /** 参数字段名 */
+  key: string
+  /** 参数来源：静态值 | 全局变量（含静态全局变量与日期选择组件绑定变量） */
+  source: DataSourceParamSource
+  /** 传参位置：query（URL查询参数）| body（JSON请求体）| topic（MQTT主题占位符） */
+  location: DataSourceParamLocation
+  /** 静态值类型 */
+  staticType?: DataSourceStaticValueType
+  /** 静态值文本 */
+  staticValue?: string
+  /** 绑定的全局变量 ID（用于重命名级联追踪） */
+  variableId?: string
+  /** 绑定的全局变量名 */
+  variableName?: string
+}
+
 export interface DataSourceConfig {
   id: string
   name: string
@@ -49,6 +73,8 @@ export interface DataSourceConfig {
   http?: HttpProtocolConfig
   sse?: SseProtocolConfig
   mqtt?: MqttProtocolConfig
+  /** 请求传参列表（支持静态参数与全局变量/日期组件绑定变量） */
+  params?: DataSourceParamItem[]
   /** 可选离线回退 JSON 负载 */
   mockDataJson?: string
 }

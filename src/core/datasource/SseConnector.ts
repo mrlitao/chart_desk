@@ -2,6 +2,11 @@ import { BaseDataConnector } from './BaseDataConnector'
 import { createSseSession, type SseSession } from '@/hooks/useSSE.hook'
 import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
 import type { DataSourceConfig } from '../types/schema'
+import {
+  resolveProtocolParams,
+  appendQueryParams,
+  mergeJsonBody
+} from './paramResolver'
 
 export class SseConnector extends BaseDataConnector {
   public readonly protocol = 'sse' as const
@@ -46,11 +51,17 @@ export class SseConnector extends BaseDataConnector {
       showGlobalLoading('正在连接 SSE 数据流...')
     }
 
+    const method = sseCfg.method || 'GET'
+    const vars = this.getGlobalVars?.() ?? {}
+    const resolved = resolveProtocolParams(this.config.params, vars, 'sse', method)
+    const finalUrl = appendQueryParams(sseCfg.url, resolved.query)
+    const finalBody = method === 'POST' ? mergeJsonBody(sseCfg.body, resolved.body) : undefined
+
     this.session = createSseSession({
-      url: sseCfg.url,
-      method: sseCfg.method || 'GET',
+      url: finalUrl,
+      method,
       headers: sseCfg.headers || {},
-      body: sseCfg.method === 'POST' ? sseCfg.body : undefined,
+      body: finalBody,
       retryDelay: Number(sseCfg.retryInterval ?? 10000),
       openWhenHidden: true,
       onMessage: (rawData, eventName) => {

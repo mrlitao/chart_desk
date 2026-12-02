@@ -108,3 +108,31 @@ export function resolveCanvasPixelSize(
     height: resolveDimensionPx(canvasHeight, heightUnit, viewportH, viewportW, viewportH, 'y')
   }
 }
+
+/**
+ * 步进递增/递减数值并按 step 精度取整、按 min/max 边界截断
+ */
+export function stepClampedNumber(
+  currentValue: string | number | undefined | null,
+  direction: 1 | -1,
+  step?: string | number,
+  min?: string | number,
+  max?: string | number
+): number {
+  const stepVal = step !== undefined && step !== '' ? Number(step) : 1
+  const validStep = Number.isFinite(stepVal) && stepVal > 0 ? stepVal : 1
+  const currentNum =
+    currentValue === '' || currentValue === undefined || currentValue === null
+      ? 0
+      : Number(currentValue)
+  const base = Number.isFinite(currentNum) ? currentNum : 0
+  const precision = (String(validStep).split('.')[1] || '').length
+  let next = Number((base + direction * validStep).toFixed(Math.max(precision, 4)))
+  if (min !== undefined && min !== '' && Number.isFinite(Number(min))) {
+    next = Math.max(Number(min), next)
+  }
+  if (max !== undefined && max !== '' && Number.isFinite(Number(max))) {
+    next = Math.min(Number(max), next)
+  }
+  return next
+}

@@ -1,6 +1,7 @@
 import { BaseDataConnector } from './BaseDataConnector'
 import { createMqttSession, type MqttSession } from '@/hooks/useMQTT.hook'
 import type { DataSourceConfig } from '../types/schema'
+import { resolveProtocolParams, interpolateMqttTopic } from './paramResolver'
 
 export class MqttConnector extends BaseDataConnector {
   public readonly protocol = 'mqtt' as const
@@ -21,9 +22,13 @@ export class MqttConnector extends BaseDataConnector {
       return
     }
 
+    const vars = this.getGlobalVars?.() ?? {}
+    const resolved = resolveProtocolParams(this.config.params, vars, 'mqtt')
+    const finalTopic = interpolateMqttTopic(mqttCfg.topic, resolved.topic)
+
     this.session = createMqttSession({
       brokerUrl: mqttCfg.brokerUrl,
-      topic: mqttCfg.topic,
+      topic: finalTopic,
       clientId: mqttCfg.clientId,
       username: mqttCfg.username,
       password: mqttCfg.password,

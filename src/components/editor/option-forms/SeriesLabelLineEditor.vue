@@ -130,7 +130,7 @@ function clearLabelLine() {
             />
           </div>
           <div class="flex items-center justify-between rounded border border-border/70 bg-background/60 px-2 py-1.5">
-            <label class="text-xs font-medium inspector-label" title="显示在图形上方 (showAbove)">置顶</label>
+            <label class="text-sm font-medium inspector-label" title="显示在图形上方 (showAbove)">置顶</label>
             <Switch
               :model-value="Boolean(props.modelValue?.showAbove)"
               @update:model-value="updateField('showAbove', $event)"

@@ -1,6 +1,11 @@
 import { BaseDataConnector } from './BaseDataConnector'
 import { createHttpSession, type HttpSession } from '@/hooks/useHTTP.hook'
 import type { DataSourceConfig } from '../types/schema'
+import {
+  resolveProtocolParams,
+  appendQueryParams,
+  mergeJsonBody
+} from './paramResolver'
 
 export class HttpConnector extends BaseDataConnector {
   public readonly protocol = 'http' as const
@@ -21,11 +26,17 @@ export class HttpConnector extends BaseDataConnector {
       return
     }
 
+    const method = httpCfg.method || 'GET'
+    const vars = this.getGlobalVars?.() ?? {}
+    const resolved = resolveProtocolParams(this.config.params, vars, 'http', method)
+    const finalUrl = appendQueryParams(httpCfg.url, resolved.query)
+    const finalBody = mergeJsonBody(httpCfg.body, resolved.body)
+
     this.session = createHttpSession({
-      url: httpCfg.url,
-      method: httpCfg.method || 'GET',
+      url: finalUrl,
+      method,
       headers: httpCfg.headers || {},
-      body: httpCfg.body,
+      body: finalBody,
       interval: Number(httpCfg.interval ?? 0),
       loading: Boolean(this.config.loading),
       onData: (data) => {

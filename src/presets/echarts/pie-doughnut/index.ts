@@ -10,17 +10,29 @@ export const preset: PresetItem = {
   option: {
     title: { text: '计算集群负载占比' },
     legend: {
-      top: 'bottom',
-      left: 'center'
+      top: 'auto',
+      right: 'auto',
+      bottom: 4,
+      left: 'center',
+      itemWidth: 10,
+      itemHeight: 10
     },
     tooltip: { trigger: 'item' },
     series: [
       {
         name: '集群占比',
         type: 'pie',
-        radius: ['40%', '66%'],
-        center: ['50%', '50%'],
+        radius: ['30%', '48%'],
+        center: ['50%', '47%'],
         padAngle: 2,
+        avoidLabelOverlap: true,
+        label: {
+          fontSize: 11
+        },
+        labelLine: {
+          length: 8,
+          length2: 8
+        },
         itemStyle: {
           borderRadius: 6
         },

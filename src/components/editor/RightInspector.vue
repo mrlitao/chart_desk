@@ -15,37 +15,25 @@ import {
   ArrowDown,
   Lock,
   Unlock,
-  Clock,
-  Sparkles,
   HelpCircle
 } from 'lucide-vue-next'
 import AlignmentButtonGroup from './AlignmentButtonGroup.vue'
 import type {
   DataBindingMode,
   DataProtocol,
-  DataSourceConfig,
-  TextGradientType
+  DataSourceConfig
 } from '@/core/types/schema'
 import { ChartElement } from '@/core/elements/ChartElement'
-import { TextElement, TEXT_GRADIENT_PRESETS, type TextGradientPreset } from '@/core/elements/TextElement'
+import { TextElement } from '@/core/elements/TextElement'
 import { SvgElement } from '@/core/elements/SvgElement'
 import { DataVElement } from '@/core/elements/DataVElement'
-import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
-import {
-  DATETIME_FORMAT_OPTIONS,
-  DATAV_VARIANT_OPTIONS
-} from '@/libs/options'
-import {
-  VISUAL_TEXT_ALIGN_OPTIONS,
-  VISUAL_FONT_WEIGHT_OPTIONS,
-  VISUAL_CANVAS_LAYOUT_OPTIONS
-} from '@/libs/visualOptions'
+import { DatePickerElement } from '@/core/elements/DatePickerElement'
+import { VISUAL_CANVAS_LAYOUT_OPTIONS } from '@/libs/visualOptions'
 import { convertUnitValue } from '@/utils/unit'
 import { stringifyJsObject } from '@/utils/jsObjectCodec'
 import Tabs from '@/components/ui/Tabs.vue'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
-import ComboInput from '@/components/ui/ComboInput.vue'
 import Select from '@/components/ui/Select.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -57,6 +45,11 @@ import EChartsOptionEditor from './option-forms/EChartsOptionEditor.vue'
 import ProtocolConfigFields from './datasource-forms/ProtocolConfigFields.vue'
 import ElementStyleEditor from './inspector-forms/ElementStyleEditor.vue'
 import BorderBoxConfigEditor from './inspector-forms/BorderBoxConfigEditor.vue'
+import GlobalVariablesEditor from './inspector-forms/GlobalVariablesEditor.vue'
+import DatePickerConfigEditor from './inspector-forms/DatePickerConfigEditor.vue'
+import TextConfigEditor from './inspector-forms/TextConfigEditor.vue'
+import DataVConfigEditor from './inspector-forms/DataVConfigEditor.vue'
+import SvgConfigEditor from './inspector-forms/SvgConfigEditor.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import type { RightInspectorProps } from './types'
 
@@ -68,7 +61,7 @@ const emit = defineEmits<{
   (e: 'change'): void
 }>()
 
-const canvasTab = ref<'basic' | 'data'>('basic')
+const canvasTab = ref<'basic' | 'data' | 'variables'>('basic')
 const singleTab = ref<'layout' | 'option' | 'data'>('layout')
 const expandedSourceId = ref<string | null>(
   props.engine.canvas.globalDataSources[0]?.id ?? null
@@ -88,11 +81,16 @@ watch(
 )
 
 const canvasTabs = computed(() => [
-  { key: 'basic', label: '基础配置 & 全局Option' },
+  { key: 'basic', label: '基础配置' },
   {
     key: 'data',
-    label: '全局数据协议',
+    label: '数据协议',
     badge: props.engine.canvas.globalDataSources.length
+  },
+  {
+    key: 'variables',
+    label: '全局变量',
+    badge: props.engine.canvas.globalVariables.length
   }
 ])
 
@@ -105,7 +103,9 @@ const singleTabs = computed(() => {
         ? '文字与渐变'
         : type === 'datav'
           ? '组件配置'
-          : 'SVG 配置'
+          : type === 'date-picker'
+            ? '日期选择'
+            : 'SVG 配置'
   return [
     { key: 'layout', label: '位置与外观' },
     { key: 'option', label: optionLabel },
@@ -259,36 +259,6 @@ function handleBgImageUpload(event: Event, target: 'canvas' | 'multi') {
   input.value = ''
 }
 
-// Text Gradient Helpers
-function applyTextGradientPreset(preset: TextGradientPreset) {
-  const el = activeElement.value
-  if (!(el instanceof TextElement)) return
-  el.textConfig.enableGradient = true
-  el.textConfig.gradientPresetKey = preset.key
-  el.textConfig.gradientType = preset.type
-  el.textConfig.gradientAngle = preset.angle
-  el.textConfig.gradientStops = preset.stops.map((s) => ({ ...s }))
-  emit('change')
-}
-
-function addTextGradientStop() {
-  const el = activeElement.value
-  if (!(el instanceof TextElement)) return
-  if (!el.textConfig.gradientStops) {
-    el.textConfig.gradientStops = []
-  }
-  el.textConfig.gradientStops.push({ color: '#38bdf8', offset: 100 })
-  emit('change')
-}
-
-function removeTextGradientStop(idx: number) {
-  const el = activeElement.value
-  if (!(el instanceof TextElement) || !el.textConfig.gradientStops) return
-  if (el.textConfig.gradientStops.length <= 2) return
-  el.textConfig.gradientStops.splice(idx, 1)
-  emit('change')
-}
-
 // Global Data Source Helpers (default HTTP; protocol can be changed inside item)
 function addGlobalDataSource(protocol: DataProtocol = 'http') {
   const id = `ds_${protocol}_${Date.now().toString(36)}`
@@ -413,6 +383,16 @@ function triggerElementDataTest() {
       customSource: { ...el.dataBinding.customSource }
     }
     props.engine.dataSources.triggerCustomElementTest(el.id)
+  }
+  emit('change')
+}
+
+function handleElementNameChange(val: string | number) {
+  const el = activeElement.value
+  if (!el) return
+  el.name = String(val)
+  if (el instanceof DatePickerElement) {
+    props.engine.syncDatePickerVariable(el)
   }
   emit('change')
 }
@@ -579,7 +559,7 @@ function updateMultiStyle(key: string, val: any) {
       </div>
 
       <!-- Canvas Tab 2: Global Multi-Protocol Data Sources (Array<HTTP | SSE | MQTT>) -->
-      <div v-else class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
+      <div v-else-if="canvasTab === 'data'" class="flex-1 overflow-y-auto p-1 space-y-3.5 text-sm">
         <!-- Global Protocol Stats Summary at Top (Protocol Counts, not Request Counts) -->
         <div class="grid grid-cols-4 gap-1.5 rounded-md border border-border/70 bg-background px-2.5 py-2 text-center text-xs">
           <div>
@@ -653,7 +633,7 @@ function updateMultiStyle(key: string, val: any) {
                   title="推送测试数据"
                   @click="testGlobalDataSource(src)"
                 >
-                  <Play class="h-4 w-4 text-emerald-400" />
+                  <Play class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -672,12 +652,31 @@ function updateMultiStyle(key: string, val: any) {
             >
               <ProtocolConfigFields
                 :source="src"
+                :global-variables="props.engine.canvas.globalVariables"
                 @change="props.engine.syncDataSources(); emit('change')"
                 @test="testGlobalDataSource"
               />
             </div>
           </div>
         </div>
+      </div>
+      <!-- Canvas Tab 3: Global Variables -->
+      <div v-else-if="canvasTab === 'variables'" class="flex-1 overflow-y-auto p-1.5 text-sm">
+        <GlobalVariablesEditor
+          :variables="props.engine.canvas.globalVariables"
+          @add="props.engine.canvas.addGlobalVariable($event)"
+          @update="
+            (id, patch) => {
+              props.engine.canvas.updateGlobalVariable(id, patch)
+              const target = props.engine.canvas.globalVariables.find((v) => v.id === id)
+              if (target?.name) {
+                props.engine.dataSources.notifyVariableChanged(target.name)
+              }
+            }
+          "
+          @remove="props.engine.canvas.removeGlobalVariable($event)"
+          @change="emit('change')"
+        />
       </div>
     </template>
 
@@ -745,7 +744,7 @@ function updateMultiStyle(key: string, val: any) {
               class="flex-1"
               :model-value="activeElement.name"
               placeholder="组件名称"
-              @update:model-value="activeElement.name = String($event); emit('change')"
+              @update:model-value="handleElementNameChange($event)"
             />
             <button
               type="button"
@@ -866,435 +865,36 @@ function updateMultiStyle(key: string, val: any) {
 
         <!-- 2. Text / DateTime & Multi-Gradient Editor -->
         <template v-else-if="activeElement instanceof TextElement">
-          <!-- Basic Typography & Font Family -->
-          <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="font-semibold">文字排版与字体</div>
-            <div v-if="!activeElement.textConfig.isDateTime" class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">文本内容</label>
-              <Input
-                :model-value="activeElement.textConfig.content"
-                @update:model-value="activeElement.textConfig.content = String($event); emit('change')"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">字体</label>
-              <Select
-                :model-value="activeElement.textConfig.fontFamily || props.engine.canvas.fontFamily"
-                :options="FONT_FAMILY_PRESETS.map((f) => ({ label: f.label, value: f.value }))"
-                @update:model-value="activeElement.textConfig.fontFamily = $event; emit('change')"
-              />
-            </div>
-
-            <!-- Visual Typography Toolbar: Weight + Align -->
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">字重</label>
-                <SegmentedControl
-                  :model-value="activeElement.textConfig.fontWeight"
-                  :options="VISUAL_FONT_WEIGHT_OPTIONS"
-                  @update:model-value="activeElement.textConfig.fontWeight = $event as any; emit('change')"
-                />
-              </div>
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">对齐</label>
-                <SegmentedControl
-                  :model-value="activeElement.textConfig.textAlign"
-                  :options="VISUAL_TEXT_ALIGN_OPTIONS"
-                  @update:model-value="activeElement.textConfig.textAlign = $event as any; emit('change')"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2">
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">字号 (px)</label>
-                <Input
-                  type="number"
-                  min="8"
-                  :model-value="activeElement.textConfig.fontSize"
-                  @update:model-value="
-                    activeElement.textConfig.fontSize = Math.max(8, Number($event) || 18);
-                    emit('change')
-                  "
-                />
-              </div>
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">字距 (px)</label>
-                <Input
-                  type="number"
-                  :model-value="activeElement.textConfig.letterSpacing"
-                  @update:model-value="activeElement.textConfig.letterSpacing = Number($event); emit('change')"
-                />
-              </div>
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">行高</label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0.8"
-                  max="4"
-                  :model-value="activeElement.textConfig.lineHeight ?? 1.4"
-                  @update:model-value="
-                    activeElement.textConfig.lineHeight = Math.max(0.8, Number($event) || 1.4);
-                    emit('change')
-                  "
-                />
-              </div>
-            </div>
-
-            <div v-if="!activeElement.textConfig.enableGradient" class="flex items-center justify-between pt-1">
-              <label class="text-sm font-medium inspector-label">文字颜色</label>
-              <ColorPicker
-                :model-value="activeElement.textConfig.color"
-                @update:model-value="activeElement.textConfig.color = $event; emit('change')"
-              />
-            </div>
-          </div>
-
-          <!-- Personalized Multi-Gradient Text (-webkit-background-clip: text) -->
-          <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5 font-semibold">
-                <Sparkles class="h-4 w-4 text-[#22C55E]" />
-                <span>渐变色文字</span>
-              </div>
-              <Switch
-                :model-value="Boolean(activeElement.textConfig.enableGradient)"
-                @update:model-value="activeElement.textConfig.enableGradient = $event; emit('change')"
-              />
-            </div>
-
-            <div v-if="activeElement.textConfig.enableGradient" class="space-y-3 border-t border-border pt-3">
-              <!-- 8 Multi-group Gradient Presets -->
-              <div class="space-y-1.5">
-                <label class="text-sm font-medium inspector-label">预设渐变</label>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button
-                    v-for="gp in TEXT_GRADIENT_PRESETS"
-                    :key="gp.key"
-                    type="button"
-                    class="flex flex-col gap-1 rounded border p-1.5 text-left text-xs transition-all hover:border-primary cursor-pointer"
-                    :class="
-                      activeElement.textConfig.gradientPresetKey === gp.key
-                        ? 'border-primary bg-primary/10'
-                        : 'border-border bg-card'
-                    "
-                    @click="applyTextGradientPreset(gp)"
-                  >
-                    <span class="truncate font-medium">{{ gp.name }}</span>
-                    <span
-                      class="h-2.5 w-full rounded-sm"
-                      :style="{
-                        backgroundImage: `linear-gradient(90deg, ${gp.stops.map((s) => `${s.color} ${s.offset}%`).join(', ')})`
-                      }"
-                    />
-                  </button>
-                </div>
-              </div>
-
-              <!-- Visual Gradient Mode Bar + Angle -->
-              <div class="grid grid-cols-3 gap-2">
-                <div class="col-span-2 space-y-1">
-                  <label class="text-sm font-medium inspector-label">渐变模式</label>
-                  <SegmentedControl
-                    :model-value="activeElement.textConfig.gradientType || 'linear'"
-                    :options="[
-                      { value: 'linear', label: '线性' },
-                      { value: 'mirror', label: '镜像' },
-                      { value: 'radial', label: '径向' },
-                      { value: 'conic', label: '锥形' }
-                    ]"
-                    @update:model-value="
-                      activeElement.textConfig.gradientType = $event as TextGradientType;
-                      emit('change')
-                    "
-                  />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">角度 (°)</label>
-                  <Input
-                    type="number"
-                    min="0"
-                    max="360"
-                    :model-value="activeElement.textConfig.gradientAngle ?? 90"
-                    @update:model-value="
-                      activeElement.textConfig.gradientAngle = Number($event);
-                      emit('change')
-                    "
-                  />
-                </div>
-              </div>
-
-              <!-- Multi-Stop Color List -->
-              <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="text-sm font-medium inspector-label">色标节点 (0~100%)</label>
-                  <Button variant="outline" size="xs" @click="addTextGradientStop">
-                    <Plus class="h-3 w-3" />
-                    <span>色标</span>
-                  </Button>
-                </div>
-                <div
-                  v-for="(stop, sIdx) in activeElement.textConfig.gradientStops"
-                  :key="sIdx"
-                  class="flex items-center gap-1.5"
-                >
-                  <ColorPicker
-                    :model-value="stop.color"
-                    @update:model-value="stop.color = $event; emit('change')"
-                  />
-                  <div class="flex-1">
-                    <Input
-                      type="number"
-                      min="0"
-                      max="100"
-                      :model-value="stop.offset"
-                      title="位置百分比 (0~100%)"
-                      @update:model-value="stop.offset = Number($event); emit('change')"
-                    />
-                  </div>
-                  <Button
-                    v-if="(activeElement.textConfig.gradientStops?.length || 0) > 2"
-                    variant="ghost"
-                    size="icon"
-                    @click="removeTextGradientStop(sIdx)"
-                  >
-                    <Trash2 class="h-3.5 w-3.5 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- DateTime Live Clock Mode Configuration -->
-          <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5 font-semibold">
-                <Clock class="h-4 w-4 text-[#22C55E]" />
-                <span>实时时钟翻牌</span>
-              </div>
-              <Switch
-                :model-value="Boolean(activeElement.textConfig.isDateTime)"
-                @update:model-value="activeElement.textConfig.isDateTime = $event; emit('change')"
-              />
-            </div>
-
-            <div v-if="activeElement.textConfig.isDateTime" class="space-y-2.5 border-t border-border pt-3">
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label" title="支持 YYYY / MM / DD / HH / mm / ss / dddd">
-                  时间格式
-                </label>
-                <ComboInput
-                  :model-value="activeElement.textConfig.dateTimeFormat || 'YYYY-MM-DD HH:mm:ss'"
-                  :options="DATETIME_FORMAT_OPTIONS"
-                  value-type="string"
-                  placeholder="YYYY-MM-DD HH:mm:ss"
-                  @update:model-value="activeElement.textConfig.dateTimeFormat = String($event); emit('change')"
-                />
-              </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">前缀</label>
-                  <Input
-                    :model-value="activeElement.textConfig.prefixText || ''"
-                    placeholder="可选"
-                    @update:model-value="activeElement.textConfig.prefixText = String($event); emit('change')"
-                  />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">后缀</label>
-                  <Input
-                    :model-value="activeElement.textConfig.suffixText || ''"
-                    placeholder="可选"
-                    @update:model-value="activeElement.textConfig.suffixText = String($event); emit('change')"
-                  />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">周期 (ms)</label>
-                  <Input
-                    type="number"
-                    min="200"
-                    step="500"
-                    :model-value="activeElement.textConfig.refreshInterval ?? 1000"
-                    @update:model-value="
-                      activeElement.textConfig.refreshInterval = Math.max(200, Number($event) || 1000);
-                      emit('change')
-                    "
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <TextConfigEditor
+            :element="activeElement"
+            :global-font-family="props.engine.canvas.fontFamily"
+            @change="emit('change')"
+          />
         </template>
 
         <!-- 3. DataV Component Configuration (Decoration / Button) -->
         <template v-else-if="activeElement instanceof DataVElement">
-          <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="font-semibold">组件样式 ({{ activeElement.datavConfig.datavType }})</div>
-
-            <div class="space-y-1">
-              <label class="text-sm font-medium inspector-label">预设变体</label>
-              <Select
-                :model-value="activeElement.datavConfig.variant"
-                :options="DATAV_VARIANT_OPTIONS"
-                @update:model-value="
-                  activeElement.datavConfig.variant = $event;
-                  activeElement.datavConfig.datavType = String($event).startsWith('button-')
-                    ? 'button'
-                    : String($event).startsWith('decoration-')
-                      ? 'decoration'
-                      : 'border';
-                  emit('change')
-                "
-              />
-            </div>
-
-            <!-- 3-Column Visual Color Strip -->
-            <div class="grid grid-cols-3 gap-2">
-              <div class="space-y-1">
-                <label class="block text-sm font-medium inspector-label">主色</label>
-                <ColorPicker
-                  :model-value="activeElement.datavConfig.primaryColor"
-                  @update:model-value="activeElement.datavConfig.primaryColor = $event; emit('change')"
-                />
-              </div>
-              <div class="space-y-1">
-                <label class="block text-sm font-medium inspector-label">流光</label>
-                <ColorPicker
-                  :model-value="activeElement.datavConfig.secondaryColor"
-                  @update:model-value="activeElement.datavConfig.secondaryColor = $event; emit('change')"
-                />
-              </div>
-              <div class="space-y-1">
-                <label class="block text-sm font-medium inspector-label">底色</label>
-                <ColorPicker
-                  :model-value="activeElement.datavConfig.backgroundColor"
-                  @update:model-value="activeElement.datavConfig.backgroundColor = $event; emit('change')"
-                />
-              </div>
-            </div>
-
-            <!-- Title / Button Text Settings -->
-            <div
-              v-if="
-                activeElement.datavConfig.variant === 'border-box-11' ||
-                activeElement.datavConfig.variant === 'decoration-7' ||
-                activeElement.datavConfig.variant.startsWith('button-')
-              "
-              class="space-y-2 border-t border-border pt-2.5"
-            >
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">显示文字</label>
-                <div class="flex items-center gap-1.5">
-                  <Input
-                    class="flex-1"
-                    :model-value="activeElement.datavConfig.title || ''"
-                    @update:model-value="activeElement.datavConfig.title = String($event); emit('change')"
-                  />
-                  <ColorPicker
-                    :model-value="activeElement.datavConfig.textColor || '#f8fafc'"
-                    @update:model-value="activeElement.datavConfig.textColor = $event; emit('change')"
-                  />
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <div class="space-y-1">
-                  <label class="text-sm font-medium inspector-label">字号 (px)</label>
-                  <Input
-                    type="number"
-                    :model-value="activeElement.datavConfig.fontSize ?? 15"
-                    @update:model-value="activeElement.datavConfig.fontSize = Number($event); emit('change')"
-                  />
-                </div>
-                <div
-                  v-if="activeElement.datavConfig.variant === 'border-box-11'"
-                  class="space-y-1"
-                >
-                  <label class="text-sm font-medium inspector-label">标题宽 (px)</label>
-                  <Input
-                    type="number"
-                    :model-value="activeElement.datavConfig.titleWidth ?? 210"
-                    @update:model-value="activeElement.datavConfig.titleWidth = Number($event); emit('change')"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- Animation Duration & Reverse -->
-            <div class="grid grid-cols-2 gap-2.5 border-t border-border pt-2.5 items-center">
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">动效周期 (s)</label>
-                <Input
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  :model-value="activeElement.datavConfig.duration ?? 3"
-                  @update:model-value="
-                    activeElement.datavConfig.duration = Math.max(0.5, Number($event) || 3);
-                    emit('change')
-                  "
-                />
-              </div>
-              <div
-                v-if="activeElement.datavConfig.variant === 'border-box-8'"
-                class="flex items-center justify-between pt-4"
-              >
-                <span class="text-sm font-medium inspector-label">反向扫描</span>
-                <Switch
-                  :model-value="Boolean(activeElement.datavConfig.reverse)"
-                  @update:model-value="activeElement.datavConfig.reverse = $event; emit('change')"
-                />
-              </div>
-            </div>
-          </div>
+          <DataVConfigEditor
+            :element="activeElement"
+            @change="emit('change')"
+          />
         </template>
 
-        <!-- 4. SVG Icon Component Config -->
+        <!-- 4. Shadcn-UI Date Picker Configuration -->
+        <template v-else-if="activeElement instanceof DatePickerElement">
+          <DatePickerConfigEditor
+            :element="activeElement"
+            @sync-variable="props.engine.syncDatePickerVariable(activeElement)"
+            @change="emit('change')"
+          />
+        </template>
+
+        <!-- 5. SVG Icon Component Config -->
         <template v-else-if="activeElement instanceof SvgElement">
-          <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-3 shadow-xs">
-            <div class="font-semibold">SVG 矢量图标</div>
-            <div class="grid grid-cols-3 gap-2">
-              <div class="space-y-1">
-                <label class="block text-sm font-medium inspector-label">线条色</label>
-                <ColorPicker
-                  :model-value="activeElement.svgConfig.strokeColor"
-                  @update:model-value="activeElement.svgConfig.strokeColor = $event; emit('change')"
-                />
-              </div>
-              <div class="space-y-1">
-                <label class="block text-sm font-medium inspector-label">填充色</label>
-                <ColorPicker
-                  :model-value="activeElement.svgConfig.fillColor"
-                  @update:model-value="activeElement.svgConfig.fillColor = $event; emit('change')"
-                />
-              </div>
-              <div class="space-y-1">
-                <label class="text-sm font-medium inspector-label">线粗</label>
-                <Input
-                  type="number"
-                  step="0.2"
-                  min="0.5"
-                  max="8"
-                  :model-value="activeElement.svgConfig.strokeWidth ?? 1.8"
-                  @update:model-value="
-                    activeElement.svgConfig.strokeWidth = Math.max(0.5, Number($event) || 1.8);
-                    emit('change')
-                  "
-                />
-              </div>
-            </div>
-            <div class="space-y-1.5">
-              <label class="text-sm font-medium inspector-label">SVG 源码</label>
-              <MonacoCodeEditor
-                :model-value="activeElement.svgConfig.svgContent"
-                language="html"
-                height="150px"
-                title="编辑 SVG 矢量图标源码"
-                @update:model-value="activeElement.svgConfig.svgContent = $event; emit('change')"
-              />
-            </div>
-          </div>
+          <SvgConfigEditor
+            :element="activeElement"
+            @change="emit('change')"
+          />
         </template>
       </div>
 
@@ -1328,7 +928,7 @@ function updateMultiStyle(key: string, val: any) {
                 @update:model-value="activeElement.dataBinding.globalSourceId = $event; emit('change')"
               />
               <Button variant="secondary" size="sm" class="shrink-0" title="触发数据推送" @click="triggerElementDataTest">
-                <Play class="h-3.5 w-3.5 text-emerald-400" />
+                <Play class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>测试</span>
               </Button>
             </div>
@@ -1340,6 +940,7 @@ function updateMultiStyle(key: string, val: any) {
           >
             <ProtocolConfigFields
               :source="activeElement.dataBinding.customSource"
+              :global-variables="props.engine.canvas.globalVariables"
               :show-name="false"
               @change="triggerElementDataTest"
               @test="triggerElementDataTest"
@@ -1356,7 +957,7 @@ function updateMultiStyle(key: string, val: any) {
               <Code2 class="h-4 w-4 text-primary" />
               <span>数据映射回调</span>
             </span>
-            <Badge variant="outline">(data, option) =&gt; option</Badge>
+            <Badge variant="outline">(data, option, vars) =&gt; option</Badge>
           </div>
           <div class="p-2.5">
             <MonacoCodeEditor

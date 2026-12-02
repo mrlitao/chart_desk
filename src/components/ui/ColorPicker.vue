@@ -102,7 +102,7 @@ function togglePopover() {
   if (triggerRef.value) {
     const rect = triggerRef.value.getBoundingClientRect()
     const popW = 296
-    const popH = 320
+    const popH = 364
     const left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left))
     const top =
       rect.bottom + popH + 12 > window.innerHeight
@@ -156,11 +156,11 @@ onBeforeUnmount(() => {
     <Teleport to="body">
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-50"
+        class="fixed inset-0 z-[110]"
         @mousedown="isOpen = false"
       >
         <div
-          class="fixed z-50 w-[296px] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-2xl space-y-3"
+          class="fixed z-[111] w-[296px] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-2xl space-y-3"
           :style="{ top: `${popoverPos.top}px`, left: `${popoverPos.left}px` }"
           @mousedown.stop
         >

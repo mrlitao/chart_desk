@@ -22,6 +22,7 @@ export abstract class BaseDataConnector {
   public lastRequestAt?: string
   protected listeners = new Set<DataListener>()
   protected onStatusChange?: () => void
+  protected getGlobalVars?: () => Record<string, unknown>
 
   constructor(config: DataSourceConfig, onStatusChange?: () => void) {
     this.id = config.id
@@ -31,6 +32,17 @@ export abstract class BaseDataConnector {
 
   public setOnStatusChange(cb: () => void): void {
     this.onStatusChange = cb
+  }
+
+  public setVariableResolver(fn: () => Record<string, unknown>): void {
+    this.getGlobalVars = fn
+  }
+
+  public referencesVariable(varName: string): boolean {
+    if (!varName || !Array.isArray(this.config.params)) return false
+    return this.config.params.some(
+      (p) => p.source === 'variable' && p.variableName?.trim() === varName
+    )
   }
 
   public abstract connect(): void

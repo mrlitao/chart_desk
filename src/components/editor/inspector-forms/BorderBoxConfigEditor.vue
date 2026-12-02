@@ -57,6 +57,55 @@ const BORDER_PRESETS: BorderPresetOption[] = [
     }
   },
   {
+    variant: 'border-box-3',
+    name: '叠影折线 3',
+    config: {
+      datavType: 'border',
+      variant: 'border-box-3',
+      primaryColor: '#2862b7',
+      secondaryColor: '#2862b7',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
+      duration: 3
+    }
+  },
+  {
+    variant: 'border-box-4',
+    name: '斜切双线 4',
+    config: {
+      datavType: 'border',
+      variant: 'border-box-4',
+      primaryColor: '#ef4444',
+      secondaryColor: '#38bdf8',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
+      duration: 3,
+      reverse: false
+    }
+  },
+  {
+    variant: 'border-box-6',
+    name: '圆点光束 6',
+    config: {
+      datavType: 'border',
+      variant: 'border-box-6',
+      primaryColor: 'rgba(255, 255, 255, 0.45)',
+      secondaryColor: '#38bdf8',
+      backgroundColor: 'rgba(15, 23, 42, 0.4)',
+      duration: 3
+    }
+  },
+  {
+    variant: 'border-box-7',
+    name: '极简高光 7',
+    config: {
+      datavType: 'border',
+      variant: 'border-box-7',
+      primaryColor: 'rgba(56, 189, 248, 0.4)',
+      secondaryColor: '#38bdf8',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
+      duration: 3
+    }
+  },
+  {
     variant: 'border-box-8',
     name: '流光扫描 8',
     config: {
@@ -67,6 +116,30 @@ const BORDER_PRESETS: BorderPresetOption[] = [
       backgroundColor: 'rgba(15, 23, 42, 0.4)',
       duration: 3,
       reverse: false
+    }
+  },
+  {
+    variant: 'border-box-9',
+    name: '渐变切角 9',
+    config: {
+      datavType: 'border',
+      variant: 'border-box-9',
+      primaryColor: '#11eefd',
+      secondaryColor: '#0078d2',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
+      duration: 3
+    }
+  },
+  {
+    variant: 'border-box-10',
+    name: '光晕四角 10',
+    config: {
+      datavType: 'border',
+      variant: 'border-box-10',
+      primaryColor: '#1d48c4',
+      secondaryColor: '#d3e1f8',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
+      duration: 3
     }
   },
   {
@@ -93,6 +166,18 @@ const BORDER_PRESETS: BorderPresetOption[] = [
       variant: 'border-box-12',
       primaryColor: '#2e6099',
       secondaryColor: '#7ce7fd',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
+      duration: 3
+    }
+  },
+  {
+    variant: 'border-box-13',
+    name: '切角面板 13',
+    config: {
+      datavType: 'border',
+      variant: 'border-box-13',
+      primaryColor: '#6586ec',
+      secondaryColor: '#2cf7fe',
       backgroundColor: 'rgba(15, 23, 42, 0.45)',
       duration: 3
     }
@@ -312,12 +397,12 @@ function updateField<K extends keyof ContainerBorderConfig>(
         </div>
       </div>
 
-      <!-- Border Animation Duration & Reverse (border-box-1 / border-box-8) -->
+      <!-- Border Animation Duration & Reverse -->
       <div
-        v-if="activeVariant === 'border-box-1' || activeVariant === 'border-box-8'"
+        v-if="activeVariant === 'border-box-1' || activeVariant === 'border-box-8' || activeVariant === 'border-box-4'"
         class="grid grid-cols-2 gap-2 border-t border-border/60 pt-2 items-center"
       >
-        <div class="space-y-1">
+        <div v-if="activeVariant === 'border-box-1' || activeVariant === 'border-box-8'" class="space-y-1">
           <label class="text-sm font-medium inspector-label">周期 (s)</label>
           <Input
             type="number"
@@ -328,10 +413,11 @@ function updateField<K extends keyof ContainerBorderConfig>(
           />
         </div>
         <div
-          v-if="activeVariant === 'border-box-8'"
-          class="flex items-center justify-between pt-5"
+          v-if="activeVariant === 'border-box-8' || activeVariant === 'border-box-4'"
+          class="flex items-center justify-between"
+          :class="activeVariant === 'border-box-8' ? 'pt-5' : 'col-span-2'"
         >
-          <span class="text-sm font-medium inspector-label">反向</span>
+          <span class="text-sm font-medium inspector-label">反转方向</span>
           <Switch
             :model-value="Boolean(props.modelValue.reverse)"
             @update:model-value="updateField('reverse', $event)"

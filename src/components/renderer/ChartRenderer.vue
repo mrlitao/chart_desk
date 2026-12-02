@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import type { ChartDeskSchema, DataVElementConfig } from '@/types/schema'
+import type { ChartDeskSchema } from '@/types/schema'
+import { toBorderDataVConfig } from '@/core/elements/DataVElement'
 import { CanvasModel } from '@/core/engine/CanvasModel'
 import { SchemaSerializer } from '@/core/engine/SchemaSerializer'
 import { DataSourceManager } from '@/core/datasource/DataSourceManager'
+import { buildGlobalVariableMap } from '@/core/engine/GlobalVariableRuntime'
+import { DatePickerElement } from '@/core/elements/DatePickerElement'
 import ElementNodeView from './ElementNodeView.vue'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import FullscreenLoading from '@/components/ui/FullscreenLoading.vue'
@@ -27,6 +30,9 @@ function loadFromSchema(raw: ChartDeskSchema | string) {
     dataSources.disposeAll()
     const model = serializer.deserialize(raw)
     canvasModel.value = model
+    dataSources.setVariableResolver(() =>
+      buildGlobalVariableMap(canvasModel.value.globalVariables)
+    )
     dataSources.syncGlobalSources(model.globalDataSources)
     dataSources.connectEnabledGlobalSources()
   } catch (err) {
@@ -72,23 +78,9 @@ const stageStyle = computed(() => {
   }
 })
 
-const canvasBorderDatavConfig = computed<DataVElementConfig | null>(() => {
-  const bc = canvasModel.value.borderConfig
-  if (!bc || !bc.variant) return null
-  return {
-    datavType: 'border',
-    variant: bc.variant,
-    primaryColor: bc.primaryColor || '#38bdf8',
-    secondaryColor: bc.secondaryColor || '#1d4ed8',
-    backgroundColor: bc.backgroundColor || 'transparent',
-    title: bc.title,
-    titleWidth: bc.titleWidth,
-    fontSize: bc.fontSize,
-    textColor: bc.textColor,
-    duration: bc.duration ?? 3,
-    reverse: bc.reverse
-  }
-})
+const canvasBorderDatavConfig = computed(() =>
+  toBorderDataVConfig(canvasModel.value.borderConfig)
+)
 
 const canvasBorderPaddingStyle = computed(() => {
   const bc = canvasModel.value.borderConfig
@@ -100,6 +92,13 @@ const canvasBorderPaddingStyle = computed(() => {
     paddingLeft: `${bc.paddingLeft ?? 0}px`
   }
 })
+
+function handlePreviewDateChange(dpEl: DatePickerElement) {
+  const varName = canvasModel.value.syncElementBoundVariable(dpEl)
+  if (varName) {
+    dataSources.notifyVariableChanged?.(varName)
+  }
+}
 
 onBeforeUnmount(() => {
   dataSources.disposeAll()
@@ -114,10 +113,10 @@ defineExpose({
 <template>
   <div
     ref="wrapperRef"
-    class="relative flex h-full w-full items-center justify-center overflow-auto bg-background"
+    class="relative flex h-full w-full overflow-auto bg-background"
   >
     <div
-      class="relative shrink-0"
+      class="relative m-auto shrink-0"
       :style="
         isPixelCanvas
           ? {
@@ -159,8 +158,10 @@ defineExpose({
               :element="el"
               :global-option="canvasModel.globalOption"
               :global-font-family="canvasModel.fontFamily"
+              :global-variables="canvasModel.globalVariables"
               :data-sources="dataSources"
               :interactive="true"
+              @date-change="handlePreviewDateChange"
             />
           </div>
         </template>

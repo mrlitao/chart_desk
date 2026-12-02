@@ -4,7 +4,8 @@ import type {
   CanvasLayoutMode,
   ContainerBorderConfig,
   DataSourceConfig,
-  EChartsOptionRecord
+  EChartsOptionRecord,
+  GlobalVariableItem
 } from '../types/schema'
 import { createDefaultGlobalOption } from '../option/defaultGlobalOption'
 import { DEFAULT_FONT_FAMILY } from '../presets/fontPresets'
@@ -13,8 +14,18 @@ import { ChartElement } from '../elements/ChartElement'
 import { TextElement } from '../elements/TextElement'
 import { SvgElement } from '../elements/SvgElement'
 import { DataVElement } from '../elements/DataVElement'
+import {
+  DatePickerElement,
+  serializeDatePickerVariableCode
+} from '../elements/DatePickerElement'
+import { generateUniqueVariableName } from './GlobalVariableRuntime'
 
-export type AnyElementInstance = ChartElement | TextElement | SvgElement | DataVElement
+export type AnyElementInstance =
+  | ChartElement
+  | TextElement
+  | SvgElement
+  | DataVElement
+  | DatePickerElement
 
 export class CanvasModel {
   public name: string
@@ -32,9 +43,15 @@ export class CanvasModel {
   public borderConfig?: ContainerBorderConfig
   public globalOption: EChartsOptionRecord
   public globalDataSources: DataSourceConfig[]
+  public globalVariables: GlobalVariableItem[]
   public elements: AnyElementInstance[]
 
-  constructor(config?: Partial<CanvasConfig>, elements: AnyElementSchema[] = []) {
+  constructor(
+    config?: Partial<CanvasConfig>,
+    elements: AnyElementSchema[] = [],
+    globalDataSources?: DataSourceConfig[],
+    globalVariables?: GlobalVariableItem[]
+  ) {
     this.name = config?.name ?? '数据分析监控大屏'
     this.width = config?.width ?? 100
     this.height = config?.height ?? 100
@@ -66,8 +83,13 @@ export class CanvasModel {
     if (!this.globalOption.textStyle.fontFamily) {
       this.globalOption.textStyle.fontFamily = this.fontFamily
     }
-    this.globalDataSources = config?.globalDataSources
-      ? JSON.parse(JSON.stringify(config.globalDataSources))
+    const resolvedDataSources = globalDataSources ?? config?.globalDataSources
+    this.globalDataSources = Array.isArray(resolvedDataSources)
+      ? JSON.parse(JSON.stringify(resolvedDataSources))
+      : []
+    const resolvedVariables = globalVariables ?? config?.globalVariables
+    this.globalVariables = Array.isArray(resolvedVariables)
+      ? JSON.parse(JSON.stringify(resolvedVariables))
       : []
     this.elements = elements.map((el) => CanvasModel.instantiateElement(el))
   }
@@ -82,6 +104,8 @@ export class CanvasModel {
         return new SvgElement(schema)
       case 'datav':
         return new DataVElement(schema)
+      case 'date-picker':
+        return new DatePickerElement(schema)
     }
   }
 
@@ -96,6 +120,105 @@ export class CanvasModel {
   public removeElements(ids: string[]): void {
     const idSet = new Set(ids)
     this.elements = this.elements.filter((el) => !idSet.has(el.id))
+    this.globalVariables = this.globalVariables.filter(
+      (v) => !v.boundElementId || !idSet.has(v.boundElementId)
+    )
+  }
+
+  public addGlobalVariable(item: GlobalVariableItem): void {
+    this.globalVariables.unshift(item)
+  }
+
+  public updateGlobalVariable(id: string, patch: Partial<GlobalVariableItem>): void {
+    const idx = this.globalVariables.findIndex((v) => v.id === id)
+    if (idx === -1) return
+    const prevName = this.globalVariables[idx].name?.trim()
+    this.globalVariables[idx] = {
+      ...this.globalVariables[idx],
+      ...patch
+    }
+    const nextName = this.globalVariables[idx].name?.trim()
+    // Cascade variable rename into all global & custom data source param references
+    if (nextName && nextName !== prevName) {
+      for (const src of this.globalDataSources) {
+        if (!Array.isArray(src.params)) continue
+        for (const p of src.params) {
+          if (
+            p.source === 'variable' &&
+            (p.variableId === id || (prevName && p.variableName === prevName))
+          ) {
+            p.variableId = id
+            p.variableName = nextName
+          }
+        }
+      }
+      for (const el of this.elements) {
+        const customParams = el.dataBinding?.customSource?.params
+        if (!Array.isArray(customParams)) continue
+        for (const p of customParams) {
+          if (
+            p.source === 'variable' &&
+            (p.variableId === id || (prevName && p.variableName === prevName))
+          ) {
+            p.variableId = id
+            p.variableName = nextName
+          }
+        }
+      }
+    }
+  }
+
+  public removeGlobalVariable(id: string): void {
+    this.globalVariables = this.globalVariables.filter((v) => v.id !== id || Boolean(v.locked))
+  }
+
+  public upsertBoundVariable(item: GlobalVariableItem): GlobalVariableItem {
+    const idx = this.globalVariables.findIndex(
+      (v) => v.id === item.id || (item.boundElementId && v.boundElementId === item.boundElementId)
+    )
+    if (idx !== -1) {
+      this.globalVariables[idx] = {
+        ...this.globalVariables[idx],
+        ...item,
+        locked: true
+      }
+      return this.globalVariables[idx]
+    }
+    const created: GlobalVariableItem = { ...item, locked: true }
+    this.globalVariables.unshift(created)
+    return created
+  }
+
+  /**
+   * Ensures a component-bound locked global variable exists and stays synced
+   * (e.g., DatePickerElement auto-creates and updates its locked global variable).
+   */
+  public syncElementBoundVariable(el: AnyElementInstance): string | undefined {
+    if (!(el instanceof DatePickerElement)) return undefined
+    const cfg = el.datePickerConfig
+    const existing = this.globalVariables.find((v) => v.boundElementId === el.id)
+    const varName =
+      existing?.name ||
+      cfg.boundVariableName ||
+      generateUniqueVariableName(
+        cfg.mode === 'range' ? 'dateRange' : 'dateValue',
+        this.globalVariables
+      )
+    const varId = existing?.id || cfg.boundVariableId || `gv_dp_${el.id}`
+    const valueCode = serializeDatePickerVariableCode(cfg)
+
+    const saved = this.upsertBoundVariable({
+      id: varId,
+      name: varName,
+      valueCode,
+      locked: true,
+      boundElementId: el.id,
+      boundElementName: el.name,
+      color: '#38bdf8'
+    })
+    cfg.boundVariableId = saved.id
+    cfg.boundVariableName = saved.name
+    return saved.name
   }
 
   public addGlobalDataSource(source: DataSourceConfig): void {
@@ -139,8 +262,7 @@ export class CanvasModel {
       ...(this.borderConfig
         ? { borderConfig: JSON.parse(JSON.stringify(this.borderConfig)) }
         : {}),
-      globalOption: JSON.parse(JSON.stringify(this.globalOption)),
-      globalDataSources: JSON.parse(JSON.stringify(this.globalDataSources))
+      globalOption: JSON.parse(JSON.stringify(this.globalOption))
     }
   }
 }

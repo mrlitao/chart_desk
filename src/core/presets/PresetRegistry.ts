@@ -294,6 +294,35 @@ export class PresetRegistry {
       }
     }
 
+    if (preset.category === 'date-picker') {
+      return {
+        id,
+        name: preset.name,
+        type: 'date-picker',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        datePickerConfig: JSON.parse(
+          JSON.stringify(
+            preset.datePickerConfig || {
+              mode: 'single',
+              showPresets: false,
+              placeholder: '选择日期',
+              displayFormat: 'YYYY-MM-DD',
+              valueFormat: 'YYYY-MM-DD',
+              value: null,
+              textColor: '#e2e8f0',
+              fontSize: 13
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: defaultCallback
+        }
+      }
+    }
+
     return {
       id,
       name: preset.name,
@@ -324,12 +353,15 @@ export class PresetRegistry {
       echarts: 1,
       text: 2,
       svg: 3,
-      datav: 4
+      datav: 4,
+      'date-picker': 5
     }
     const sorted = [...BUILTIN_MODULAR_PRESETS].sort((a, b) => {
       const catDiff = (categoryOrder[a.category] || 9) - (categoryOrder[b.category] || 9)
       if (catDiff !== 0) return catDiff
-      return a.subCategory.localeCompare(b.subCategory)
+      const subDiff = a.subCategory.localeCompare(b.subCategory, 'zh-CN')
+      if (subDiff !== 0) return subDiff
+      return a.key.localeCompare(b.key, 'en', { numeric: true })
     })
 
     for (const item of sorted) {

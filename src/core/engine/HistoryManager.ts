@@ -22,8 +22,8 @@ export class HistoryManager {
   }
 
   public static snapshot(schema: ChartDeskSchema): string {
-    // updatedAt and runtime dataSourceStats change on every serialize/poll call; strip them so equal states compare equal.
-    return JSON.stringify({ ...schema, updatedAt: '', dataSourceStats: undefined })
+    // updatedAt changes on every serialize call; strip it so equal states compare equal.
+    return JSON.stringify({ ...schema, updatedAt: '' })
   }
 
   public commit(schema: ChartDeskSchema): boolean {

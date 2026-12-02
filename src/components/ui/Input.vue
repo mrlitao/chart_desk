@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { X, ChevronUp, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
+import { stepClampedNumber } from '@/utils/unit'
 import type { InputProps } from './types'
 
 const props = withDefaults(defineProps<InputProps>(), {
@@ -29,21 +30,7 @@ const showClearButton = computed(() => {
 
 function stepNumber(direction: 1 | -1) {
   if (props.disabled) return
-  const stepVal = props.step !== undefined && props.step !== '' ? Number(props.step) : 1
-  const validStep = Number.isFinite(stepVal) && stepVal > 0 ? stepVal : 1
-  const currentNum =
-    props.modelValue === '' || props.modelValue === undefined || props.modelValue === null
-      ? 0
-      : Number(props.modelValue)
-  const base = Number.isFinite(currentNum) ? currentNum : 0
-  const precision = (String(validStep).split('.')[1] || '').length
-  let next = Number((base + direction * validStep).toFixed(Math.max(precision, 4)))
-  if (props.min !== undefined && props.min !== '' && Number.isFinite(Number(props.min))) {
-    next = Math.max(Number(props.min), next)
-  }
-  if (props.max !== undefined && props.max !== '' && Number.isFinite(Number(props.max))) {
-    next = Math.min(Number(props.max), next)
-  }
+  const next = stepClampedNumber(props.modelValue, direction, props.step, props.min, props.max)
   emit('update:modelValue', next)
   emit('change', next)
 }
