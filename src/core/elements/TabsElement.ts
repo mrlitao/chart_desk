@@ -1,6 +1,12 @@
 import { BaseElement } from './BaseElement'
-import { resolveControlOptionsFromCallback } from './controlOptions'
+import { initControlOptions, withResolvedControlOptions } from './controlOptions'
 import type { TabsElementConfig, TabsElementSchema } from '../types/schema'
+
+const DEFAULT_TABS_OPTIONS = [
+  { label: '全部指标', value: 'all' },
+  { label: '核心营收', value: 'revenue' },
+  { label: '算力集群', value: 'cluster' }
+]
 
 export function serializeTabsVariableCode(config: TabsElementConfig): string {
   return JSON.stringify(config.value ?? '')
@@ -13,13 +19,7 @@ export class TabsElement extends BaseElement<TabsElementSchema> {
   constructor(schema: TabsElementSchema) {
     super(schema)
     const cfg = schema.tabsConfig
-    const options = Array.isArray(cfg?.options) && cfg.options.length > 0
-      ? cfg.options.map((o) => ({ ...o, label: String(o.label), value: o.value }))
-      : [
-          { label: '全部指标', value: 'all' },
-          { label: '核心营收', value: 'revenue' },
-          { label: '算力集群', value: 'cluster' }
-        ]
+    const options = initControlOptions(cfg?.options, DEFAULT_TABS_OPTIONS)
     this.tabsConfig = {
       options,
       value: cfg?.value !== undefined ? cfg.value : options[0].value,
@@ -35,20 +35,13 @@ export class TabsElement extends BaseElement<TabsElementSchema> {
     runtimePayload?: unknown,
     globalVars?: Record<string, unknown>
   ): TabsElementConfig {
-    const options = resolveControlOptionsFromCallback(
-      this.tabsConfig.options,
+    return withResolvedControlOptions(
+      this.tabsConfig,
       this.dataBinding.mode,
       this.dataBinding.callbackCode,
       runtimePayload,
       globalVars
     )
-    if (options === this.tabsConfig.options) {
-      return this.tabsConfig
-    }
-    return {
-      ...this.tabsConfig,
-      options
-    }
   }
 
   public toJSON(): TabsElementSchema {

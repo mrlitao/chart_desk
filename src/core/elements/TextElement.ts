@@ -1,5 +1,5 @@
 import { BaseElement } from './BaseElement'
-import { buildScopeEntries } from '../engine/GlobalVariableRuntime'
+import { evaluateScopedCallback } from '../engine/GlobalVariableRuntime'
 import type {
   TextElementConfig,
   TextElementSchema,
@@ -7,6 +7,13 @@ import type {
 } from '../types/schema'
 
 export type { TextGradientPreset }
+
+export const DEFAULT_TEXT_CALLBACK = [
+  '// data 为数据协议返回的响应数据，text 为当前文本内容',
+  '// 返回 string 更新展示文本',
+  'const nextVal = data?.text ?? data?.value ?? data?.title ?? data?.data?.value',
+  'return nextVal !== undefined && nextVal !== null ? String(nextVal) : text'
+].join('\n')
 
 const WEEKDAY_CN = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
@@ -195,15 +202,11 @@ export class TextElement extends BaseElement<TextElementSchema> {
     const code = this.dataBinding.callbackCode?.trim()
     if (!code) return baseText
 
-    try {
-      const varsObj = globalVars ?? {}
-      const scope = buildScopeEntries(varsObj, ['data', 'text', 'vars'])
-      const fn = new Function('data', 'text', 'vars', ...scope.names, code)
-      const res = fn(runtimePayload, baseText, varsObj, ...scope.values)
-      return res !== undefined && res !== null ? String(res) : baseText
-    } catch {
-      return baseText
-    }
+    const evaluated = evaluateScopedCallback(code, 'text', runtimePayload, baseText, globalVars)
+    if (!evaluated.ok) return baseText
+    return evaluated.value !== undefined && evaluated.value !== null
+      ? String(evaluated.value)
+      : baseText
   }
 
   public toJSON(): TextElementSchema {

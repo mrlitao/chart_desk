@@ -1,6 +1,12 @@
 import { BaseElement } from './BaseElement'
-import { resolveControlOptionsFromCallback } from './controlOptions'
+import { initControlOptions, withResolvedControlOptions } from './controlOptions'
 import type { RadioGroupElementConfig, RadioGroupElementSchema } from '../types/schema'
+
+const DEFAULT_RADIO_GROUP_OPTIONS = [
+  { label: '日维度', value: 'day' },
+  { label: '周维度', value: 'week' },
+  { label: '月维度', value: 'month' }
+]
 
 export function serializeRadioGroupVariableCode(config: RadioGroupElementConfig): string {
   return JSON.stringify(config.value ?? '')
@@ -13,13 +19,7 @@ export class RadioGroupElement extends BaseElement<RadioGroupElementSchema> {
   constructor(schema: RadioGroupElementSchema) {
     super(schema)
     const cfg = schema.radioGroupConfig
-    const options = Array.isArray(cfg?.options) && cfg.options.length > 0
-      ? cfg.options.map((o) => ({ ...o, label: String(o.label), value: o.value }))
-      : [
-          { label: '日维度', value: 'day' },
-          { label: '周维度', value: 'week' },
-          { label: '月维度', value: 'month' }
-        ]
+    const options = initControlOptions(cfg?.options, DEFAULT_RADIO_GROUP_OPTIONS)
     this.radioGroupConfig = {
       options,
       direction: cfg?.direction === 'vertical' ? 'vertical' : 'horizontal',
@@ -36,20 +36,13 @@ export class RadioGroupElement extends BaseElement<RadioGroupElementSchema> {
     runtimePayload?: unknown,
     globalVars?: Record<string, unknown>
   ): RadioGroupElementConfig {
-    const options = resolveControlOptionsFromCallback(
-      this.radioGroupConfig.options,
+    return withResolvedControlOptions(
+      this.radioGroupConfig,
       this.dataBinding.mode,
       this.dataBinding.callbackCode,
       runtimePayload,
       globalVars
     )
-    if (options === this.radioGroupConfig.options) {
-      return this.radioGroupConfig
-    }
-    return {
-      ...this.radioGroupConfig,
-      options
-    }
   }
 
   public toJSON(): RadioGroupElementSchema {

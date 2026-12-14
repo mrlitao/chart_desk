@@ -202,8 +202,19 @@ onBeforeUnmount(() => {
 })
 
 watch(
+  () => props.config.rows,
+  () => {
+    if (viewportRef.value) {
+      viewportRef.value.scrollTop = 0
+    }
+    virtualScrollTop = 0
+    refreshAndRestart()
+  },
+  { deep: true }
+)
+
+watch(
   () => [
-    props.config.rows,
     props.config.columns,
     props.config.fixedHeader,
     props.config.rowHeight,
@@ -221,6 +232,13 @@ function formatCell(val: unknown): string {
   if (val === null || val === undefined) return '—'
   if (typeof val === 'object') return JSON.stringify(val)
   return String(val)
+}
+
+function formatColWidth(width?: string): string | undefined {
+  if (!width) return undefined
+  const trimmed = width.trim()
+  if (!trimmed) return undefined
+  return /^\d+(\.\d+)?$/.test(trimmed) ? `${trimmed}px` : trimmed
 }
 </script>
 
@@ -244,7 +262,7 @@ function formatCell(val: unknown): string {
             <col
               v-for="col in props.config.columns"
               :key="`hcol-${col.key}`"
-              :style="col.width ? { width: col.width } : undefined"
+              :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
             />
           </colgroup>
           <thead>
@@ -287,7 +305,7 @@ function formatCell(val: unknown): string {
                 <col
                   v-for="col in props.config.columns"
                   :key="`bcol1-${col.key}`"
-                  :style="col.width ? { width: col.width } : undefined"
+                  :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
                 />
               </colgroup>
               <tbody>
@@ -295,7 +313,7 @@ function formatCell(val: unknown): string {
                   v-for="(row, rIdx) in props.config.rows"
                   :key="`r1-${rIdx}`"
                   class="transition-colors"
-                  :class="props.interactive ? 'hover:bg-white/5' : ''"
+                  :class="props.interactive ? (theme.mode === 'light' ? 'hover:bg-black/5' : 'hover:bg-white/5') : ''"
                   :style="{
                     height: `${rowHeight}px`,
                     backgroundColor:
@@ -325,7 +343,7 @@ function formatCell(val: unknown): string {
                 <col
                   v-for="col in props.config.columns"
                   :key="`bcol2-${col.key}`"
-                  :style="col.width ? { width: col.width } : undefined"
+                  :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
                 />
               </colgroup>
               <tbody>
@@ -372,7 +390,7 @@ function formatCell(val: unknown): string {
             <col
               v-for="col in props.config.columns"
               :key="`nfcol-${col.key}`"
-              :style="col.width ? { width: col.width } : undefined"
+              :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
             />
           </colgroup>
           <thead>
@@ -407,7 +425,7 @@ function formatCell(val: unknown): string {
               v-for="(row, rIdx) in props.config.rows"
               :key="`nfr-${rIdx}`"
               class="transition-colors"
-              :class="props.interactive ? 'hover:bg-white/5' : ''"
+              :class="props.interactive ? (theme.mode === 'light' ? 'hover:bg-black/5' : 'hover:bg-white/5') : ''"
               :style="{
                 height: `${rowHeight}px`,
                 backgroundColor:
@@ -417,6 +435,66 @@ function formatCell(val: unknown): string {
               <td
                 v-for="(col, cIdx) in props.config.columns"
                 :key="`nfc-${rIdx}-${col.key}`"
+                class="truncate px-3 tabular-nums"
+                :style="{
+                  textAlign: col.align || 'left',
+                  ...cellBorderStyleObj(cIdx === props.config.columns.length - 1)
+                }"
+              >
+                {{ formatCell(row[col.key]) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Seamless Duplicate Block for Non-Fixed Header Loop Scrolling -->
+      <div v-if="isLooping" aria-hidden="true">
+        <table class="w-full table-fixed border-collapse">
+          <colgroup>
+            <col
+              v-for="col in props.config.columns"
+              :key="`nfcol2-${col.key}`"
+              :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
+            />
+          </colgroup>
+          <thead>
+            <tr
+              :style="{
+                backgroundColor: resolvedHeadBg,
+                color: resolvedHeadText,
+                fontSize: `${props.config.headFontSize ?? 12}px`,
+                fontWeight: props.config.headBold !== false ? '600' : '500'
+              }"
+            >
+              <th
+                v-for="(col, cIdx) in props.config.columns"
+                :key="`nfth2-${col.key}`"
+                class="truncate px-3 py-2.5 tracking-wide"
+                :style="{
+                  textAlign: col.align || 'left',
+                  ...cellBorderStyleObj(cIdx === props.config.columns.length - 1, true)
+                }"
+              >
+                {{ col.title }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(row, rIdx) in props.config.rows"
+              :key="`nfr2-${rIdx}`"
+              :style="{
+                height: `${rowHeight}px`,
+                backgroundColor:
+                  props.config.striped && (props.config.rows.length + rIdx) % 2 === 1
+                    ? resolvedStripeBg
+                    : 'transparent'
+              }"
+            >
+              <td
+                v-for="(col, cIdx) in props.config.columns"
+                :key="`nfc2-${rIdx}-${col.key}`"
                 class="truncate px-3 tabular-nums"
                 :style="{
                   textAlign: col.align || 'left',

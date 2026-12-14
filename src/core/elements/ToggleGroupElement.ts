@@ -1,6 +1,12 @@
 import { BaseElement } from './BaseElement'
-import { resolveControlOptionsFromCallback } from './controlOptions'
+import { initControlOptions, withResolvedControlOptions } from './controlOptions'
 import type { ToggleGroupElementConfig, ToggleGroupElementSchema } from '../types/schema'
+
+const DEFAULT_TOGGLE_GROUP_OPTIONS = [
+  { label: '华东', value: 'east' },
+  { label: '华南', value: 'south' },
+  { label: '华北', value: 'north' }
+]
 
 export function serializeToggleGroupVariableCode(config: ToggleGroupElementConfig): string {
   return JSON.stringify(Array.isArray(config.value) ? config.value : [])
@@ -13,13 +19,7 @@ export class ToggleGroupElement extends BaseElement<ToggleGroupElementSchema> {
   constructor(schema: ToggleGroupElementSchema) {
     super(schema)
     const cfg = schema.toggleGroupConfig
-    const options = Array.isArray(cfg?.options) && cfg.options.length > 0
-      ? cfg.options.map((o) => ({ ...o, label: String(o.label), value: o.value }))
-      : [
-          { label: '华东', value: 'east' },
-          { label: '华南', value: 'south' },
-          { label: '华北', value: 'north' }
-        ]
+    const options = initControlOptions(cfg?.options, DEFAULT_TOGGLE_GROUP_OPTIONS)
     this.toggleGroupConfig = {
       options,
       value: Array.isArray(cfg?.value) ? [...cfg.value] : [options[0].value],
@@ -36,20 +36,13 @@ export class ToggleGroupElement extends BaseElement<ToggleGroupElementSchema> {
     runtimePayload?: unknown,
     globalVars?: Record<string, unknown>
   ): ToggleGroupElementConfig {
-    const options = resolveControlOptionsFromCallback(
-      this.toggleGroupConfig.options,
+    return withResolvedControlOptions(
+      this.toggleGroupConfig,
       this.dataBinding.mode,
       this.dataBinding.callbackCode,
       runtimePayload,
       globalVars
     )
-    if (options === this.toggleGroupConfig.options) {
-      return this.toggleGroupConfig
-    }
-    return {
-      ...this.toggleGroupConfig,
-      options
-    }
   }
 
   public toJSON(): ToggleGroupElementSchema {

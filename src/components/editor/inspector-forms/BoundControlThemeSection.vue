@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BaseBoundControlConfig, ElementStyle } from '@/types/schema'
+import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
@@ -35,6 +36,18 @@ function handleInheritThemeToggle(inherit: boolean) {
   }
   emit('change')
 }
+
+function handleFontSizeInput(raw: string | number) {
+  const res = parseIntegerInput(raw, 10, 36)
+  if (raw === '') return
+  props.config.fontSize = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeFontSize(event?: Event | string | number) {
+  props.config.fontSize = clampIntegerValue(props.config.fontSize, 10, 36, 13, event)
+  emit('change')
+}
 </script>
 
 <template>
@@ -56,10 +69,9 @@ function handleInheritThemeToggle(inherit: boolean) {
         min="10"
         max="36"
         :model-value="props.config.fontSize ?? 13"
-        @update:model-value="
-          props.config.fontSize = Math.max(10, Number($event) || 13);
-          emit('change')
-        "
+        @update:model-value="handleFontSizeInput"
+        @change="normalizeFontSize()"
+        @blur="normalizeFontSize($event)"
       />
     </div>
     <div v-if="props.config.inheritGlobalTheme === false" class="space-y-1">

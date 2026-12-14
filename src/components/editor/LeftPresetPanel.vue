@@ -126,6 +126,20 @@ const SHORT_SUBCATEGORY_LABELS: Record<string, string> = {
   '表格': '表格'
 }
 
+const LAYER_TYPE_LABELS: Record<ElementType, string> = {
+  echarts: '图表',
+  text: '文本',
+  svg: 'SVG',
+  datav: 'DataV',
+  'date-picker': '日期',
+  input: '输入',
+  pagination: '分页',
+  'radio-group': '单选',
+  tabs: '页签',
+  'toggle-group': '多选',
+  table: '表格'
+}
+
 function getShortSubLabel(sub: string): string {
   if (SHORT_SUBCATEGORY_LABELS[sub]) return SHORT_SUBCATEGORY_LABELS[sub]
   const parts = sub.trim().split(/\s+/)
@@ -726,8 +740,10 @@ function removeLayer(id: string) {
         "
         @click="handleLayerClick($event, el.id)"
       >
-        <div class="flex items-center gap-2 truncate">
-          <Badge variant="secondary" class="uppercase">{{ el.type }}</Badge>
+        <div class="flex items-center gap-2 min-w-0">
+          <Badge variant="secondary" class="shrink-0 text-[11px] px-1.5">
+            {{ LAYER_TYPE_LABELS[el.type] || el.type }}
+          </Badge>
           <span class="truncate">{{ el.name }}</span>
         </div>
         <div class="flex items-center gap-1 shrink-0" @click.stop>

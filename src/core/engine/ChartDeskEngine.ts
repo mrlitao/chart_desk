@@ -106,6 +106,7 @@ export class ChartDeskEngine {
     this.canvas.addElement(instance)
     this.ensureBoundVariableForElement(instance)
     this.selection.selectSingle(instance.id)
+    this.commitHistory()
     return instance
   }
 
@@ -211,6 +212,7 @@ export class ChartDeskEngine {
 
     if (duplicated.length > 0) {
       this.selection.selectMultiple(duplicated.map((d) => d.id))
+      this.commitHistory()
     }
     return duplicated
   }
@@ -222,6 +224,7 @@ export class ChartDeskEngine {
     }
     this.canvas.removeElements(this.selection.selectedIds)
     this.selection.selectCanvas()
+    this.commitHistory()
   }
 
   public getUnitContext(): UnitResolveContext {
@@ -365,6 +368,7 @@ export class ChartDeskEngine {
 
     if (pasted.length > 0) {
       this.selection.selectMultiple(pasted.map((p) => p.id))
+      this.commitHistory()
     }
     return pasted
   }

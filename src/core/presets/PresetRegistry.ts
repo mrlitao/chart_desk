@@ -8,6 +8,7 @@ import type {
 import { BUILTIN_MODULAR_PRESETS } from '@/presets'
 import { DEFAULT_DATAV_CALLBACK } from '../elements/DataVElement'
 import { DEFAULT_PAGINATION_CALLBACK } from '../elements/PaginationElement'
+import { DEFAULT_TEXT_CALLBACK } from '../elements/TextElement'
 import { DEFAULT_OPTIONS_CONTROL_CALLBACK } from '../elements/controlOptions'
 import {
   DEFAULT_TABLE_CALLBACK,
@@ -270,7 +271,7 @@ export class PresetRegistry {
         ),
         dataBinding: {
           mode: 'none',
-          callbackCode: defaultCallback
+          callbackCode: DEFAULT_TEXT_CALLBACK
         }
       }
     }

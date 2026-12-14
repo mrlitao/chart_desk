@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { TableCellBorderMode, TableElement } from '@/core/elements/TableElement'
 import type { TableScrollMode } from '@/types/schema'
+import { parseRelaxedObject } from '@/utils/jsObjectCodec'
+import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
 import Switch from '@/components/ui/Switch.vue'
+import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import BoundControlThemeSection from './BoundControlThemeSection.vue'
 
 const props = defineProps<{
@@ -16,6 +21,22 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'change'): void
 }>()
+
+const rowsJsonText = computed(() => JSON.stringify(props.element.tableConfig.rows || [], null, 2))
+
+function handleRowsJsonUpdate(raw: string) {
+  try {
+    const parsed = parseRelaxedObject<unknown>(raw)
+    if (Array.isArray(parsed)) {
+      props.element.tableConfig.rows = parsed.filter(
+        (r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && !Array.isArray(r))
+      )
+      emit('change')
+    }
+  } catch {
+    // ignore incomplete syntax until valid
+  }
+}
 
 function addColumn() {
   const nextIdx = props.element.tableConfig.columns.length + 1
@@ -30,6 +51,33 @@ function addColumn() {
 function removeColumn(idx: number) {
   if (props.element.tableConfig.columns.length <= 1) return
   props.element.tableConfig.columns.splice(idx, 1)
+  emit('change')
+}
+
+type TableNumericField = 'headFontSize' | 'rowHeight' | 'scrollSpeed' | 'scrollIntervalMs'
+
+function handleNumericInput(field: TableNumericField, raw: string | number, min: number, max?: number) {
+  if (raw === '') return
+  const res = parseIntegerInput(raw, min, max)
+  if (!Number.isFinite(Number(raw))) return
+  props.element.tableConfig[field] = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeNumericField(
+  field: TableNumericField,
+  min: number,
+  max: number | undefined,
+  fallback: number,
+  event?: Event | string | number
+) {
+  props.element.tableConfig[field] = clampIntegerValue(
+    props.element.tableConfig[field],
+    min,
+    max,
+    fallback,
+    event
+  )
   emit('change')
 }
 </script>
@@ -99,7 +147,21 @@ function removeColumn(idx: number) {
 
     <!-- 2. 表头样式 (Head Style) & 固定表头 -->
     <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-2.5 shadow-xs">
-      <div class="font-semibold">表头样式</div>
+      <div class="flex items-center justify-between">
+        <div class="font-semibold">表头样式</div>
+        <button
+          v-if="props.element.tableConfig.headBgColor || props.element.tableConfig.headTextColor"
+          type="button"
+          class="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline cursor-pointer"
+          @click="
+            props.element.tableConfig.headBgColor = undefined;
+            props.element.tableConfig.headTextColor = undefined;
+            emit('change')
+          "
+        >
+          恢复默认
+        </button>
+      </div>
 
       <div class="flex items-center justify-between">
         <label class="text-sm font-medium inspector-label">固定表头</label>
@@ -139,10 +201,9 @@ function removeColumn(idx: number) {
             min="10"
             max="28"
             :model-value="props.element.tableConfig.headFontSize ?? 12"
-            @update:model-value="
-              props.element.tableConfig.headFontSize = Math.max(10, Number($event) || 12);
-              emit('change')
-            "
+            @update:model-value="handleNumericInput('headFontSize', $event, 10, 28)"
+            @change="normalizeNumericField('headFontSize', 10, 28, 12)"
+            @blur="normalizeNumericField('headFontSize', 10, 28, 12, $event)"
           />
         </div>
       </div>
@@ -150,7 +211,21 @@ function removeColumn(idx: number) {
 
     <!-- 3. 行与单元格边框样式 -->
     <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-2.5 shadow-xs">
-      <div class="font-semibold">行与单元格样式</div>
+      <div class="flex items-center justify-between">
+        <div class="font-semibold">行与单元格样式</div>
+        <button
+          v-if="props.element.tableConfig.stripeColor || props.element.tableConfig.cellBorderColor"
+          type="button"
+          class="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline cursor-pointer"
+          @click="
+            props.element.tableConfig.stripeColor = undefined;
+            props.element.tableConfig.cellBorderColor = undefined;
+            emit('change')
+          "
+        >
+          恢复默认
+        </button>
+      </div>
 
       <div class="flex items-center justify-between">
         <label class="text-sm font-medium inspector-label">斑马纹</label>
@@ -160,8 +235,11 @@ function removeColumn(idx: number) {
         />
       </div>
 
-      <div v-if="props.element.tableConfig.striped" class="grid grid-cols-2 gap-2.5 items-center">
-        <div class="space-y-1">
+      <div
+        class="grid gap-2.5 items-center"
+        :class="props.element.tableConfig.striped ? 'grid-cols-2' : 'grid-cols-1'"
+      >
+        <div v-if="props.element.tableConfig.striped" class="space-y-1">
           <label class="block text-sm font-medium inspector-label">斑马纹颜色</label>
           <ColorPicker
             :model-value="props.element.tableConfig.stripeColor || 'rgba(255, 255, 255, 0.045)'"
@@ -175,26 +253,11 @@ function removeColumn(idx: number) {
             min="24"
             max="96"
             :model-value="props.element.tableConfig.rowHeight ?? 36"
-            @update:model-value="
-              props.element.tableConfig.rowHeight = Math.max(24, Number($event) || 36);
-              emit('change')
-            "
+            @update:model-value="handleNumericInput('rowHeight', $event, 24, 96)"
+            @change="normalizeNumericField('rowHeight', 24, 96, 36)"
+            @blur="normalizeNumericField('rowHeight', 24, 96, 36, $event)"
           />
         </div>
-      </div>
-
-      <div v-else class="space-y-1">
-        <label class="text-sm font-medium inspector-label">行高 (px)</label>
-        <Input
-          type="number"
-          min="24"
-          max="96"
-          :model-value="props.element.tableConfig.rowHeight ?? 36"
-          @update:model-value="
-            props.element.tableConfig.rowHeight = Math.max(24, Number($event) || 36);
-            emit('change')
-          "
-        />
       </div>
 
       <div class="space-y-1">
@@ -269,10 +332,9 @@ function removeColumn(idx: number) {
           min="10"
           max="200"
           :model-value="props.element.tableConfig.scrollSpeed"
-          @update:model-value="
-            props.element.tableConfig.scrollSpeed = Math.max(10, Math.min(200, Number($event) || 28));
-            emit('change')
-          "
+          @update:model-value="handleNumericInput('scrollSpeed', $event, 10, 200)"
+          @change="normalizeNumericField('scrollSpeed', 10, 200, 28)"
+          @blur="normalizeNumericField('scrollSpeed', 10, 200, 28, $event)"
         />
       </div>
 
@@ -283,10 +345,9 @@ function removeColumn(idx: number) {
           min="500"
           step="200"
           :model-value="props.element.tableConfig.scrollIntervalMs"
-          @update:model-value="
-            props.element.tableConfig.scrollIntervalMs = Math.max(500, Number($event) || 2000);
-            emit('change')
-          "
+          @update:model-value="handleNumericInput('scrollIntervalMs', $event, 500, undefined)"
+          @change="normalizeNumericField('scrollIntervalMs', 500, undefined, 2000)"
+          @blur="normalizeNumericField('scrollIntervalMs', 500, undefined, 2000, $event)"
         />
       </div>
 
@@ -299,7 +360,24 @@ function removeColumn(idx: number) {
       </div>
     </div>
 
-    <!-- 5. 全局主题继承与外边框 -->
+    <!-- 5. 静态行数据 -->
+    <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-2.5 shadow-xs">
+      <div class="flex items-center justify-between">
+        <div class="font-semibold">静态行数据</div>
+        <Badge variant="outline" class="font-mono text-[11px]">
+          {{ props.element.tableConfig.rows.length }} 行
+        </Badge>
+      </div>
+      <MonacoCodeEditor
+        :model-value="rowsJsonText"
+        language="json"
+        height="110px"
+        title="编辑表格静态行数据 (Array<Record<string, any>>)"
+        @update:model-value="handleRowsJsonUpdate"
+      />
+    </div>
+
+    <!-- 6. 全局主题继承与外边框 -->
     <div class="rounded-lg border border-border/80 bg-background p-3.5 space-y-2.5 shadow-xs">
       <div class="font-semibold">主题与外框</div>
       <BoundControlThemeSection

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Lock, Plus, Trash2 } from 'lucide-vue-next'
 import type { BaseBoundControlConfig, ControlOptionItem, ControlOptionValue } from '@/types/schema'
+import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
 import { InputElement, serializeInputVariableCode } from '@/core/elements/InputElement'
 import {
   PaginationElement,
@@ -166,6 +167,38 @@ function toggleDefaultMultiValue(val: ControlOptionValue) {
     : [...current, val]
   notifyAll()
 }
+
+type PaginationNumericField = 'currentPage' | 'total' | 'pageSize' | 'siblingCount'
+
+function handlePaginationNumInput(field: PaginationNumericField, raw: string | number, min: number, max?: number) {
+  if (!(props.element instanceof PaginationElement) || raw === '') return
+  const res = parseIntegerInput(raw, min, max)
+  if (!Number.isFinite(Number(raw))) return
+  props.element.paginationConfig[field] = res.value
+  if (res.valid) {
+    if (field === 'currentPage') notifyAll()
+    else emit('change')
+  }
+}
+
+function normalizePaginationNum(
+  field: PaginationNumericField,
+  min: number,
+  max: number | undefined,
+  fallback: number,
+  event?: Event | string | number
+) {
+  if (!(props.element instanceof PaginationElement)) return
+  props.element.paginationConfig[field] = clampIntegerValue(
+    props.element.paginationConfig[field],
+    min,
+    max,
+    fallback,
+    event
+  )
+  if (field === 'currentPage') notifyAll()
+  else emit('change')
+}
 </script>
 
 <template>
@@ -226,10 +259,9 @@ function toggleDefaultMultiValue(val: ControlOptionValue) {
             type="number"
             min="1"
             :model-value="props.element.paginationConfig.currentPage"
-            @update:model-value="
-              props.element.paginationConfig.currentPage = Math.max(1, Number($event) || 1);
-              notifyAll()
-            "
+            @update:model-value="handlePaginationNumInput('currentPage', $event, 1)"
+            @change="normalizePaginationNum('currentPage', 1, undefined, 1)"
+            @blur="normalizePaginationNum('currentPage', 1, undefined, 1, $event)"
           />
         </div>
         <div class="space-y-1">
@@ -238,10 +270,9 @@ function toggleDefaultMultiValue(val: ControlOptionValue) {
             type="number"
             min="1"
             :model-value="props.element.paginationConfig.total"
-            @update:model-value="
-              props.element.paginationConfig.total = Math.max(1, Number($event) || 1);
-              emit('change')
-            "
+            @update:model-value="handlePaginationNumInput('total', $event, 1)"
+            @change="normalizePaginationNum('total', 1, undefined, 100)"
+            @blur="normalizePaginationNum('total', 1, undefined, 100, $event)"
           />
         </div>
       </div>
@@ -253,10 +284,9 @@ function toggleDefaultMultiValue(val: ControlOptionValue) {
             type="number"
             min="1"
             :model-value="props.element.paginationConfig.pageSize"
-            @update:model-value="
-              props.element.paginationConfig.pageSize = Math.max(1, Number($event) || 10);
-              emit('change')
-            "
+            @update:model-value="handlePaginationNumInput('pageSize', $event, 1)"
+            @change="normalizePaginationNum('pageSize', 1, undefined, 10)"
+            @blur="normalizePaginationNum('pageSize', 1, undefined, 10, $event)"
           />
         </div>
         <div class="space-y-1">

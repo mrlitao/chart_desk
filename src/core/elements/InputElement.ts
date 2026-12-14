@@ -1,4 +1,5 @@
 import { BaseElement } from './BaseElement'
+import { clampIntegerValue } from '../../utils/numericInput'
 import type { InputElementConfig, InputElementSchema } from '../types/schema'
 
 export function serializeInputVariableCode(config: InputElementConfig): string {
@@ -25,7 +26,7 @@ export class InputElement extends BaseElement<InputElementSchema> {
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,
       textColor: cfg?.textColor || '#e2e8f0',
-      fontSize: cfg?.fontSize ?? 13
+      fontSize: clampIntegerValue(cfg?.fontSize, 10, 48, 13)
     }
   }
 

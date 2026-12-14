@@ -519,13 +519,17 @@ const headersText = computed({
 
           <!-- Row 2: 静态时 [类型选择器 + key 输入框] 在一行；变量时 [key 输入框] -->
           <div class="flex items-center gap-1.5 min-w-0">
-            <Select
+            <div
               v-if="param.source === 'static' && (!supportsBody || activeParamTab === 'query' || currentBodyType === 'json')"
-              class="w-[74px] shrink-0"
-              :model-value="param.staticType || 'string'"
-              :options="STATIC_TYPE_OPTIONS"
-              @update:model-value="param.staticType = $event as DataSourceStaticValueType; emit('change')"
-            />
+              class="w-[76px] shrink-0"
+            >
+              <Select
+                class="h-7 text-xs"
+                :model-value="param.staticType || 'string'"
+                :options="STATIC_TYPE_OPTIONS"
+                @update:model-value="param.staticType = $event as DataSourceStaticValueType; emit('change')"
+              />
+            </div>
             <Input
               class="h-7 min-w-0 flex-1 font-mono text-xs"
               :model-value="param.key"

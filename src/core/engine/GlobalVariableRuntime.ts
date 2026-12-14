@@ -185,3 +185,27 @@ export function buildScopeEntries(
   }
   return { names, values }
 }
+
+/**
+ * Safely executes a user-defined callback body with `(data, <targetParamName>, vars, ...globalScope)`
+ * and returns `{ ok: true, value }` or `{ ok: false }`.
+ */
+export function evaluateScopedCallback(
+  code: string,
+  targetParamName: string,
+  runtimePayload: unknown,
+  targetValue: unknown,
+  globalVars?: Record<string, unknown>
+): { ok: true; value: unknown } | { ok: false } {
+  try {
+    const varsObj = globalVars ?? {}
+    const scope = buildScopeEntries(varsObj, ['data', targetParamName, 'vars'])
+    const fn = new Function('data', targetParamName, 'vars', ...scope.names, code)
+    return {
+      ok: true,
+      value: fn(runtimePayload, targetValue, varsObj, ...scope.values)
+    }
+  } catch {
+    return { ok: false }
+  }
+}

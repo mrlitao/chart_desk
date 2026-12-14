@@ -133,6 +133,22 @@ const singleTabs = computed(() => {
   ]
 })
 
+const callbackSignatureHint = computed(() => {
+  const el = activeElement.value
+  if (el instanceof PaginationElement) return '(data, config, vars) => total | config'
+  if (el instanceof DataVElement) return '(data, config, vars) => title | config'
+  if (
+    el instanceof RadioGroupElement ||
+    el instanceof TabsElement ||
+    el instanceof ToggleGroupElement
+  ) {
+    return '(data, options, vars) => Array<{ label, value }>'
+  }
+  if (el instanceof TableElement) return '(data, config, vars) => rows | config'
+  if (el instanceof TextElement) return '(data, text, vars) => string'
+  return '(data, option, vars) => option'
+})
+
 function applyCanvasSizePreset(
   w: number,
   h: number,
@@ -787,6 +803,7 @@ function updateMultiStyle(key: string, val: any) {
               <UnitInput
                 :model-value="activeElement.frame.x"
                 :unit="activeElement.frame.xUnit || 'px'"
+                :disabled="Boolean(activeElement.frame.locked)"
                 :min="activeElement.frame.xUnit && activeElement.frame.xUnit !== 'px' ? -100 : undefined"
                 :max="activeElement.frame.xUnit && activeElement.frame.xUnit !== 'px' ? 100 : undefined"
                 @update:model-value="activeElement.setPosition(Number($event), activeElement.frame.y); emit('change')"
@@ -798,6 +815,7 @@ function updateMultiStyle(key: string, val: any) {
               <UnitInput
                 :model-value="activeElement.frame.y"
                 :unit="activeElement.frame.yUnit || 'px'"
+                :disabled="Boolean(activeElement.frame.locked)"
                 :min="activeElement.frame.yUnit && activeElement.frame.yUnit !== 'px' ? -100 : undefined"
                 :max="activeElement.frame.yUnit && activeElement.frame.yUnit !== 'px' ? 100 : undefined"
                 @update:model-value="activeElement.setPosition(activeElement.frame.x, Number($event)); emit('change')"
@@ -809,6 +827,7 @@ function updateMultiStyle(key: string, val: any) {
               <UnitInput
                 :model-value="activeElement.frame.width"
                 :unit="activeElement.frame.widthUnit || 'px'"
+                :disabled="Boolean(activeElement.frame.locked)"
                 :min="1"
                 @update:model-value="activeElement.setSize(Number($event), activeElement.frame.height); emit('change')"
                 @update:unit="handleElementUnitChange('width', $event as SizeUnit)"
@@ -819,6 +838,7 @@ function updateMultiStyle(key: string, val: any) {
               <UnitInput
                 :model-value="activeElement.frame.height"
                 :unit="activeElement.frame.heightUnit || 'px'"
+                :disabled="Boolean(activeElement.frame.locked)"
                 :min="1"
                 @update:model-value="activeElement.setSize(activeElement.frame.width, Number($event)); emit('change')"
                 @update:unit="handleElementUnitChange('height', $event as SizeUnit)"
@@ -836,6 +856,7 @@ function updateMultiStyle(key: string, val: any) {
               <label class="text-sm font-medium inspector-label">旋转 (°)</label>
               <Input
                 type="number"
+                :disabled="Boolean(activeElement.frame.locked)"
                 :model-value="activeElement.frame.rotation"
                 @update:model-value="activeElement.frame.rotation = Number($event); emit('change')"
               />
@@ -843,13 +864,31 @@ function updateMultiStyle(key: string, val: any) {
           </div>
 
           <div class="flex items-center gap-1.5 pt-0.5">
-            <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(33.33, 50, '%')">
+            <Button
+              variant="outline"
+              size="xs"
+              class="flex-1"
+              :disabled="Boolean(activeElement.frame.locked)"
+              @click="applyElementSizePreset(33.33, 50, '%')"
+            >
               33%×50%
             </Button>
-            <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(50, 50, '%')">
+            <Button
+              variant="outline"
+              size="xs"
+              class="flex-1"
+              :disabled="Boolean(activeElement.frame.locked)"
+              @click="applyElementSizePreset(50, 50, '%')"
+            >
               50%×50%
             </Button>
-            <Button variant="outline" size="xs" class="flex-1" @click="applyElementSizePreset(100, 50, '%')">
+            <Button
+              variant="outline"
+              size="xs"
+              class="flex-1"
+              :disabled="Boolean(activeElement.frame.locked)"
+              @click="applyElementSizePreset(100, 50, '%')"
+            >
               100%×50%
             </Button>
           </div>
@@ -1001,19 +1040,7 @@ function updateMultiStyle(key: string, val: any) {
               <span>数据映射回调</span>
             </span>
             <Badge variant="outline">
-              {{
-                activeElement instanceof PaginationElement
-                  ? '(data, config, vars) =&gt; total | config'
-                  : activeElement instanceof DataVElement
-                    ? '(data, config, vars) =&gt; title | config'
-                    : activeElement instanceof RadioGroupElement ||
-                        activeElement instanceof TabsElement ||
-                        activeElement instanceof ToggleGroupElement
-                      ? '(data, options, vars) =&gt; Array<{ label, value }>'
-                      : activeElement instanceof TableElement
-                        ? '(data, config, vars) =&gt; rows | config'
-                        : '(data, option, vars) =&gt; option'
-              }}
+              {{ callbackSignatureHint }}
             </Badge>
           </div>
           <div class="p-2.5">
@@ -1021,7 +1048,7 @@ function updateMultiStyle(key: string, val: any) {
               :model-value="activeElement.dataBinding.callbackCode"
               language="javascript"
               height="150px"
-              title="编写数据转换填充回调函数 (data, option) => option"
+              :title="`编写数据转换填充回调函数 ${callbackSignatureHint}`"
               @update:model-value="activeElement.dataBinding.callbackCode = $event; emit('change')"
             />
           </div>

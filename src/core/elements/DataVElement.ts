@@ -1,5 +1,5 @@
 import { BaseElement } from './BaseElement'
-import { buildScopeEntries } from '../engine/GlobalVariableRuntime'
+import { evaluateScopedCallback } from '../engine/GlobalVariableRuntime'
 import type {
   ContainerBorderConfig,
   DataVElementConfig,
@@ -63,27 +63,22 @@ export class DataVElement extends BaseElement<DataVElementSchema> {
     if (!code) return this.datavConfig
 
     const baseConfig: DataVElementConfig = { ...this.datavConfig }
-    try {
-      const varsObj = globalVars ?? {}
-      const scope = buildScopeEntries(varsObj, ['data', 'config', 'vars'])
-      const fn = new Function('data', 'config', 'vars', ...scope.names, code)
-      const res = fn(runtimePayload, baseConfig, varsObj, ...scope.values)
-      if (typeof res === 'string' || (typeof res === 'number' && Number.isFinite(res))) {
-        return {
-          ...baseConfig,
-          title: String(res)
-        }
+    const evaluated = evaluateScopedCallback(code, 'config', runtimePayload, baseConfig, globalVars)
+    if (!evaluated.ok) return baseConfig
+    const res = evaluated.value
+    if (typeof res === 'string' || (typeof res === 'number' && Number.isFinite(res))) {
+      return {
+        ...baseConfig,
+        title: String(res)
       }
-      if (res && typeof res === 'object' && !Array.isArray(res)) {
-        return {
-          ...baseConfig,
-          ...(res as Partial<DataVElementConfig>)
-        }
-      }
-      return baseConfig
-    } catch {
-      return baseConfig
     }
+    if (res && typeof res === 'object' && !Array.isArray(res)) {
+      return {
+        ...baseConfig,
+        ...(res as Partial<DataVElementConfig>)
+      }
+    }
+    return baseConfig
   }
 
   public toJSON(): DataVElementSchema {

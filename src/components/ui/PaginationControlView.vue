@@ -97,7 +97,7 @@ function goToPage(page: number) {
       type="button"
       :disabled="safeCurrent <= 1"
       class="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium transition-colors disabled:opacity-40"
-      :class="props.interactive ? 'cursor-pointer hover:bg-white/10' : ''"
+      :class="props.interactive ? (theme.mode === 'light' ? 'cursor-pointer hover:bg-black/5' : 'cursor-pointer hover:bg-white/10') : ''"
       @click.stop="goToPage(safeCurrent - 1)"
     >
       <ChevronLeft class="h-3.5 w-3.5 shrink-0" />
@@ -138,7 +138,7 @@ function goToPage(page: number) {
       type="button"
       :disabled="safeCurrent >= totalPages"
       class="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium transition-colors disabled:opacity-40"
-      :class="props.interactive ? 'cursor-pointer hover:bg-white/10' : ''"
+      :class="props.interactive ? (theme.mode === 'light' ? 'cursor-pointer hover:bg-black/5' : 'cursor-pointer hover:bg-white/10') : ''"
       @click.stop="goToPage(safeCurrent + 1)"
     >
       <span class="hidden sm:inline">下一页</span>

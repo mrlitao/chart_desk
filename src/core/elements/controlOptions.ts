@@ -1,4 +1,4 @@
-import { buildScopeEntries } from '../engine/GlobalVariableRuntime'
+import { evaluateScopedCallback } from '../engine/GlobalVariableRuntime'
 import type { ControlOptionItem, ControlOptionValue, DataBindingMode } from '../types/schema'
 
 export const DEFAULT_OPTIONS_CONTROL_CALLBACK = [
@@ -42,6 +42,16 @@ export function normalizeControlOptions(res: unknown): ControlOptionItem[] | nul
   return normalized
 }
 
+export function initControlOptions(
+  rawOptions: ControlOptionItem[] | undefined,
+  fallbackDefaults: ControlOptionItem[]
+): ControlOptionItem[] {
+  if (Array.isArray(rawOptions) && rawOptions.length > 0) {
+    return rawOptions.map((o) => ({ ...o, label: String(o.label), value: o.value }))
+  }
+  return fallbackDefaults.map((o) => ({ ...o }))
+}
+
 export function resolveControlOptionsFromCallback(
   fallbackOptions: ControlOptionItem[],
   bindingMode: DataBindingMode,
@@ -56,13 +66,30 @@ export function resolveControlOptionsFromCallback(
   if (!code) return fallbackOptions
 
   const clonedOptions = fallbackOptions.map((item) => ({ ...item }))
-  try {
-    const varsObj = globalVars ?? {}
-    const scope = buildScopeEntries(varsObj, ['data', 'options', 'vars'])
-    const fn = new Function('data', 'options', 'vars', ...scope.names, code)
-    const res = fn(runtimePayload, clonedOptions, varsObj, ...scope.values)
-    return normalizeControlOptions(res) ?? fallbackOptions
-  } catch {
-    return fallbackOptions
+  const evaluated = evaluateScopedCallback(code, 'options', runtimePayload, clonedOptions, globalVars)
+  if (!evaluated.ok) return fallbackOptions
+  return normalizeControlOptions(evaluated.value) ?? fallbackOptions
+}
+
+export function withResolvedControlOptions<T extends { options: ControlOptionItem[] }>(
+  config: T,
+  bindingMode: DataBindingMode,
+  callbackCode: string | undefined,
+  runtimePayload?: unknown,
+  globalVars?: Record<string, unknown>
+): T {
+  const options = resolveControlOptionsFromCallback(
+    config.options,
+    bindingMode,
+    callbackCode,
+    runtimePayload,
+    globalVars
+  )
+  if (options === config.options) {
+    return config
+  }
+  return {
+    ...config,
+    options
   }
 }

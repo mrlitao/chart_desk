@@ -1,5 +1,6 @@
 import { BaseElement } from './BaseElement'
-import { buildScopeEntries } from '../engine/GlobalVariableRuntime'
+import { evaluateScopedCallback } from '../engine/GlobalVariableRuntime'
+import { clampIntegerValue } from '../../utils/numericInput'
 import type { TableColumnItem, TableElementConfig, TableElementSchema } from '../types/schema'
 
 export const DEFAULT_TABLE_CALLBACK = [
@@ -65,17 +66,17 @@ export class TableElement extends BaseElement<TableElementSchema> {
       cellBorderColor: cfg?.cellBorderColor,
       headBgColor: cfg?.headBgColor,
       headTextColor: cfg?.headTextColor,
-      headFontSize: cfg?.headFontSize ?? 12,
+      headFontSize: clampIntegerValue(cfg?.headFontSize, 10, 48, 12),
       headBold: cfg?.headBold ?? true,
-      rowHeight: Math.max(24, Math.floor(Number(cfg?.rowHeight ?? 36))),
+      rowHeight: clampIntegerValue(cfg?.rowHeight, 24, 240, 36),
       scrollMode:
         cfg?.scrollMode === 'smooth' || cfg?.scrollMode === 'step' ? cfg.scrollMode : 'none',
-      scrollSpeed: Math.max(10, Math.min(200, Math.floor(Number(cfg?.scrollSpeed ?? 28)))),
-      scrollIntervalMs: Math.max(500, Math.floor(Number(cfg?.scrollIntervalMs ?? 2000))),
+      scrollSpeed: clampIntegerValue(cfg?.scrollSpeed, 10, 200, 28),
+      scrollIntervalMs: clampIntegerValue(cfg?.scrollIntervalMs, 500, 60000, 2000),
       pauseOnHover: cfg?.pauseOnHover ?? true,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,
       textColor: cfg?.textColor || '#e2e8f0',
-      fontSize: cfg?.fontSize ?? 13
+      fontSize: clampIntegerValue(cfg?.fontSize, 10, 48, 13)
     }
   }
 
@@ -95,38 +96,33 @@ export class TableElement extends BaseElement<TableElementSchema> {
       rows: this.tableConfig.rows.map((r) => ({ ...r }))
     }
 
-    try {
-      const varsObj = globalVars ?? {}
-      const scope = buildScopeEntries(varsObj, ['data', 'config', 'vars'])
-      const fn = new Function('data', 'config', 'vars', ...scope.names, code)
-      const res = fn(runtimePayload, baseConfig, varsObj, ...scope.values)
-      if (Array.isArray(res)) {
-        const rows = res.filter(
-          (r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && !Array.isArray(r))
-        )
-        return { ...baseConfig, rows }
-      }
-      if (res && typeof res === 'object') {
-        const obj = res as Partial<TableElementConfig>
-        return {
-          ...baseConfig,
-          ...(Array.isArray(obj.columns) && obj.columns.length > 0
-            ? { columns: normalizeColumns(obj.columns) }
-            : {}),
-          ...(Array.isArray(obj.rows)
-            ? {
-                rows: obj.rows.filter(
-                  (r): r is Record<string, unknown> =>
-                    Boolean(r && typeof r === 'object' && !Array.isArray(r))
-                )
-              }
-            : {})
-        }
-      }
-      return baseConfig
-    } catch {
-      return baseConfig
+    const evaluated = evaluateScopedCallback(code, 'config', runtimePayload, baseConfig, globalVars)
+    if (!evaluated.ok) return baseConfig
+    const res = evaluated.value
+    if (Array.isArray(res)) {
+      const rows = res.filter(
+        (r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && !Array.isArray(r))
+      )
+      return { ...baseConfig, rows }
     }
+    if (res && typeof res === 'object') {
+      const obj = res as Partial<TableElementConfig>
+      return {
+        ...baseConfig,
+        ...(Array.isArray(obj.columns) && obj.columns.length > 0
+          ? { columns: normalizeColumns(obj.columns) }
+          : {}),
+        ...(Array.isArray(obj.rows)
+          ? {
+              rows: obj.rows.filter(
+                (r): r is Record<string, unknown> =>
+                  Boolean(r && typeof r === 'object' && !Array.isArray(r))
+              )
+            }
+          : {})
+      }
+    }
+    return baseConfig
   }
 
   public toJSON(): TableElementSchema {
