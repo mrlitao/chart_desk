@@ -1,11 +1,11 @@
 import type { PresetItem } from '@/types/schema'
 
 /**
- * Automatically scans all component folders under:
- * - src/presets/echarts/<component-name>/index.ts
- * - src/presets/text/<component-name>/index.ts
- * - src/presets/svg/<component-name>/index.ts
- * - src/presets/datav/<component-name>/index.ts
+ * Automatically scans all component folders grouped by left-panel top tabs:
+ * - src/presets/echarts/<component-name>/index.ts     (图表)
+ * - src/presets/text/<component-name>/index.ts        (文字)
+ * - src/presets/svg/<component-name>/index.ts         (SVG)
+ * - src/presets/components/<component-name>/index.ts  (组件)
  *
  * Thumbnails placed in the same folder are discovered automatically:
  *   - `*.light.(svg|png|webp|jpg)`  -> shown in light theme

@@ -377,7 +377,7 @@ function removeLayer(id: string) {
       </div>
       <Tooltip
         placement="right"
-        :content="`组件源码目录: src/presets/${activeCategory}/<组件文件夹>/index.ts（同目录放入缩略图即可自动加载）`"
+        :content="`组件源码目录: src/presets/${activeCategory === 'datav' ? 'components' : activeCategory}/<组件文件夹>/index.ts（同目录放入缩略图即可自动加载）`"
       >
         <button
           type="button"
