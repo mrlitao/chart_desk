@@ -30,15 +30,17 @@ export { FONT_FAMILY_PRESETS, DEFAULT_FONT_FAMILY, type FontPresetOption } from 
 export { PresetRegistry, type PresetItem } from './core/presets/PresetRegistry'
 export { BUILTIN_MODULAR_PRESETS } from './presets'
 
-// 4. Multi-Protocol Data Connectors (HTTP / SSE / MQTT)
+// 4. Multi-Protocol Data Connectors (HTTP / SSE / MQTT / WebSocket)
 export { DataSourceManager } from './core/datasource/DataSourceManager'
 export { BaseDataConnector, type DataListener, type ConnectorStatus } from './core/datasource/BaseDataConnector'
 export { HttpConnector } from './core/datasource/HttpConnector'
 export { SseConnector } from './core/datasource/SseConnector'
 export { MqttConnector } from './core/datasource/MqttConnector'
+export { WsConnector } from './core/datasource/WsConnector'
 export { useHTTP, createHttpSession, type HttpSessionOptions, type HttpSession } from './hooks/useHTTP.hook'
 export { useSSE, createSseSession, type SseSessionOptions, type SseSession } from './hooks/useSSE.hook'
 export { useMQTT, createMqttSession, type MqttSessionOptions, type MqttSession } from './hooks/useMQTT.hook'
+export { useWS, createWsSession, type WsSessionOptions, type WsSession } from './hooks/useWS.hook'
 
 // 5. TypeScript Schema & Interfaces
 export type * from './core/types/schema'

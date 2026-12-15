@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
-import type { TableCellBorderMode, TableElement } from '@/core/elements/TableElement'
-import type { TableScrollMode } from '@/types/schema'
+import type { TableElement } from '@/core/elements/TableElement'
+import type { TableCellBorderMode, TableScrollMode } from '@/types/schema'
 import { parseRelaxedObject } from '@/utils/jsObjectCodec'
 import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
@@ -39,7 +39,11 @@ function handleRowsJsonUpdate(raw: string) {
 }
 
 function addColumn() {
-  const nextIdx = props.element.tableConfig.columns.length + 1
+  const existingKeys = new Set(props.element.tableConfig.columns.map((c) => c.key))
+  let nextIdx = props.element.tableConfig.columns.length + 1
+  while (existingKeys.has(`col_${nextIdx}`)) {
+    nextIdx += 1
+  }
   props.element.tableConfig.columns.push({
     key: `col_${nextIdx}`,
     title: `列 ${nextIdx}`,

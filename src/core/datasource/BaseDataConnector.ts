@@ -118,12 +118,16 @@ export abstract class BaseDataConnector {
 
   public triggerMockData(): boolean {
     if (!this.config.mockDataJson?.trim()) return false
+    if (this.status !== 'connecting') {
+      this.requestCount += 1
+      this.lastRequestAt = new Date().toISOString()
+    }
     try {
       const parsed = parseRelaxedObject(this.config.mockDataJson)
       this.emitData(parsed)
       return true
     } catch (err) {
-      this.lastError = err instanceof Error ? err.message : String(err)
+      this.updateStatus('error', err instanceof Error ? err.message : String(err))
       return false
     }
   }

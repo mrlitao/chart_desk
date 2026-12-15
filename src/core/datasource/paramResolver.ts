@@ -23,7 +23,7 @@ export function parseStaticParamValue(
   const text = raw ?? ''
   if (type === 'number') {
     const n = Number(text)
-    return Number.isNaN(n) ? 0 : n
+    return Number.isFinite(n) ? n : 0
   }
   if (type === 'boolean') {
     const lower = text.trim().toLowerCase()
@@ -104,15 +104,16 @@ export function appendQueryParams(
   const search = new URLSearchParams()
   for (const [k, v] of entries) {
     if (v === null || v === undefined) continue
-    if (Array.isArray(v) || typeof v === 'object') {
-      search.set(k, JSON.stringify(v))
-    } else {
-      search.set(k, String(v))
-    }
+    search.set(k, serializeScalarOrJson(v))
   }
   const qs = search.toString()
   if (!qs) return rawUrl
-  return rawUrl.includes('?') ? `${rawUrl}&${qs}` : `${rawUrl}?${qs}`
+
+  const hashIdx = rawUrl.indexOf('#')
+  const baseUrl = hashIdx >= 0 ? rawUrl.slice(0, hashIdx) : rawUrl
+  const hashPart = hashIdx >= 0 ? rawUrl.slice(hashIdx) : ''
+  const sep = !baseUrl.includes('?') ? '?' : baseUrl.endsWith('?') || baseUrl.endsWith('&') ? '' : '&'
+  return `${baseUrl}${sep}${qs}${hashPart}`
 }
 
 export function mergeJsonBody(

@@ -1,5 +1,6 @@
 import { BaseElement } from './BaseElement'
 import { initControlOptions, withResolvedControlOptions } from './controlOptions'
+import { clampIntegerValue } from '../../utils/numericInput'
 import type { ToggleGroupElementConfig, ToggleGroupElementSchema } from '../types/schema'
 
 const DEFAULT_TOGGLE_GROUP_OPTIONS = [
@@ -28,7 +29,7 @@ export class ToggleGroupElement extends BaseElement<ToggleGroupElementSchema> {
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,
       textColor: cfg?.textColor || '#e2e8f0',
-      fontSize: cfg?.fontSize ?? 13
+      fontSize: clampIntegerValue(cfg?.fontSize, 10, 48, 13)
     }
   }
 

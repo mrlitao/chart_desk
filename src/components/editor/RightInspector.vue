@@ -323,13 +323,24 @@ function addGlobalDataSource(protocol: DataProtocol = 'http') {
               retryInterval: 5000
             }
           }
-        : {
-            mqtt: {
-              brokerUrl: 'wss://broker.emqx.io:8084/mqtt',
-              topic: 'chartdesk/custom/topic',
-              qos: 0
+        : protocol === 'ws'
+          ? {
+              ws: {
+                url: 'ws://localhost:8080/ws',
+                protocols: '',
+                sendMessage: '',
+                heartbeatInterval: 0,
+                heartbeatMessage: 'ping',
+                retryInterval: 5000
+              }
             }
-          })
+          : {
+              mqtt: {
+                brokerUrl: 'wss://broker.emqx.io:8084/mqtt',
+                topic: 'chartdesk/custom/topic',
+                qos: 0
+              }
+            })
   }
 
   props.engine.canvas.addGlobalDataSource(newSource)
@@ -620,7 +631,7 @@ function updateMultiStyle(key: string, val: any) {
             <span>全局数据协议列表</span>
             <Tooltip
               placement="top"
-              content="非必填，以数组形式管理多个数据协议；每一项仅对应一种协议，可在下方切换 HTTP / SSE / MQTT。"
+              content="非必填，以数组形式管理多个数据协议；每一项仅对应一种协议，可在下方切换 HTTP / SSE / WS / MQTT。"
             >
               <HelpCircle class="h-3.5 w-3.5 text-muted-foreground hover:text-[#22C55E] cursor-help" />
             </Tooltip>
@@ -989,7 +1000,7 @@ function updateMultiStyle(key: string, val: any) {
             :options="[
               { value: 'none', label: '静态数据', title: '使用静态 Option 数据' },
               { value: 'global', label: '全局协议池', title: '复用图纸全局数据源' },
-              { value: 'custom', label: '独立协议', title: '单独配置 HTTP / SSE / MQTT' }
+              { value: 'custom', label: '独立协议', title: '单独配置 HTTP / SSE / WS / MQTT' }
             ]"
             @update:model-value="setElementBindingMode($event as DataBindingMode)"
           />

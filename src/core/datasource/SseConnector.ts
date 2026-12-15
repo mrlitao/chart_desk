@@ -64,13 +64,16 @@ export class SseConnector extends BaseDataConnector {
           )
         : { body: undefined, contentType: undefined }
 
+    const rawRetry = Number(sseCfg.retryInterval ?? 5000)
+    const retryDelay = Number.isFinite(rawRetry) ? Math.max(500, Math.floor(rawRetry)) : 5000
+
     this.session = createSseSession({
       url: finalUrl,
       method,
       headers: sseCfg.headers || {},
       body: builtBody.body,
       contentType: builtBody.contentType,
-      retryDelay: Number(sseCfg.retryInterval ?? 10000),
+      retryDelay,
       openWhenHidden: true,
       onMessage: (rawData, eventName) => {
         if (sseCfg.eventName && eventName && eventName !== sseCfg.eventName) {

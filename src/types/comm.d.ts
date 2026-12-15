@@ -1,8 +1,8 @@
 /**
- * 多协议数据通信与 Hooks 会话类型声明（HTTP / SSE / MQTT）
+ * 多协议数据通信与 Hooks 会话类型声明（HTTP / SSE / MQTT / WebSocket）
  */
 
-export type DataProtocol = 'http' | 'sse' | 'mqtt'
+export type DataProtocol = 'http' | 'sse' | 'mqtt' | 'ws'
 
 export type DataBindingMode = 'none' | 'global' | 'custom'
 
@@ -37,6 +37,21 @@ export interface MqttProtocolConfig {
   username?: string
   password?: string
   qos?: 0 | 1 | 2
+}
+
+export interface WsProtocolConfig {
+  /** WebSocket 服务端地址 (ws:// 或 wss://，支持 mock://) */
+  url: string
+  /** 可选子协议（多个用逗号分隔） */
+  protocols?: string
+  /** 连接成功后自动发送的订阅/鉴权消息（JSON 或文本） */
+  sendMessage?: string
+  /** 心跳间隔（毫秒），0 表示不开启，开启时 >= 1000ms */
+  heartbeatInterval?: number
+  /** 心跳发送内容，默认 "ping" */
+  heartbeatMessage?: string
+  /** 断线自动重连间隔（毫秒），0 表示不自动重连，开启时 >= 500ms */
+  retryInterval?: number
 }
 
 export type DataSourceParamSource = 'static' | 'variable'
@@ -75,6 +90,7 @@ export interface DataSourceConfig {
   http?: HttpProtocolConfig
   sse?: SseProtocolConfig
   mqtt?: MqttProtocolConfig
+  ws?: WsProtocolConfig
   /** 请求传参列表（支持静态参数与全局变量/日期组件绑定变量） */
   params?: DataSourceParamItem[]
   /** Body 传参格式（仅支持请求体的方法生效）：json | form-data | x-www-form-urlencoded */
@@ -171,5 +187,23 @@ export interface MqttSessionOptions {
 export interface MqttSession {
   start: () => void
   stop: () => void
+  isRunning: () => boolean
+}
+
+export interface WsSessionOptions {
+  url: string
+  protocols?: string | string[]
+  sendMessage?: string
+  heartbeatInterval?: number
+  heartbeatMessage?: string
+  retryDelay?: number
+  onMessage: (data: string) => void
+  onStatus?: (status: CommStatus, message?: string) => void
+}
+
+export interface WsSession {
+  start: () => void
+  stop: () => void
+  send: (payload: string) => boolean
   isRunning: () => boolean
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Lock, Plus, Trash2 } from 'lucide-vue-next'
 import type { BaseBoundControlConfig, ControlOptionItem, ControlOptionValue } from '@/types/schema'
 import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
@@ -40,7 +40,9 @@ const emit = defineEmits<{
 }>()
 
 const controlTitle = computed(() => {
-  if (props.element instanceof InputElement) return '输入框'
+  if (props.element instanceof InputElement) {
+    return props.element.inputConfig.inputType === 'number' ? '数值输入框' : '文本输入框'
+  }
   if (props.element instanceof PaginationElement) return '分页器'
   if (props.element instanceof RadioGroupElement) return '单选框组'
   if (props.element instanceof TabsElement) return '选项卡'
@@ -83,32 +85,47 @@ function notifyAll() {
   emit('change')
 }
 
-function handleInputTypeChange(nextType: 'text' | 'number') {
+const inputDefaultDraft = ref<string | number>('')
+
+watch(
+  () => (props.element instanceof InputElement ? props.element.inputConfig.value : undefined),
+  (val) => {
+    if (props.element instanceof InputElement) {
+      inputDefaultDraft.value = val ?? (props.element.inputConfig.inputType === 'number' ? 0 : '')
+    }
+  },
+  { immediate: true }
+)
+
+function commitInputDefault(raw?: string | number) {
   if (!(props.element instanceof InputElement)) return
-  props.element.inputConfig.inputType = nextType
-  if (nextType === 'number') {
-    const parsed = Number(props.element.inputConfig.value)
-    props.element.inputConfig.value = Number.isFinite(parsed) ? parsed : 0
+  const source = raw !== undefined ? raw : inputDefaultDraft.value
+  let next: string | number
+  if (props.element.inputConfig.inputType === 'number') {
+    const num = Number(source)
+    next = source === '' || !Number.isFinite(num) ? 0 : num
   } else {
-    props.element.inputConfig.value = String(props.element.inputConfig.value ?? '')
+    next = String(source ?? '')
   }
-  notifyAll()
+  inputDefaultDraft.value = next
+  if (props.element.inputConfig.value !== next) {
+    props.element.inputConfig.value = next
+    notifyAll()
+  }
 }
 
-function handleInputDefaultChange(raw: string | number) {
-  if (!(props.element instanceof InputElement)) return
-  if (props.element.inputConfig.inputType === 'number') {
-    const num = Number(raw)
-    props.element.inputConfig.value = raw === '' ? 0 : Number.isFinite(num) ? num : 0
-  } else {
-    props.element.inputConfig.value = String(raw)
-  }
-  notifyAll()
+function handleInputDefaultEnter(event: KeyboardEvent) {
+  if (event.isComposing) return
+  commitInputDefault()
 }
 
 function addOption() {
   if (!optionList.value) return
-  const nextIndex = optionList.value.length + 1
+  const existingValues = new Set(optionList.value.map((o) => String(o.value)))
+  let nextIndex = optionList.value.length + 1
+  while (existingValues.has(`opt_${nextIndex}`)) {
+    nextIndex += 1
+  }
   const newItem: ControlOptionItem = {
     label: `选项 ${nextIndex}`,
     value: `opt_${nextIndex}`
@@ -219,24 +236,15 @@ function normalizePaginationNum(
     <!-- 1. Input Config -->
     <template v-if="props.element instanceof InputElement">
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">输入类型</label>
-        <SegmentedControl
-          :model-value="props.element.inputConfig.inputType"
-          :options="[
-            { value: 'text', label: '文本' },
-            { value: 'number', label: '数值' }
-          ]"
-          @update:model-value="handleInputTypeChange($event as 'text' | 'number')"
-        />
-      </div>
-
-      <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">默认值</label>
         <Input
           :type="props.element.inputConfig.inputType"
-          :model-value="props.element.inputConfig.value"
+          :model-value="inputDefaultDraft"
           :placeholder="props.element.inputConfig.placeholder"
-          @update:model-value="handleInputDefaultChange"
+          @update:model-value="inputDefaultDraft = $event"
+          @change="commitInputDefault($event)"
+          @blur="commitInputDefault()"
+          @keydown.enter="handleInputDefaultEnter"
         />
       </div>
 

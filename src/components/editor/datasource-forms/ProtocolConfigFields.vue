@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { Play, Radio, Globe, Wifi, Plus, Trash2 } from 'lucide-vue-next'
+import { ref, computed, watch } from 'vue'
+import { Play, Radio, Globe, Wifi, Zap, Plus, Trash2 } from 'lucide-vue-next'
 import type {
   DataProtocol,
   DataSourceBodyType,
@@ -13,6 +13,7 @@ import type {
 import { protocolSupportsBody } from '@/core/datasource/paramResolver'
 import { evaluateVariableCode } from '@/core/engine/GlobalVariableRuntime'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
+import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -20,6 +21,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Button from '@/components/ui/Button.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
+import VariableSelect, { type VariableSelectOption } from './VariableSelect.vue'
 import type { ProtocolConfigFieldsProps } from './types'
 
 const props = withDefaults(defineProps<ProtocolConfigFieldsProps>(), {
@@ -61,21 +63,79 @@ const displayedParams = computed(() => {
 
 const paramCapabilityLabel = computed(() => {
   if (props.source.protocol === 'mqtt') return 'Topic 模板'
+  if (props.source.protocol === 'ws') return 'Query / {{模板}}'
   return 'Query'
 })
 
-const variableSelectOptions = computed(() =>
+const variableSelectOptions = computed<VariableSelectOption[]>(() =>
   (props.globalVariables || [])
     .filter((v) => Boolean(v.name?.trim()))
-    .map((v) => {
-      const tag = v.locked ? `[组件·${v.boundElementName || '日期'}]` : '[全局]'
-      const typeLabel = evaluateVariableCode(v.valueCode).typeLabel
-      return {
-        label: `${tag} ${v.name} (${typeLabel})`,
-        value: v.name
-      }
-    })
+    .map((v) => ({
+      value: v.name,
+      name: v.name,
+      locked: Boolean(v.locked),
+      boundElementName: v.boundElementName || '日期',
+      typeLabel: evaluateVariableCode(v.valueCode).typeLabel
+    }))
 )
+
+const fieldDrafts = ref<Record<string, string>>({})
+
+watch(
+  () => props.source.id,
+  () => {
+    fieldDrafts.value = {}
+  }
+)
+
+function getDraft(key: string, fallback: string): string {
+  return fieldDrafts.value[key] ?? fallback
+}
+
+function setDraft(key: string, val: string | number) {
+  fieldDrafts.value[key] = String(val)
+}
+
+function commitDraft(
+  key: string,
+  currentVal: string,
+  apply: (next: string) => void,
+  raw?: string | number
+) {
+  const next = raw !== undefined ? String(raw) : (fieldDrafts.value[key] ?? currentVal)
+  delete fieldDrafts.value[key]
+  if (currentVal !== next) {
+    apply(next)
+    emit('change')
+  }
+}
+
+function handleDraftEnter(
+  key: string,
+  currentVal: string,
+  apply: (next: string) => void,
+  event: KeyboardEvent
+) {
+  if (event.isComposing) return
+  commitDraft(key, currentVal, apply)
+}
+
+function handleSseRetryInput(raw: string | number) {
+  if (!props.source.sse || raw === '') return
+  const res = parseIntegerInput(raw, 500)
+  if (!Number.isFinite(Number(raw))) return
+  props.source.sse.retryInterval = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeSseRetry(event?: Event | string | number) {
+  if (!props.source.sse) return
+  const next = clampIntegerValue(props.source.sse.retryInterval, 500, undefined, 5000, event)
+  if (props.source.sse.retryInterval !== next) {
+    props.source.sse.retryInterval = next
+  }
+  emit('change')
+}
 
 const STATIC_TYPE_OPTIONS = [
   { label: '文本', value: 'string' },
@@ -112,6 +172,8 @@ function addParam() {
 
 function removeParamById(id: string) {
   if (!Array.isArray(props.source.params)) return
+  delete fieldDrafts.value[`param:key:${id}`]
+  delete fieldDrafts.value[`param:static:${id}`]
   props.source.params = props.source.params.filter((p) => p.id !== id)
   normalizeParamLocations()
   emit('change')
@@ -187,11 +249,70 @@ function normalizeInterval(event?: Event | string | number) {
   emit('change')
 }
 
+function handleWsRetryInput(raw: string | number) {
+  if (!props.source.ws || raw === '') return
+  const num = Number(raw)
+  if (!Number.isFinite(num)) return
+  props.source.ws.retryInterval = num <= 0 ? 0 : Math.floor(num)
+  if (props.source.ws.retryInterval === 0 || props.source.ws.retryInterval >= 500) {
+    emit('change')
+  }
+}
+
+function normalizeWsRetry(event?: Event | string | number) {
+  if (!props.source.ws) return
+  const raw = Number(props.source.ws.retryInterval ?? 0)
+  const next = !Number.isFinite(raw) || raw <= 0 ? 0 : Math.max(500, Math.floor(raw))
+  if (props.source.ws.retryInterval !== next) {
+    props.source.ws.retryInterval = next
+  }
+  if (
+    event &&
+    typeof event === 'object' &&
+    'target' in event &&
+    event.target instanceof HTMLInputElement &&
+    event.target.value !== String(next)
+  ) {
+    event.target.value = String(next)
+  }
+  emit('change')
+}
+
+function handleWsHeartbeatInput(raw: string | number) {
+  if (!props.source.ws || raw === '') return
+  const num = Number(raw)
+  if (!Number.isFinite(num)) return
+  props.source.ws.heartbeatInterval = num <= 0 ? 0 : Math.floor(num)
+  if (props.source.ws.heartbeatInterval === 0 || props.source.ws.heartbeatInterval >= 1000) {
+    emit('change')
+  }
+}
+
+function normalizeWsHeartbeat(event?: Event | string | number) {
+  if (!props.source.ws) return
+  const raw = Number(props.source.ws.heartbeatInterval ?? 0)
+  const next = !Number.isFinite(raw) || raw <= 0 ? 0 : Math.max(1000, Math.floor(raw))
+  if (props.source.ws.heartbeatInterval !== next) {
+    props.source.ws.heartbeatInterval = next
+  }
+  if (
+    event &&
+    typeof event === 'object' &&
+    'target' in event &&
+    event.target instanceof HTMLInputElement &&
+    event.target.value !== String(next)
+  ) {
+    event.target.value = String(next)
+  }
+  emit('change')
+}
+
 function setProtocol(nextProto: DataProtocol) {
   props.source.protocol = nextProto
   if (nextProto === 'http') {
     delete props.source.sse
     delete props.source.mqtt
+    delete props.source.ws
     if (!props.source.http) {
       props.source.http = {
         url: 'mock://api/v1/metrics',
@@ -203,6 +324,7 @@ function setProtocol(nextProto: DataProtocol) {
   } else if (nextProto === 'sse') {
     delete props.source.http
     delete props.source.mqtt
+    delete props.source.ws
     if (!props.source.sse) {
       props.source.sse = {
         url: 'mock://api/v1/stream',
@@ -212,9 +334,24 @@ function setProtocol(nextProto: DataProtocol) {
         retryInterval: 5000
       }
     }
+  } else if (nextProto === 'ws') {
+    delete props.source.http
+    delete props.source.sse
+    delete props.source.mqtt
+    if (!props.source.ws) {
+      props.source.ws = {
+        url: 'ws://localhost:8080/ws',
+        protocols: '',
+        sendMessage: '',
+        heartbeatInterval: 0,
+        heartbeatMessage: 'ping',
+        retryInterval: 5000
+      }
+    }
   } else if (nextProto === 'mqtt') {
     delete props.source.http
     delete props.source.sse
+    delete props.source.ws
     if (!props.source.mqtt) {
       props.source.mqtt = {
         brokerUrl: 'wss://broker.emqx.io:8084/mqtt',
@@ -285,6 +422,7 @@ const headersText = computed({
         :options="[
           { value: 'http', label: 'HTTP', icon: Globe, title: 'HTTP / REST 接口轮询' },
           { value: 'sse', label: 'SSE', icon: Radio, title: 'SSE 实时事件流' },
+          { value: 'ws', label: 'WS', icon: Zap, title: 'WebSocket 双向长连接' },
           { value: 'mqtt', label: 'MQTT', icon: Wifi, title: 'MQTT 消息总线' }
         ]"
         @update:model-value="setProtocol($event as DataProtocol)"
@@ -338,9 +476,12 @@ const headersText = computed({
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">请求地址 (URL)</label>
         <Input
-          :model-value="props.source.http.url"
+          :model-value="getDraft('http:url', props.source.http.url)"
           placeholder="https://api.example.com/metrics"
-          @update:model-value="props.source.http.url = String($event); emit('change')"
+          @update:model-value="setDraft('http:url', $event)"
+          @change="commitDraft('http:url', props.source.http.url, (v) => (props.source.http!.url = v), $event)"
+          @blur="commitDraft('http:url', props.source.http.url, (v) => (props.source.http!.url = v))"
+          @keydown.enter="handleDraftEnter('http:url', props.source.http.url, (v) => (props.source.http!.url = v), $event)"
         />
       </div>
     </template>
@@ -362,9 +503,12 @@ const headersText = computed({
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">事件名</label>
           <Input
-            :model-value="props.source.sse.eventName || 'message'"
+            :model-value="getDraft('sse:eventName', props.source.sse.eventName || 'message')"
             placeholder="message"
-            @update:model-value="props.source.sse.eventName = String($event); emit('change')"
+            @update:model-value="setDraft('sse:eventName', $event)"
+            @change="commitDraft('sse:eventName', props.source.sse.eventName || 'message', (v) => (props.source.sse!.eventName = v), $event)"
+            @blur="commitDraft('sse:eventName', props.source.sse.eventName || 'message', (v) => (props.source.sse!.eventName = v))"
+            @keydown.enter="handleDraftEnter('sse:eventName', props.source.sse.eventName || 'message', (v) => (props.source.sse!.eventName = v), $event)"
           />
         </div>
         <div class="space-y-1">
@@ -374,19 +518,115 @@ const headersText = computed({
             min="500"
             step="500"
             :model-value="props.source.sse.retryInterval ?? 5000"
-            @update:model-value="
-              props.source.sse.retryInterval = Math.max(500, Number($event) || 5000);
-              emit('change')
-            "
+            @update:model-value="handleSseRetryInput"
+            @change="normalizeSseRetry"
+            @blur="normalizeSseRetry"
           />
         </div>
       </div>
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">服务端点 (URL)</label>
         <Input
-          :model-value="props.source.sse.url"
+          :model-value="getDraft('sse:url', props.source.sse.url)"
           placeholder="https://api.example.com/sse/stream"
-          @update:model-value="props.source.sse.url = String($event); emit('change')"
+          @update:model-value="setDraft('sse:url', $event)"
+          @change="commitDraft('sse:url', props.source.sse.url, (v) => (props.source.sse!.url = v), $event)"
+          @blur="commitDraft('sse:url', props.source.sse.url, (v) => (props.source.sse!.url = v))"
+          @keydown.enter="handleDraftEnter('sse:url', props.source.sse.url, (v) => (props.source.sse!.url = v), $event)"
+        />
+      </div>
+    </template>
+
+    <!-- WebSocket Protocol Fields -->
+    <template v-else-if="props.source.protocol === 'ws' && props.source.ws">
+      <div class="space-y-1">
+        <label class="text-sm font-medium inspector-label">服务地址 (ws/wss)</label>
+        <Input
+          :model-value="getDraft('ws:url', props.source.ws.url)"
+          placeholder="wss://api.example.com/ws"
+          @update:model-value="setDraft('ws:url', $event)"
+          @change="commitDraft('ws:url', props.source.ws.url, (v) => (props.source.ws!.url = v), $event)"
+          @blur="commitDraft('ws:url', props.source.ws.url, (v) => (props.source.ws!.url = v))"
+          @keydown.enter="handleDraftEnter('ws:url', props.source.ws.url, (v) => (props.source.ws!.url = v), $event)"
+        />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+          <label
+            class="text-sm font-medium inspector-label"
+            title="0 表示不自动重连，开启自动重连需 ≥ 500ms"
+          >
+            重连 (ms)
+          </label>
+          <Input
+            type="number"
+            min="0"
+            step="500"
+            :model-value="props.source.ws.retryInterval ?? 5000"
+            @update:model-value="handleWsRetryInput"
+            @change="normalizeWsRetry"
+            @blur="normalizeWsRetry"
+          />
+        </div>
+        <div class="space-y-1">
+          <label
+            class="text-sm font-medium inspector-label"
+            title="0 表示关闭心跳，开启心跳需 ≥ 1000ms"
+          >
+            心跳 (ms)
+          </label>
+          <Input
+            type="number"
+            min="0"
+            step="1000"
+            :model-value="props.source.ws.heartbeatInterval ?? 0"
+            @update:model-value="handleWsHeartbeatInput"
+            @change="normalizeWsHeartbeat"
+            @blur="normalizeWsHeartbeat"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">子协议 (可选)</label>
+          <Input
+            :model-value="getDraft('ws:protocols', props.source.ws.protocols || '')"
+            placeholder="例如 graphql-ws"
+            @update:model-value="setDraft('ws:protocols', $event)"
+            @change="commitDraft('ws:protocols', props.source.ws.protocols || '', (v) => (props.source.ws!.protocols = v), $event)"
+            @blur="commitDraft('ws:protocols', props.source.ws.protocols || '', (v) => (props.source.ws!.protocols = v))"
+            @keydown.enter="handleDraftEnter('ws:protocols', props.source.ws.protocols || '', (v) => (props.source.ws!.protocols = v), $event)"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-sm font-medium inspector-label">心跳内容</label>
+          <Input
+            :model-value="getDraft('ws:heartbeatMessage', props.source.ws.heartbeatMessage || 'ping')"
+            placeholder="ping"
+            @update:model-value="setDraft('ws:heartbeatMessage', $event)"
+            @change="commitDraft('ws:heartbeatMessage', props.source.ws.heartbeatMessage || 'ping', (v) => (props.source.ws!.heartbeatMessage = v), $event)"
+            @blur="commitDraft('ws:heartbeatMessage', props.source.ws.heartbeatMessage || 'ping', (v) => (props.source.ws!.heartbeatMessage = v))"
+            @keydown.enter="handleDraftEnter('ws:heartbeatMessage', props.source.ws.heartbeatMessage || 'ping', (v) => (props.source.ws!.heartbeatMessage = v), $event)"
+          />
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-medium inspector-label">连接后发送消息 (可选)</label>
+          <div class="flex items-center gap-1.5" title="连接时显示全屏 Loading 遮罩">
+            <span class="text-xs text-muted-foreground">全屏遮罩</span>
+            <Switch
+              :model-value="Boolean(props.source.loading)"
+              @update:model-value="props.source.loading = $event; emit('change')"
+            />
+          </div>
+        </div>
+        <MonacoCodeEditor
+          :model-value="props.source.ws.sendMessage || ''"
+          language="json"
+          height="78px"
+          title="编辑 WebSocket 建连发送消息 (支持 {{参数名}})"
+          @update:model-value="props.source.ws.sendMessage = $event; emit('change')"
         />
       </div>
     </template>
@@ -396,18 +636,24 @@ const headersText = computed({
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">Broker 地址 (ws/wss)</label>
         <Input
-          :model-value="props.source.mqtt.brokerUrl"
+          :model-value="getDraft('mqtt:brokerUrl', props.source.mqtt.brokerUrl)"
           placeholder="wss://broker.emqx.io:8084/mqtt"
-          @update:model-value="props.source.mqtt.brokerUrl = String($event); emit('change')"
+          @update:model-value="setDraft('mqtt:brokerUrl', $event)"
+          @change="commitDraft('mqtt:brokerUrl', props.source.mqtt.brokerUrl, (v) => (props.source.mqtt!.brokerUrl = v), $event)"
+          @blur="commitDraft('mqtt:brokerUrl', props.source.mqtt.brokerUrl, (v) => (props.source.mqtt!.brokerUrl = v))"
+          @keydown.enter="handleDraftEnter('mqtt:brokerUrl', props.source.mqtt.brokerUrl, (v) => (props.source.mqtt!.brokerUrl = v), $event)"
         />
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div class="col-span-2 space-y-1">
           <label class="text-sm font-medium inspector-label">订阅主题 (Topic)</label>
           <Input
-            :model-value="props.source.mqtt.topic"
+            :model-value="getDraft('mqtt:topic', props.source.mqtt.topic)"
             placeholder="factory/sensor/#"
-            @update:model-value="props.source.mqtt.topic = String($event); emit('change')"
+            @update:model-value="setDraft('mqtt:topic', $event)"
+            @change="commitDraft('mqtt:topic', props.source.mqtt.topic, (v) => (props.source.mqtt!.topic = v), $event)"
+            @blur="commitDraft('mqtt:topic', props.source.mqtt.topic, (v) => (props.source.mqtt!.topic = v))"
+            @keydown.enter="handleDraftEnter('mqtt:topic', props.source.mqtt.topic, (v) => (props.source.mqtt!.topic = v), $event)"
           />
         </div>
         <div class="space-y-1">
@@ -427,18 +673,24 @@ const headersText = computed({
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">用户名</label>
           <Input
-            :model-value="props.source.mqtt.username || ''"
+            :model-value="getDraft('mqtt:username', props.source.mqtt.username || '')"
             placeholder="可选"
-            @update:model-value="props.source.mqtt.username = String($event); emit('change')"
+            @update:model-value="setDraft('mqtt:username', $event)"
+            @change="commitDraft('mqtt:username', props.source.mqtt.username || '', (v) => (props.source.mqtt!.username = v), $event)"
+            @blur="commitDraft('mqtt:username', props.source.mqtt.username || '', (v) => (props.source.mqtt!.username = v))"
+            @keydown.enter="handleDraftEnter('mqtt:username', props.source.mqtt.username || '', (v) => (props.source.mqtt!.username = v), $event)"
           />
         </div>
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">密码</label>
           <Input
             type="password"
-            :model-value="props.source.mqtt.password || ''"
+            :model-value="getDraft('mqtt:password', props.source.mqtt.password || '')"
             placeholder="可选"
-            @update:model-value="props.source.mqtt.password = String($event); emit('change')"
+            @update:model-value="setDraft('mqtt:password', $event)"
+            @change="commitDraft('mqtt:password', props.source.mqtt.password || '', (v) => (props.source.mqtt!.password = v), $event)"
+            @blur="commitDraft('mqtt:password', props.source.mqtt.password || '', (v) => (props.source.mqtt!.password = v))"
+            @keydown.enter="handleDraftEnter('mqtt:password', props.source.mqtt.password || '', (v) => (props.source.mqtt!.password = v), $event)"
           />
         </div>
       </div>
@@ -517,51 +769,63 @@ const headersText = computed({
             </Button>
           </div>
 
-          <!-- Row 2: 静态时 [类型选择器 + key 输入框] 在一行；变量时 [key 输入框] -->
-          <div class="flex items-center gap-1.5 min-w-0">
-            <div
-              v-if="param.source === 'static' && (!supportsBody || activeParamTab === 'query' || currentBodyType === 'json')"
-              class="w-[76px] shrink-0"
-            >
-              <Select
-                class="h-7 text-xs"
-                :model-value="param.staticType || 'string'"
-                :options="STATIC_TYPE_OPTIONS"
-                @update:model-value="param.staticType = $event as DataSourceStaticValueType; emit('change')"
+          <!-- Row 2: Key (静态时 [类型选择器 + key 输入框] 在一行；变量时 [key 输入框]) -->
+          <div class="space-y-1">
+            <label class="block text-[11px] font-medium text-muted-foreground">Key</label>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div
+                v-if="param.source === 'static' && (!supportsBody || activeParamTab === 'query' || currentBodyType === 'json')"
+                class="w-[76px] shrink-0"
+              >
+                <Select
+                  class="h-7 text-xs"
+                  :model-value="param.staticType || 'string'"
+                  :options="STATIC_TYPE_OPTIONS"
+                  @update:model-value="param.staticType = $event as DataSourceStaticValueType; emit('change')"
+                />
+              </div>
+              <Input
+                class="h-7 min-w-0 flex-1 font-mono text-xs"
+                :model-value="getDraft(`param:key:${param.id}`, param.key)"
+                :placeholder="props.source.protocol === 'mqtt' ? '占位符名' : '参数名 (key)'"
+                @update:model-value="setDraft(`param:key:${param.id}`, $event)"
+                @change="commitDraft(`param:key:${param.id}`, param.key, (v) => (param.key = v), $event)"
+                @blur="commitDraft(`param:key:${param.id}`, param.key, (v) => (param.key = v))"
+                @keydown.enter="handleDraftEnter(`param:key:${param.id}`, param.key, (v) => (param.key = v), $event)"
               />
             </div>
-            <Input
-              class="h-7 min-w-0 flex-1 font-mono text-xs"
-              :model-value="param.key"
-              :placeholder="props.source.protocol === 'mqtt' ? '占位符名' : '参数名 (key)'"
-              @update:model-value="param.key = String($event); emit('change')"
-            />
           </div>
 
-          <!-- Row 3: 静态值输入框 / 变量选择器 独占一行 -->
-          <div class="flex items-center min-w-0">
-            <Select
-              v-if="param.source === 'variable'"
-              class="w-full min-w-0"
-              :class="isMissingVariable(param) ? 'border-destructive focus:ring-destructive' : ''"
-              :model-value="isMissingVariable(param) ? '' : param.variableName || ''"
-              :options="variableSelectOptions"
-              :placeholder="
-                isMissingVariable(param)
-                  ? `变量「${param.variableName}」不存在，请重选`
-                  : variableSelectOptions.length > 0
-                    ? '选择全局变量...'
-                    : '请先添加全局变量或日期组件'
-              "
-              @update:model-value="handleSelectParamVariable(param, String($event))"
-            />
-            <Input
-              v-else
-              class="h-7 w-full font-mono text-xs"
-              :model-value="param.staticValue || ''"
-              :placeholder="param.staticType === 'json' ? '[1, 2]' : '静态值'"
-              @update:model-value="param.staticValue = String($event); emit('change')"
-            />
+          <!-- Row 3: Value (静态值输入框 / 分组变量选择器 独占一行) -->
+          <div class="space-y-1">
+            <label class="block text-[11px] font-medium text-muted-foreground">Value</label>
+            <div class="flex items-center min-w-0">
+              <VariableSelect
+                v-if="param.source === 'variable'"
+                class="w-full min-w-0"
+                :error="isMissingVariable(param)"
+                :model-value="isMissingVariable(param) ? '' : param.variableName || ''"
+                :options="variableSelectOptions"
+                :placeholder="
+                  isMissingVariable(param)
+                    ? `变量「${param.variableName}」不存在，请重选`
+                    : variableSelectOptions.length > 0
+                      ? '选择变量...'
+                      : '请先添加全局变量或交互组件'
+                "
+                @update:model-value="handleSelectParamVariable(param, String($event))"
+              />
+              <Input
+                v-else
+                class="h-7 w-full font-mono text-xs"
+                :model-value="getDraft(`param:static:${param.id}`, param.staticValue || '')"
+                :placeholder="param.staticType === 'json' ? '[1, 2]' : '静态值'"
+                @update:model-value="setDraft(`param:static:${param.id}`, $event)"
+                @change="commitDraft(`param:static:${param.id}`, param.staticValue || '', (v) => (param.staticValue = v), $event)"
+                @blur="commitDraft(`param:static:${param.id}`, param.staticValue || '', (v) => (param.staticValue = v))"
+                @keydown.enter="handleDraftEnter(`param:static:${param.id}`, param.staticValue || '', (v) => (param.staticValue = v), $event)"
+              />
+            </div>
           </div>
         </div>
       </div>

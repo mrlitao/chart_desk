@@ -9,6 +9,7 @@ import { BaseDataConnector, type DataListener } from './BaseDataConnector'
 import { HttpConnector } from './HttpConnector'
 import { SseConnector } from './SseConnector'
 import { MqttConnector } from './MqttConnector'
+import { WsConnector } from './WsConnector'
 
 export class DataSourceManager {
   private globalConnectors = new Map<string, BaseDataConnector>()
@@ -60,6 +61,8 @@ export class DataSourceManager {
         return new SseConnector(config, onStatusChange)
       case 'mqtt':
         return new MqttConnector(config, onStatusChange)
+      case 'ws':
+        return new WsConnector(config, onStatusChange)
     }
   }
 
@@ -196,7 +199,9 @@ export class DataSourceManager {
         ? cfg.http?.url
         : cfg.protocol === 'sse'
           ? cfg.sse?.url
-          : cfg.mqtt?.brokerUrl
+          : cfg.protocol === 'ws'
+            ? cfg.ws?.url
+            : cfg.mqtt?.brokerUrl
 
     if (!url || url.startsWith('mock://')) {
       return connector.triggerMockData()

@@ -1,4 +1,5 @@
 import { BaseElement } from './BaseElement'
+import { clampIntegerValue } from '../../utils/numericInput'
 import type { DatePickerElementConfig, DatePickerElementSchema } from '../types/schema'
 import { resolveControlTheme, type ResolvedControlTheme } from './controlTheme'
 
@@ -134,7 +135,7 @@ export class DatePickerElement extends BaseElement<DatePickerElementSchema> {
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,
       textColor: cfg?.textColor || '#e2e8f0',
-      fontSize: cfg?.fontSize ?? 13
+      fontSize: clampIntegerValue(cfg?.fontSize, 10, 48, 13)
     }
   }
 

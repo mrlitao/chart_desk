@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Plus, X, Lock, Variable, AlertCircle } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import { Plus, X, Lock, Globe, Variable, AlertCircle } from 'lucide-vue-next'
 import type { GlobalVariableItem } from '@/types/schema'
 import {
   GLOBAL_VAR_COLORS,
@@ -12,6 +12,11 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Badge from '@/components/ui/Badge.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
+import {
+  COMPONENT_VAR_BADGE_CLASS,
+  GLOBAL_VAR_BADGE_CLASS,
+  getVariableTypeBadgeClass
+} from '@/utils/variableBadge'
 
 const props = defineProps<{
   variables: GlobalVariableItem[]
@@ -38,11 +43,26 @@ function handleAddVariable() {
   emit('change')
 }
 
-function handleNameInput(item: GlobalVariableItem, raw: string | number) {
+const nameDrafts = ref<Record<string, string>>({})
+
+function handleNameDraft(item: GlobalVariableItem, raw: string | number) {
   if (item.locked) return
-  const next = String(raw)
-  emit('update', item.id, { name: next })
-  emit('change')
+  nameDrafts.value[item.id] = String(raw)
+}
+
+function commitName(item: GlobalVariableItem, raw?: string | number) {
+  if (item.locked) return
+  const next = raw !== undefined ? String(raw) : (nameDrafts.value[item.id] ?? item.name)
+  delete nameDrafts.value[item.id]
+  if (item.name !== next) {
+    emit('update', item.id, { name: next })
+    emit('change')
+  }
+}
+
+function handleNameEnter(item: GlobalVariableItem, event: KeyboardEvent) {
+  if (event.isComposing) return
+  commitName(item)
 }
 
 function handleCodeUpdate(item: GlobalVariableItem, code: string) {
@@ -53,6 +73,7 @@ function handleCodeUpdate(item: GlobalVariableItem, code: string) {
 
 function handleRemove(item: GlobalVariableItem) {
   if (item.locked) return
+  delete nameDrafts.value[item.id]
   emit('remove', item.id)
   emit('change')
 }
@@ -65,8 +86,11 @@ function getCardColor(item: GlobalVariableItem, idx: number): string {
 // Memoized per-render validation & evaluation (avoids re-running `new Function` several times per card)
 const nameValidationMap = computed(() => {
   const map = new Map<string, ReturnType<typeof validateVariableName>>()
-  for (const item of props.variables) {
-    map.set(item.id, validateVariableName(item.name, props.variables, item.id))
+  const effectiveVars = props.variables.map((v) =>
+    v.id in nameDrafts.value ? { ...v, name: nameDrafts.value[v.id] } : v
+  )
+  for (const item of effectiveVars) {
+    map.set(item.id, validateVariableName(item.name, effectiveVars, item.id))
   }
   return map
 })
@@ -149,16 +173,28 @@ function getValueEval(item: GlobalVariableItem): ReturnType<typeof evaluateVaria
           <Badge
             v-if="item.locked"
             variant="secondary"
-            class="shrink-0 gap-1 text-[10px] font-medium bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30"
+            class="shrink-0 gap-1 text-[10px] font-medium border"
+            :class="COMPONENT_VAR_BADGE_CLASS"
             :title="`由组件「${item.boundElementName || '绑定组件'}」自动维护，不可在此编辑或删除`"
           >
             <Lock class="h-2.5 w-2.5" />
             <span class="max-w-[78px] truncate">{{ item.boundElementName || '组件绑定' }}</span>
           </Badge>
+          <Badge
+            v-else
+            variant="secondary"
+            class="shrink-0 gap-1 text-[10px] font-medium border"
+            :class="GLOBAL_VAR_BADGE_CLASS"
+            title="自定义全局变量"
+          >
+            <Globe class="h-2.5 w-2.5" />
+            <span>全局</span>
+          </Badge>
 
           <Badge
             :variant="getValueEval(item).ok ? 'outline' : 'destructive'"
             class="shrink-0 font-mono text-[10px] px-1.5"
+            :class="getValueEval(item).ok ? getVariableTypeBadgeClass(getValueEval(item).typeLabel) : ''"
             :title="getValueEval(item).error || getValueEval(item).typeLabel"
           >
             {{ getValueEval(item).typeLabel }}
@@ -166,12 +202,15 @@ function getValueEval(item: GlobalVariableItem): ReturnType<typeof evaluateVaria
 
           <div class="relative flex-1 min-w-0">
             <Input
-              :model-value="item.name"
+              :model-value="nameDrafts[item.id] ?? item.name"
               :disabled="Boolean(item.locked)"
               placeholder="变量名 (如 option)"
               class="h-7 font-mono text-xs bg-background/90"
               :class="!getNameValidation(item).valid ? 'border-destructive focus-visible:ring-destructive' : ''"
-              @update:model-value="handleNameInput(item, $event)"
+              @update:model-value="handleNameDraft(item, $event)"
+              @change="commitName(item, $event)"
+              @blur="commitName(item)"
+              @keydown.enter="handleNameEnter(item, $event)"
             />
           </div>
         </div>

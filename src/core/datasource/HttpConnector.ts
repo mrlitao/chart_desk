@@ -37,7 +37,10 @@ export class HttpConnector extends BaseDataConnector {
     )
 
     const rawInterval = Number(httpCfg.interval ?? 0)
-    const normalizedInterval = rawInterval <= 0 ? 0 : Math.max(500, Math.floor(rawInterval))
+    const normalizedInterval =
+      !Number.isFinite(rawInterval) || rawInterval <= 0
+        ? 0
+        : Math.max(500, Math.floor(rawInterval))
 
     this.session = createHttpSession({
       url: finalUrl,
