@@ -1,6 +1,7 @@
 import { BaseDataConnector } from './BaseDataConnector'
 import { createWsSession, type WsSession } from '@/hooks/useWS.hook'
 import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
+import { clampZeroOrMinInteger } from '@/utils/numericInput'
 import type { DataSourceConfig } from '../types/schema'
 import {
   resolveProtocolParams,
@@ -48,13 +49,8 @@ export class WsConnector extends BaseDataConnector {
     const rawSend = wsCfg.sendMessage?.trim()
     const finalSend = rawSend ? interpolateMqttTopic(rawSend, resolved.query) : undefined
 
-    const rawRetry = Number(wsCfg.retryInterval ?? 0)
-    const retryDelay =
-      !Number.isFinite(rawRetry) || rawRetry <= 0 ? 0 : Math.max(500, Math.floor(rawRetry))
-
-    const rawHb = Number(wsCfg.heartbeatInterval ?? 0)
-    const heartbeatInterval =
-      !Number.isFinite(rawHb) || rawHb <= 0 ? 0 : Math.max(1000, Math.floor(rawHb))
+    const retryDelay = clampZeroOrMinInteger(wsCfg.retryInterval, 500)
+    const heartbeatInterval = clampZeroOrMinInteger(wsCfg.heartbeatInterval, 1000)
 
     this.session = createWsSession({
       url: finalUrl,

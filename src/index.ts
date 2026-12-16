@@ -1,3 +1,4 @@
+/// <reference path="./types/global.d.ts" />
 import type { App, Plugin } from 'vue'
 import './styles/index.css'
 
@@ -15,8 +16,15 @@ export { ChartElement } from './core/elements/ChartElement'
 export { TextElement, TEXT_GRADIENT_PRESETS, type TextGradientPreset } from './core/elements/TextElement'
 export { SvgElement } from './core/elements/SvgElement'
 export { DataVElement } from './core/elements/DataVElement'
+export { DatePickerElement } from './core/elements/DatePickerElement'
+export { InputElement } from './core/elements/InputElement'
+export { PaginationElement } from './core/elements/PaginationElement'
+export { RadioGroupElement } from './core/elements/RadioGroupElement'
+export { TabsElement } from './core/elements/TabsElement'
+export { ToggleGroupElement } from './core/elements/ToggleGroupElement'
+export { TableElement } from './core/elements/TableElement'
 
-// 3. Option Merger, Themes, Fonts & Presets
+// 3. Option Merger, Themes, Fonts, Runtime Utilities & Presets
 export { OptionMerger } from './core/option/OptionMerger'
 export {
   stringifyJsObject,
@@ -24,6 +32,18 @@ export {
   formatRelaxedObjectCode,
   isUnquotedKeyAllowed
 } from './utils/jsObjectCodec'
+export {
+  buildGlobalVariableMap,
+  evaluateVariableCode,
+  validateVariableName
+} from './core/engine/GlobalVariableRuntime'
+export {
+  resolveProtocolParams,
+  appendQueryParams,
+  buildProtocolBody
+} from './core/datasource/paramResolver'
+export { useThemeMode } from './composables/useThemeMode'
+export { useGlobalLoading, showGlobalLoading, hideGlobalLoading } from './composables/useGlobalLoading'
 export { createDefaultGlobalOption } from './core/option/defaultGlobalOption'
 export { ECHARTS_THEME_PRESETS, type EChartsThemeStylePreset } from './core/option/echartsThemes'
 export { FONT_FAMILY_PRESETS, DEFAULT_FONT_FAMILY, type FontPresetOption } from './core/presets/fontPresets'

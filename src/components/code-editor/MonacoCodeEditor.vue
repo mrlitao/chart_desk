@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
           lineCount > 3
             ? {
                 maskImage: 'linear-gradient(to bottom, black 68%, transparent 100%)',
-                webkitMaskImage: 'linear-gradient(to bottom, black 68%, transparent 100%)'
+                WebkitMaskImage: 'linear-gradient(to bottom, black 68%, transparent 100%)'
               }
             : undefined
         "

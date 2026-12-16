@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { ref, getCurrentScope, onScopeDispose, type Ref } from 'vue'
 import type { HttpSessionOptions, HttpSession } from '@/types/comm'
 import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
 
@@ -165,6 +165,10 @@ export function useHTTP(getOptions: () => HttpSessionOptions): {
       session = createHttpSession(getOptionsWithStatus())
     }
     await session.fetchOnce()
+  }
+
+  if (getCurrentScope()) {
+    onScopeDispose(stop)
   }
 
   return { status, error, start, stop, fetchOnce }

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useStorage } from '@vueuse/core'
-import type { ChartDeskSchema } from '@/types/schema'
-import { ChartDeskEngine } from '@/core/engine/ChartDeskEngine'
-import { parseRelaxedObject } from '@/utils/jsObjectCodec'
-import ChartRenderer from '@/components/renderer/ChartRenderer.vue'
+import {
+  ChartRenderer,
+  ChartDeskEngine,
+  parseRelaxedObject,
+  type ChartDeskSchema
+} from '@/index'
 
 const cachedSchemaJson = useStorage<string>('chart-desk-active-schema', '')
 

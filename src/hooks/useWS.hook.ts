@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { ref, getCurrentScope, onScopeDispose, type Ref } from 'vue'
 import type { WsSessionOptions, WsSession } from '@/types/comm'
 
 export type { WsSessionOptions, WsSession }
@@ -183,6 +183,10 @@ export function useWS(getOptions: () => WsSessionOptions): {
 
   const send = (payload: string): boolean => {
     return session ? session.send(payload) : false
+  }
+
+  if (getCurrentScope()) {
+    onScopeDispose(stop)
   }
 
   return { status, error, start, stop, send }

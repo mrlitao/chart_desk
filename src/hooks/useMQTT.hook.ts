@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { ref, getCurrentScope, onScopeDispose, type Ref } from 'vue'
 import mqtt, { type MqttClient } from 'mqtt'
 import type { MqttSessionOptions, MqttSession } from '@/types/comm'
 
@@ -98,6 +98,10 @@ export function useMQTT(getOptions: () => MqttSessionOptions): {
   const stop = (): void => {
     session?.stop()
     session = null
+  }
+
+  if (getCurrentScope()) {
+    onScopeDispose(stop)
   }
 
   return { status, error, start, stop }

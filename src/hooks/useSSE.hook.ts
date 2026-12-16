@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { ref, getCurrentScope, onScopeDispose, type Ref } from "vue";
 import {
   fetchEventSource,
   EventStreamContentType,
@@ -119,6 +119,10 @@ export function useSSE(getOptions: () => SseSessionOptions): {
     session?.stop();
     session = null;
   };
+
+  if (getCurrentScope()) {
+    onScopeDispose(stop);
+  }
 
   return { status, error, start, stop };
 }

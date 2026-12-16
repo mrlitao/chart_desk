@@ -24,6 +24,7 @@ export function isUnquotedKeyAllowed(key: string): boolean {
  */
 export function stringifyJsObject(value: unknown, indent = 2): string {
   const space = ' '.repeat(Math.max(0, indent))
+  const seen = new WeakSet<object>()
 
   function formatNode(node: unknown, depth: number): string {
     if (node === null) return 'null'
@@ -35,39 +36,50 @@ export function stringifyJsObject(value: unknown, indent = 2): string {
     if (typeof node === 'string') return JSON.stringify(node)
     if (typeof node === 'function') return node.toString()
 
+    if (typeof node === 'object') {
+      if (seen.has(node)) return '"[Circular]"'
+      seen.add(node)
+    }
+
     const currentIndent = space.repeat(depth)
     const nextIndent = space.repeat(depth + 1)
 
-    if (Array.isArray(node)) {
-      if (node.length === 0) return '[]'
-      const allPrimitive = node.every(
-        (item) =>
-          item === null ||
-          typeof item === 'number' ||
-          typeof item === 'boolean' ||
-          (typeof item === 'string' && item.length <= 24)
-      )
-      if (allPrimitive && node.length <= 8) {
-        const inline = `[${node.map((item) => formatNode(item, 0)).join(', ')}]`
-        if (inline.length <= 72) return inline
+    try {
+      if (Array.isArray(node)) {
+        if (node.length === 0) return '[]'
+        const allPrimitive = node.every(
+          (item) =>
+            item === null ||
+            typeof item === 'number' ||
+            typeof item === 'boolean' ||
+            (typeof item === 'string' && item.length <= 24)
+        )
+        if (allPrimitive && node.length <= 8) {
+          const inline = `[${node.map((item) => formatNode(item, 0)).join(', ')}]`
+          if (inline.length <= 72) return inline
+        }
+        const items = node.map((item) => `${nextIndent}${formatNode(item, depth + 1)}`)
+        return `[\n${items.join(',\n')}\n${currentIndent}]`
       }
-      const items = node.map((item) => `${nextIndent}${formatNode(item, depth + 1)}`)
-      return `[\n${items.join(',\n')}\n${currentIndent}]`
-    }
 
-    if (typeof node === 'object') {
-      const entries = Object.entries(node as Record<string, unknown>).filter(
-        ([, val]) => val !== undefined
-      )
-      if (entries.length === 0) return '{}'
-      const lines = entries.map(([k, v]) => {
-        const formattedKey = isUnquotedKeyAllowed(k) ? k : JSON.stringify(k)
-        return `${nextIndent}${formattedKey}: ${formatNode(v, depth + 1)}`
-      })
-      return `{\n${lines.join(',\n')}\n${currentIndent}}`
-    }
+      if (typeof node === 'object') {
+        const entries = Object.entries(node as Record<string, unknown>).filter(
+          ([, val]) => val !== undefined
+        )
+        if (entries.length === 0) return '{}'
+        const lines = entries.map(([k, v]) => {
+          const formattedKey = isUnquotedKeyAllowed(k) ? k : JSON.stringify(k)
+          return `${nextIndent}${formattedKey}: ${formatNode(v, depth + 1)}`
+        })
+        return `{\n${lines.join(',\n')}\n${currentIndent}}`
+      }
 
-    return JSON.stringify(node) ?? 'null'
+      return JSON.stringify(node) ?? 'null'
+    } finally {
+      if (typeof node === 'object' && node !== null) {
+        seen.delete(node)
+      }
+    }
   }
 
   return formatNode(value, 0)

@@ -1,24 +1,41 @@
-import { computed, watchEffect } from 'vue'
+import { computed, watchEffect, type ComputedRef, type Ref } from 'vue'
 import { useStorage, usePreferredDark } from '@vueuse/core'
 
-const themeMode = useStorage<ThemePreference>('chart-desk-theme-preference', 'dark')
-const preferredDark = usePreferredDark()
+let themeModeRef: Ref<ThemePreference> | null = null
+let isDarkRef: ComputedRef<boolean> | null = null
+let domSyncInitialized = false
 
-const isDark = computed<boolean>(() => {
-  if (themeMode.value === 'auto') {
-    return preferredDark.value
+function ensureThemeState() {
+  if (!themeModeRef) {
+    themeModeRef = useStorage<ThemePreference>('chart-desk-theme-preference', 'dark')
   }
-  return themeMode.value === 'dark'
-})
-
-if (typeof document !== 'undefined') {
-  watchEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark.value)
-    document.documentElement.style.colorScheme = isDark.value ? 'dark' : 'light'
-  })
+  if (!isDarkRef) {
+    const preferredDark = usePreferredDark()
+    const modeRef = themeModeRef
+    isDarkRef = computed<boolean>(() => {
+      if (modeRef.value === 'auto') {
+        return preferredDark.value
+      }
+      return modeRef.value === 'dark'
+    })
+  }
+  if (!domSyncInitialized && typeof document !== 'undefined') {
+    domSyncInitialized = true
+    const darkRef = isDarkRef
+    watchEffect(() => {
+      document.documentElement.classList.toggle('dark', darkRef.value)
+      document.documentElement.style.colorScheme = darkRef.value ? 'dark' : 'light'
+    })
+  }
+  return {
+    themeMode: themeModeRef,
+    isDark: isDarkRef
+  }
 }
 
 export function useThemeMode() {
+  const { themeMode, isDark } = ensureThemeState()
+
   function setThemeMode(mode: ThemePreference) {
     themeMode.value = mode
   }

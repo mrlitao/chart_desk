@@ -13,7 +13,7 @@ import type {
 import { protocolSupportsBody } from '@/core/datasource/paramResolver'
 import { evaluateVariableCode } from '@/core/engine/GlobalVariableRuntime'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
-import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
+import { clampIntegerValue, clampZeroOrMinInteger, parseIntegerInput } from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -213,98 +213,73 @@ function normalizeParamLocations() {
       p.location = 'topic'
     } else if (!supportsBody.value && p.location === 'body') {
       p.location = 'query'
-    } else if (props.source.protocol !== 'mqtt' && p.location === 'topic') {
+    } else if (p.location === 'topic') {
       p.location = supportsBody.value ? 'body' : 'query'
     }
   }
 }
 
-function handleIntervalInput(raw: string | number) {
-  if (!props.source.http) return
+function handleZeroOrMinInput(
+  raw: string | number,
+  minPositive: number,
+  apply: (next: number) => void
+) {
   if (raw === '') return
   const num = Number(raw)
   if (!Number.isFinite(num)) return
-  props.source.http.interval = num <= 0 ? 0 : Math.floor(num)
-  if (props.source.http.interval === 0 || props.source.http.interval >= 500) {
+  const next = num <= 0 ? 0 : Math.floor(num)
+  apply(next)
+  if (next === 0 || next >= minPositive) {
     emit('change')
   }
+}
+
+function normalizeZeroOrMin(
+  currentVal: number | undefined,
+  minPositive: number,
+  apply: (next: number) => void,
+  event?: Event | string | number
+) {
+  const next = clampZeroOrMinInteger(currentVal, minPositive, event)
+  if (currentVal !== next) {
+    apply(next)
+  }
+  emit('change')
+}
+
+function handleIntervalInput(raw: string | number) {
+  if (!props.source.http) return
+  handleZeroOrMinInput(raw, 500, (v) => (props.source.http!.interval = v))
 }
 
 function normalizeInterval(event?: Event | string | number) {
   if (!props.source.http) return
-  const raw = Number(props.source.http.interval ?? 0)
-  const next = !Number.isFinite(raw) || raw <= 0 ? 0 : Math.max(500, Math.floor(raw))
-  if (props.source.http.interval !== next) {
-    props.source.http.interval = next
-  }
-  if (
-    event &&
-    typeof event === 'object' &&
-    'target' in event &&
-    event.target instanceof HTMLInputElement &&
-    event.target.value !== String(next)
-  ) {
-    event.target.value = String(next)
-  }
-  emit('change')
+  normalizeZeroOrMin(props.source.http.interval, 500, (v) => (props.source.http!.interval = v), event)
 }
 
 function handleWsRetryInput(raw: string | number) {
-  if (!props.source.ws || raw === '') return
-  const num = Number(raw)
-  if (!Number.isFinite(num)) return
-  props.source.ws.retryInterval = num <= 0 ? 0 : Math.floor(num)
-  if (props.source.ws.retryInterval === 0 || props.source.ws.retryInterval >= 500) {
-    emit('change')
-  }
+  if (!props.source.ws) return
+  handleZeroOrMinInput(raw, 500, (v) => (props.source.ws!.retryInterval = v))
 }
 
 function normalizeWsRetry(event?: Event | string | number) {
   if (!props.source.ws) return
-  const raw = Number(props.source.ws.retryInterval ?? 0)
-  const next = !Number.isFinite(raw) || raw <= 0 ? 0 : Math.max(500, Math.floor(raw))
-  if (props.source.ws.retryInterval !== next) {
-    props.source.ws.retryInterval = next
-  }
-  if (
-    event &&
-    typeof event === 'object' &&
-    'target' in event &&
-    event.target instanceof HTMLInputElement &&
-    event.target.value !== String(next)
-  ) {
-    event.target.value = String(next)
-  }
-  emit('change')
+  normalizeZeroOrMin(props.source.ws.retryInterval, 500, (v) => (props.source.ws!.retryInterval = v), event)
 }
 
 function handleWsHeartbeatInput(raw: string | number) {
-  if (!props.source.ws || raw === '') return
-  const num = Number(raw)
-  if (!Number.isFinite(num)) return
-  props.source.ws.heartbeatInterval = num <= 0 ? 0 : Math.floor(num)
-  if (props.source.ws.heartbeatInterval === 0 || props.source.ws.heartbeatInterval >= 1000) {
-    emit('change')
-  }
+  if (!props.source.ws) return
+  handleZeroOrMinInput(raw, 1000, (v) => (props.source.ws!.heartbeatInterval = v))
 }
 
 function normalizeWsHeartbeat(event?: Event | string | number) {
   if (!props.source.ws) return
-  const raw = Number(props.source.ws.heartbeatInterval ?? 0)
-  const next = !Number.isFinite(raw) || raw <= 0 ? 0 : Math.max(1000, Math.floor(raw))
-  if (props.source.ws.heartbeatInterval !== next) {
-    props.source.ws.heartbeatInterval = next
-  }
-  if (
-    event &&
-    typeof event === 'object' &&
-    'target' in event &&
-    event.target instanceof HTMLInputElement &&
-    event.target.value !== String(next)
-  ) {
-    event.target.value = String(next)
-  }
-  emit('change')
+  normalizeZeroOrMin(
+    props.source.ws.heartbeatInterval,
+    1000,
+    (v) => (props.source.ws!.heartbeatInterval = v),
+    event
+  )
 }
 
 function setProtocol(nextProto: DataProtocol) {

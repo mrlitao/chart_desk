@@ -4,6 +4,18 @@ function isPlainObject(val: unknown): val is Record<string, any> {
   return Object.prototype.toString.call(val) === '[object Object]'
 }
 
+const CARTESIAN_SERIES_TYPES = new Set([
+  'bar',
+  'line',
+  'scatter',
+  'candlestick',
+  'effectScatter',
+  'boxplot',
+  'heatmap',
+  'pictorialBar',
+  'lines'
+])
+
 export class OptionMerger {
   /**
    * Deeply clones any JSON-compatible ECharts option object.
@@ -46,24 +58,13 @@ export class OptionMerger {
     const local = this.clone(localOption)
 
     // Avoid injecting cartesian grid/axis into non-cartesian charts (like pie/radar/gauge)
-    const cartesianSeries = new Set([
-      'bar',
-      'line',
-      'scatter',
-      'candlestick',
-      'effectScatter',
-      'boxplot',
-      'heatmap',
-      'pictorialBar',
-      'lines'
-    ])
     const hasCartesian =
       'xAxis' in local ||
       'yAxis' in local ||
       (Array.isArray(local.series) &&
         local.series.some(
           (s: any) =>
-            cartesianSeries.has(s?.type) &&
+            CARTESIAN_SERIES_TYPES.has(s?.type) &&
             (!s?.coordinateSystem || s.coordinateSystem === 'cartesian2d')
         ))
 

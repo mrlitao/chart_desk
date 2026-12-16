@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, onBeforeUnmount } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { X, Maximize2, Minimize2, GripHorizontal } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
@@ -20,6 +20,14 @@ const isScreenFull = ref(false)
 const offsetX = ref(0)
 const offsetY = ref(0)
 const isDragging = ref(false)
+let stopDragListeners: (() => void) | null = null
+
+function clearDragListeners() {
+  if (stopDragListeners) {
+    stopDragListeners()
+    stopDragListeners = null
+  }
+}
 
 watch(
   () => props.open,
@@ -28,9 +36,13 @@ watch(
       offsetX.value = 0
       offsetY.value = 0
       isScreenFull.value = false
+    } else {
+      clearDragListeners()
     }
   }
 )
+
+onBeforeUnmount(clearDragListeners)
 
 function toggleScreenFull() {
   isScreenFull.value = !isScreenFull.value
@@ -57,7 +69,12 @@ function startDrag(event: MouseEvent) {
     offsetY.value = origY + (moveEvt.clientY - startY)
   }
 
+  clearDragListeners()
   const onMouseUp = () => {
+    clearDragListeners()
+  }
+
+  stopDragListeners = () => {
     isDragging.value = false
     window.removeEventListener('mousemove', onMouseMove)
     window.removeEventListener('mouseup', onMouseUp)

@@ -65,26 +65,26 @@ export function setNestedValue(
 export function getSeriesTypeBadgeClass(type?: string): string {
   switch (type) {
     case 'line':
-      return 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+      return 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
     case 'bar':
     case 'pictorialBar':
-      return 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30';
+      return 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30';
     case 'pie':
     case 'funnel':
     case 'sunburst':
-      return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+      return 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30';
     case 'scatter':
     case 'effectScatter':
-      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+      return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30';
     case 'radar':
     case 'gauge':
-      return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+      return 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30';
     case 'candlestick':
     case 'boxplot':
-      return 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+      return 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30';
     case 'heatmap':
     case 'treemap':
-      return 'bg-orange-500/15 text-orange-400 border-orange-500/30';
+      return 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30';
     default:
       return 'bg-primary/15 text-primary border-primary/30';
   }

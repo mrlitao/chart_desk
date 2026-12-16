@@ -3,6 +3,22 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import dts from 'vite-plugin-dts'
 
+const LIB_EXTERNALS = [
+  'vue',
+  'echarts',
+  'echarts-gl',
+  'monaco-editor',
+  'mqtt',
+  '@microsoft/fetch-event-source',
+  '@vueuse/core',
+  'lucide-vue-next',
+  'html-to-image',
+  'motion-v',
+  'clsx',
+  'tailwind-merge',
+  'class-variance-authority'
+]
+
 export default defineConfig(({ mode }) => {
   const isLib = mode === 'lib'
 
@@ -12,8 +28,9 @@ export default defineConfig(({ mode }) => {
       ...(isLib
         ? [
             dts({
-              include: ['src/**/*.ts', 'src/**/*.vue'],
-              exclude: ['src/playground/**', 'src/main.ts', 'src/App.vue'],
+              include: ['src/**/*.ts', 'src/**/*.d.ts', 'src/**/*.vue'],
+              exclude: ['src/playground/**'],
+              copyDtsFiles: true,
               rollupTypes: false
             })
           ]
@@ -23,7 +40,7 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@': resolve(__dirname, 'src')
       },
-      dedupe: ['echarts']
+      dedupe: ['echarts', 'vue']
     },
     optimizeDeps: {
       include: ['echarts', 'echarts-gl']
@@ -35,13 +52,12 @@ export default defineConfig(({ mode }) => {
               entry: resolve(__dirname, 'src/index.ts'),
               name: 'ChartDesk',
               fileName: (format) => (format === 'es' ? 'chart-desk.js' : 'chart-desk.cjs'),
+              cssFileName: 'chart-desk',
               formats: ['es', 'cjs']
             },
             rollupOptions: {
               external: (id) =>
-                ['vue', 'vue-router', 'monaco-editor', 'mqtt', '@microsoft/fetch-event-source'].includes(id) ||
-                id === 'echarts' ||
-                id.startsWith('echarts/'),
+                LIB_EXTERNALS.some((pkg) => id === pkg || id.startsWith(`${pkg}/`)),
               output: {
                 exports: 'named',
                 globals: {
@@ -53,6 +69,9 @@ export default defineConfig(({ mode }) => {
           }
         }
       : {
+          build: {
+            outDir: 'dist-playground'
+          },
           server: {
             port: 5173
           }

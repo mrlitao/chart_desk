@@ -104,8 +104,8 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  getCanvasModel: () => canvasModel.value,
-  getDataSourceManager: () => dataSources
+  getCanvasModel: (): CanvasModel | null => canvasModel.value as CanvasModel | null,
+  getDataSourceManager: (): DataSourceManager => dataSources
 })
 </script>
 

@@ -65,7 +65,9 @@ export function formatHexAndAlpha(hex: string, alphaPercent: number): string {
   const clamped = Math.min(100, Math.max(0, Math.round(alphaPercent)))
   if (clamped === 0) return 'transparent'
   if (clamped >= 100) return hex
-  const clean = hex.replace('#', '')
+  const raw = hex.trim().replace(/^#/, '')
+  const clean =
+    raw.length === 3 ? `${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}` : raw
   const r = parseInt(clean.slice(0, 2), 16) || 0
   const g = parseInt(clean.slice(2, 4), 16) || 0
   const b = parseInt(clean.slice(4, 6), 16) || 0

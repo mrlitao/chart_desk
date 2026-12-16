@@ -12,7 +12,7 @@ export class HistoryManager {
   public version = 0
 
   constructor(limit = 100) {
-    this.limit = limit
+    this.limit = Math.max(1, Math.floor(Number(limit) || 100))
   }
 
   public reset(schema: ChartDeskSchema): void {

@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import EditorPage from '@/playground/EditorPage.vue'
-import PreviewPage from '@/playground/PreviewPage.vue'
+import EditorPage from '../EditorPage.vue'
+import PreviewPage from '../PreviewPage.vue'
 
 export const router = createRouter({
   history: createWebHashHistory(),

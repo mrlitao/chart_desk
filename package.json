@@ -1,10 +1,27 @@
 {
   "name": "chart-desk",
   "version": "1.0.0",
-  "description": "Class-based ECharts configurator & dashboard engine for Vue 3 with HTTP/SSE/MQTT data streams and shadcn-ui style",
+  "description": "Class-based ECharts configurator & dashboard engine for Vue 3 with HTTP/SSE/WebSocket/MQTT data streams and shadcn-ui style",
+  "license": "MIT",
+  "keywords": [
+    "vue3",
+    "echarts",
+    "dashboard",
+    "chart-editor",
+    "low-code",
+    "datav",
+    "shadcn-ui",
+    "websocket",
+    "mqtt",
+    "sse"
+  ],
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "main": "./dist/chart-desk.cjs",
   "module": "./dist/chart-desk.js",
@@ -19,9 +36,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build --mode lib",
     "build:lib": "vite build --mode lib",
+    "build:playground": "vite build",
     "typecheck": "vue-tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build:lib",
     "preview": "vite preview",
     "mock:server": "node tests/mock-server.mjs",
     "test:api": "node tests/run-api-test.mjs"
@@ -35,27 +54,27 @@
     "@vueuse/core": "^12.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "echarts": "^6.0.0",
     "echarts-gl": "2.0.9",
     "html-to-image": "1.11.13",
     "lucide-vue-next": "^0.475.0",
     "monaco-editor": "^0.52.2",
     "motion-v": "^2.13.0",
     "mqtt": "^5.10.3",
-    "tailwind-merge": "^3.0.1",
-    "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
+    "tailwind-merge": "^3.0.1"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "@types/node": "^22.13.4",
     "@vitejs/plugin-vue": "^5.2.1",
     "autoprefixer": "^10.4.20",
+    "echarts": "^6.0.0",
     "postcss": "^8.5.2",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "vite-plugin-dts": "^4.5.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0",
     "vue-tsc": "^2.2.2"
   },
   "pnpm": {

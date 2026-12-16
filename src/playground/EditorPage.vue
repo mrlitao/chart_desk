@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useStorage } from '@vueuse/core'
-import type { ChartDeskSchema, ChartDeskSavePayload } from '@/core/types/schema'
-import { SchemaSerializer } from '@/core/engine/SchemaSerializer'
-import { parseRelaxedObject } from '@/utils/jsObjectCodec'
-import ChartEditor from '@/components/editor/ChartEditor.vue'
+import {
+  ChartEditor,
+  SchemaSerializer,
+  parseRelaxedObject,
+  type ChartDeskSchema,
+  type ChartDeskSavePayload
+} from '@/index'
 
 const router = useRouter()
 const cachedSchemaJson = useStorage<string>('chart-desk-active-schema', '')

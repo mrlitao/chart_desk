@@ -37,3 +37,25 @@ export function clampIntegerValue(
   }
   return next
 }
+
+/**
+ * Clamps an integer that must be either `0` (disabled / conditional) or `>= minPositive`.
+ */
+export function clampZeroOrMinInteger(
+  raw: unknown,
+  minPositive: number,
+  event?: Event | string | number
+): number {
+  const num = Number(raw ?? 0)
+  const next = !Number.isFinite(num) || num <= 0 ? 0 : Math.max(minPositive, Math.floor(num))
+  if (
+    event &&
+    typeof event === 'object' &&
+    'target' in event &&
+    event.target instanceof HTMLInputElement &&
+    event.target.value !== String(next)
+  ) {
+    event.target.value = String(next)
+  }
+  return next
+}
