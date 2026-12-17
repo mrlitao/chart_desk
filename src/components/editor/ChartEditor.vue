@@ -57,26 +57,48 @@ const jsonModalOpen = ref(false)
 const jsonEditorContent = ref('')
 const jsonModalError = ref<string | null>(null)
 const copied = ref(false)
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
 
 // Resizable Left & Right Panel Widths (with min/max constraints)
 const leftPanelWidth = ref(300)
 const rightPanelWidth = ref(400)
 const isResizingLeft = ref(false)
 const isResizingRight = ref(false)
+let stopResizeListeners: (() => void) | null = null
 
-function startResizeLeft(event: MouseEvent) {
+function clearResizeListeners() {
+  if (stopResizeListeners) {
+    stopResizeListeners()
+    stopResizeListeners = null
+  }
+}
+
+function startPanelResize(event: MouseEvent, side: 'left' | 'right') {
   event.preventDefault()
-  isResizingLeft.value = true
+  clearResizeListeners()
+  const isLeft = side === 'left'
+  if (isLeft) isResizingLeft.value = true
+  else isResizingRight.value = true
+
   const startX = event.clientX
-  const startW = leftPanelWidth.value
+  const startW = isLeft ? leftPanelWidth.value : rightPanelWidth.value
 
   const onMouseMove = (moveEvt: MouseEvent) => {
-    const nextW = startW + (moveEvt.clientX - startX)
-    leftPanelWidth.value = Math.max(240, Math.min(480, nextW))
+    const delta = moveEvt.clientX - startX
+    if (isLeft) {
+      leftPanelWidth.value = Math.max(240, Math.min(480, startW + delta))
+    } else {
+      rightPanelWidth.value = Math.max(400, Math.min(720, startW - delta))
+    }
   }
 
   const onMouseUp = () => {
+    clearResizeListeners()
+  }
+
+  stopResizeListeners = () => {
     isResizingLeft.value = false
+    isResizingRight.value = false
     window.removeEventListener('mousemove', onMouseMove)
     window.removeEventListener('mouseup', onMouseUp)
   }
@@ -85,25 +107,12 @@ function startResizeLeft(event: MouseEvent) {
   window.addEventListener('mouseup', onMouseUp)
 }
 
+function startResizeLeft(event: MouseEvent) {
+  startPanelResize(event, 'left')
+}
+
 function startResizeRight(event: MouseEvent) {
-  event.preventDefault()
-  isResizingRight.value = true
-  const startX = event.clientX
-  const startW = rightPanelWidth.value
-
-  const onMouseMove = (moveEvt: MouseEvent) => {
-    const nextW = startW - (moveEvt.clientX - startX)
-    rightPanelWidth.value = Math.max(400, Math.min(720, nextW))
-  }
-
-  const onMouseUp = () => {
-    isResizingRight.value = false
-    window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('mouseup', onMouseUp)
-  }
-
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseup', onMouseUp)
+  startPanelResize(event, 'right')
 }
 
 const currentSchema = computed<ChartDeskSchema>(() => {
@@ -195,8 +204,10 @@ async function copyJsonToClipboard() {
   try {
     await navigator.clipboard.writeText(jsonEditorContent.value)
     copied.value = true
-    setTimeout(() => {
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
       copied.value = false
+      copiedTimer = null
     }, 1800)
   } catch {
     // ignore
@@ -231,6 +242,9 @@ function handleJsonFileUpload(event: Event) {
       jsonModalError.value = err instanceof Error ? err.message : '无效的 JSON 文件'
     }
   }
+  reader.onerror = () => {
+    jsonModalError.value = '读取 JSON 文件失败'
+  }
   reader.readAsText(file)
   input.value = ''
 }
@@ -246,7 +260,11 @@ watch(
   () => props.initialSchema,
   (newSchema) => {
     if (newSchema) {
-      engineInstance.loadJSON(newSchema)
+      try {
+        engineInstance.loadJSON(newSchema)
+      } catch (err) {
+        console.error('[ChartDesk] Failed to load initialSchema in ChartEditor:', err)
+      }
     }
   }
 )
@@ -265,6 +283,11 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearResizeListeners()
+  if (copiedTimer) {
+    clearTimeout(copiedTimer)
+    copiedTimer = null
+  }
   window.removeEventListener('keydown', handleGlobalEditorKeyDown)
   if (!props.engine) {
     engineInstance.dispose()

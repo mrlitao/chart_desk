@@ -1,35 +1,37 @@
-import { computed, watchEffect, type ComputedRef, type Ref } from 'vue'
+import { computed, effectScope, watchEffect, type ComputedRef, type EffectScope, type Ref } from 'vue'
 import { useStorage, usePreferredDark } from '@vueuse/core'
 
+let themeScope: EffectScope | null = null
 let themeModeRef: Ref<ThemePreference> | null = null
 let isDarkRef: ComputedRef<boolean> | null = null
-let domSyncInitialized = false
 
 function ensureThemeState() {
-  if (!themeModeRef) {
-    themeModeRef = useStorage<ThemePreference>('chart-desk-theme-preference', 'dark')
-  }
-  if (!isDarkRef) {
-    const preferredDark = usePreferredDark()
-    const modeRef = themeModeRef
-    isDarkRef = computed<boolean>(() => {
-      if (modeRef.value === 'auto') {
-        return preferredDark.value
+  if (!themeScope) {
+    // Detached scope prevents the first calling component's unmount from disposing
+    // the singleton storage/media-query/DOM watchers.
+    themeScope = effectScope(true)
+    themeScope.run(() => {
+      const modeRef = useStorage<ThemePreference>('chart-desk-theme-preference', 'dark')
+      const preferredDark = usePreferredDark()
+      const darkRef = computed<boolean>(() => {
+        if (modeRef.value === 'auto') {
+          return preferredDark.value
+        }
+        return modeRef.value === 'dark'
+      })
+      if (typeof document !== 'undefined') {
+        watchEffect(() => {
+          document.documentElement.classList.toggle('dark', darkRef.value)
+          document.documentElement.style.colorScheme = darkRef.value ? 'dark' : 'light'
+        })
       }
-      return modeRef.value === 'dark'
-    })
-  }
-  if (!domSyncInitialized && typeof document !== 'undefined') {
-    domSyncInitialized = true
-    const darkRef = isDarkRef
-    watchEffect(() => {
-      document.documentElement.classList.toggle('dark', darkRef.value)
-      document.documentElement.style.colorScheme = darkRef.value ? 'dark' : 'light'
+      themeModeRef = modeRef
+      isDarkRef = darkRef
     })
   }
   return {
-    themeMode: themeModeRef,
-    isDark: isDarkRef
+    themeMode: themeModeRef!,
+    isDark: isDarkRef!
   }
 }
 

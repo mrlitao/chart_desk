@@ -14,7 +14,14 @@ const activeSchema = computed<ChartDeskSchema>(() => {
   if (cachedSchemaJson.value) {
     try {
       const parsed = parseRelaxedObject<ChartDeskSchema>(cachedSchemaJson.value)
-      if (parsed && typeof parsed === 'object' && parsed.canvas) {
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
+        parsed.canvas &&
+        typeof parsed.canvas === 'object' &&
+        !Array.isArray(parsed.canvas)
+      ) {
         return parsed
       }
     } catch {

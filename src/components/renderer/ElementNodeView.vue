@@ -20,6 +20,8 @@ import { TableElement } from '@/core/elements/TableElement'
 import { resolveControlTheme } from '@/core/elements/controlTheme'
 import type { BoundControlElementInstance } from '@/core/engine/CanvasModel'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
+import { sanitizeSvgMarkup } from '@/utils/svg'
+import { clampNumber } from '@/utils/unit'
 import DatePickerView from '@/components/ui/DatePickerView.vue'
 import InputControlView from '@/components/ui/InputControlView.vue'
 import PaginationControlView from '@/components/ui/PaginationControlView.vue'
@@ -108,8 +110,10 @@ function hasDeletedKeysOrShrunkArrays(prev: unknown, next: unknown): boolean {
   return false
 }
 let resizeObserver: ResizeObserver | null = null
+let resizeRafId: number | null = null
 let unsubscribeData: (() => void) | null = null
 let clockTimer: ReturnType<typeof setInterval> | null = null
+let renderSeq = 0
 
 const runtimePayload = ref<unknown>(undefined)
 const currentNow = ref<Date>(new Date())
@@ -244,10 +248,7 @@ const textInlineStyle = computed(() => {
 
 const sanitizedElementSvg = computed(() => {
   if (!(props.element instanceof SvgElement)) return ''
-  const raw = props.element.svgConfig.svgContent || ''
-  return raw
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  return sanitizeSvgMarkup(props.element.svgConfig.svgContent)
 })
 
 const svgInlineStyle = computed(() => {
@@ -267,7 +268,9 @@ function setupClockTimer() {
   }
   if (props.element instanceof TextElement && props.element.textConfig.isDateTime) {
     currentNow.value = new Date()
-    const interval = Math.max(200, Number(props.element.textConfig.refreshInterval || 1000))
+    const interval = Math.floor(
+      clampNumber(props.element.textConfig.refreshInterval, 200, 3_600_000, 1000)
+    )
     clockTimer = setInterval(() => {
       currentNow.value = new Date()
     }, interval)
@@ -276,9 +279,20 @@ function setupClockTimer() {
 
 let disposed = false
 
+function scheduleChartResize() {
+  if (disposed || resizeRafId !== null) return
+  resizeRafId = requestAnimationFrame(() => {
+    resizeRafId = null
+    if (!disposed) {
+      chartInstance?.resize()
+    }
+  })
+}
+
 async function renderChart() {
   if (!(props.element instanceof ChartElement)) return
   if (!chartDomRef.value) return
+  const seq = ++renderSeq
 
   const finalOption = props.element.resolveOption(
     props.globalOption,
@@ -294,7 +308,7 @@ async function renderChart() {
   }
   propagateBaseTextStyle(finalOption)
   await ensureEchartsExtensions(finalOption)
-  if (disposed || !chartDomRef.value) return
+  if (disposed || seq !== renderSeq || !chartDomRef.value) return
   const targetRenderer = props.element.renderer || 'canvas'
   if (chartInstance && activeRenderer !== targetRenderer) {
     chartInstance.dispose()
@@ -350,11 +364,7 @@ onMounted(() => {
 
   if (props.element instanceof ChartElement && chartDomRef.value) {
     resizeObserver = new ResizeObserver(() => {
-      requestAnimationFrame(() => {
-        if (!disposed) {
-          chartInstance?.resize()
-        }
-      })
+      scheduleChartResize()
     })
     resizeObserver.observe(chartDomRef.value)
   }
@@ -399,11 +409,7 @@ watch(
   () => [props.element.style.padding, props.element.style.borderConfig],
   () => {
     if (props.element instanceof ChartElement) {
-      requestAnimationFrame(() => {
-        if (!disposed) {
-          chartInstance?.resize()
-        }
-      })
+      scheduleChartResize()
     }
   },
   { deep: true }
@@ -411,6 +417,10 @@ watch(
 
 onBeforeUnmount(() => {
   disposed = true
+  if (resizeRafId !== null) {
+    cancelAnimationFrame(resizeRafId)
+    resizeRafId = null
+  }
   if (clockTimer) {
     clearInterval(clockTimer)
     clockTimer = null

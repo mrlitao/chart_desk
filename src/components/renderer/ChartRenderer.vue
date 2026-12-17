@@ -26,8 +26,8 @@ const canvasModel = ref<CanvasModel>(new CanvasModel())
 function loadFromSchema(raw: ChartDeskSchema | string) {
   if (!raw) return
   try {
-    dataSources.disposeAll()
     const model = serializer.deserialize(raw)
+    dataSources.disposeAll()
     canvasModel.value = model
     dataSources.setVariableResolver(() =>
       buildGlobalVariableMap(canvasModel.value.globalVariables)

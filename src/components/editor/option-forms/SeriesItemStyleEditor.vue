@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesItemStyleConfig } from '@/types/schema'
 import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { clampNumber } from '@/utils/unit'
 import { VISUAL_LINE_TYPE_OPTIONS } from '@/libs/visualOptions'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
@@ -131,7 +132,7 @@ const customItemStyleCode = computed({
           :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
           :step="0.5"
-          @update:model-value="updateField('borderWidth', Math.max(0, Number($event) || 0))"
+          @update:model-value="updateField('borderWidth', clampNumber($event, 0, 50, 0))"
         />
       </div>
       <div class="space-y-1 min-w-0">
@@ -157,7 +158,7 @@ const customItemStyleCode = computed({
           unit="px"
           :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
-          @update:model-value="updateField('borderRadius', Math.max(0, Number($event) || 0))"
+          @update:model-value="updateField('borderRadius', clampNumber($event, 0, 200, 0))"
         />
       </div>
       <div class="space-y-1 min-w-0">
@@ -170,7 +171,7 @@ const customItemStyleCode = computed({
           min="0"
           max="1"
           :model-value="props.modelValue?.opacity ?? 1"
-          @update:model-value="updateField('opacity', Math.min(1, Math.max(0, Number($event))))"
+          @update:model-value="updateField('opacity', clampNumber($event, 0, 1, 1))"
         />
       </div>
     </div>
@@ -194,7 +195,7 @@ const customItemStyleCode = computed({
           type="number"
           min="0"
           :model-value="props.modelValue?.shadowBlur ?? 0"
-          @update:model-value="updateField('shadowBlur', Math.max(0, Number($event) || 0))"
+          @update:model-value="updateField('shadowBlur', clampNumber($event, 0, 100, 0))"
         />
       </div>
     </div>

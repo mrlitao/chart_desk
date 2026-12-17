@@ -6,6 +6,7 @@ import {
   LABEL_LAYOUT_MOVE_OVERLAP_OPTIONS,
   PX_ONLY_UNIT_OPTIONS
 } from '@/libs/options'
+import { clampNumber } from '@/utils/unit'
 import {
   VISUAL_TEXT_ALIGN_OPTIONS,
   VISUAL_VERTICAL_ALIGN_OPTIONS
@@ -137,7 +138,12 @@ function clearLabelLayout() {
               max="360"
               :model-value="props.modelValue?.rotate ?? ''"
               placeholder="默认不旋转"
-              @update:model-value="updateField('rotate', $event === '' ? undefined : Number($event))"
+              @update:model-value="
+                updateField(
+                  'rotate',
+                  String($event).trim() === '' ? undefined : clampNumber($event, -360, 360, 0)
+                )
+              "
             />
           </div>
         </div>
@@ -259,7 +265,7 @@ function clearLabelLayout() {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="8"
-              @update:model-value="updateField('fontSize', Math.max(8, Number($event) || 12))"
+              @update:model-value="updateField('fontSize', clampNumber($event, 8, 72, 12))"
             />
           </div>
         </div>

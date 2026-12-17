@@ -17,7 +17,7 @@ export class SseConnector extends BaseDataConnector {
     super(config, onStatusChange)
   }
 
-  public loadingRelease: (() => void) | null = null
+  private loadingRelease: (() => void) | null = null
 
   public connect(): void {
     this.disconnect()
@@ -28,11 +28,11 @@ export class SseConnector extends BaseDataConnector {
       this.updateStatus('connecting')
       this.triggerMockData()
       const retry = Number(sseCfg?.retryInterval ?? 0)
-      if (retry >= 1000 && this.config.mockDataJson) {
+      if (Number.isFinite(retry) && retry >= 1000 && this.config.mockDataJson) {
         this.mockInterval = setInterval(() => {
           this.updateStatus('connecting')
           this.triggerMockData()
-        }, retry)
+        }, Math.floor(retry))
       }
       return
     }
@@ -79,11 +79,7 @@ export class SseConnector extends BaseDataConnector {
         if (sseCfg.eventName && eventName && eventName !== sseCfg.eventName) {
           return
         }
-        try {
-          this.emitData(JSON.parse(rawData))
-        } catch {
-          this.emitData(rawData)
-        }
+        this.emitRawText(rawData)
       },
       onStatus: (next, message) => {
         if (next === 'connected' || next === 'error' || next === 'closed') {
@@ -110,9 +106,6 @@ export class SseConnector extends BaseDataConnector {
       this.session.stop()
       this.session = null
     }
-    if (this.status !== 'idle') {
-      this.status = 'idle'
-      this.onStatusChange?.()
-    }
+    this.resetStatusToIdle()
   }
 }

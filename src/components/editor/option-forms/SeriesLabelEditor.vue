@@ -73,7 +73,7 @@ function updateOffset(idx: 0 | 1, val: number) {
   const cur = Array.isArray(props.modelValue?.offset)
     ? [...props.modelValue.offset]
     : [0, 0]
-  cur[idx] = Number.isNaN(val) ? 0 : val
+  cur[idx] = Number.isFinite(val) ? val : 0
   updateField('offset', [Number(cur[0]) || 0, Number(cur[1]) || 0])
 }
 </script>

@@ -158,6 +158,7 @@ const marqueeRect = computed(() => {
 })
 
 function clampScale(val: number): number {
+  if (!Number.isFinite(val)) return 1
   return Math.max(0.25, Math.min(2.5, Number(val.toFixed(2))))
 }
 
@@ -268,14 +269,9 @@ function startPanDrag(event: MouseEvent) {
     panY.value = Math.round(origPanY + (moveEvt.clientY - startY))
   }
 
-  const onMouseUp = () => {
+  trackWindowPointer(onMouseMove, () => {
     isPanning.value = false
-    window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('mouseup', onMouseUp)
-  }
-
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseup', onMouseUp)
+  })
 }
 
 // Viewport outer wrapper mousedown (always allows panning or deselecting)
@@ -307,18 +303,13 @@ function handleViewportMouseDown(event: MouseEvent) {
       }
     }
 
-    const onMouseUp = () => {
+    trackWindowPointer(onMouseMove, () => {
       isPanning.value = false
-      window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup', onMouseUp)
       if (!moved) {
         props.engine.selection.selectCanvas()
         emit('change')
       }
-    }
-
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup', onMouseUp)
+    })
   }
 }
 
@@ -349,9 +340,6 @@ function handleStageMouseDown(event: MouseEvent) {
   }
 
   const onMouseUp = () => {
-    window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('mouseup', onMouseUp)
-
     const rect = marqueeRect.value
     marquee.value.active = false
 
@@ -409,8 +397,7 @@ function handleStageMouseDown(event: MouseEvent) {
     emit('change')
   }
 
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseup', onMouseUp)
+  trackWindowPointer(onMouseMove, onMouseUp)
 }
 
 // Element click / drag move
@@ -605,17 +592,12 @@ function handleElementMouseDown(event: MouseEvent, elementId: string) {
     emit('change')
   }
 
-  const onMouseUp = () => {
+  trackWindowPointer(onMouseMove, () => {
     guideLines.value = { vertical: [], horizontal: [] }
-    window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('mouseup', onMouseUp)
     if (hasMoved) {
       emit('change')
     }
-  }
-
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseup', onMouseUp)
+  })
 }
 
 // 8-direction resize handle drag
@@ -686,14 +668,9 @@ function handleResizeMouseDown(event: MouseEvent, elementId: string, dir: Resize
     emit('change')
   }
 
-  const onMouseUp = () => {
-    window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('mouseup', onMouseUp)
+  trackWindowPointer(onMouseMove, () => {
     emit('change')
-  }
-
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseup', onMouseUp)
+  })
 }
 
 function handleDrop(event: DragEvent) {
@@ -1016,7 +993,31 @@ onMounted(() => {
   })
 })
 
+const activePointerCleanups = new Set<() => void>()
+
+function trackWindowPointer(
+  onMove: (e: MouseEvent) => void,
+  onUp: (e: MouseEvent) => void
+): () => void {
+  const cleanup = () => {
+    window.removeEventListener('mousemove', onMove)
+    window.removeEventListener('mouseup', handleUp)
+    activePointerCleanups.delete(cleanup)
+  }
+  const handleUp = (e: MouseEvent) => {
+    cleanup()
+    onUp(e)
+  }
+  activePointerCleanups.add(cleanup)
+  window.addEventListener('mousemove', onMove)
+  window.addEventListener('mouseup', handleUp)
+  return cleanup
+}
+
 onBeforeUnmount(() => {
+  for (const cleanup of Array.from(activePointerCleanups)) {
+    cleanup()
+  }
   window.removeEventListener('keydown', handleKeyDown)
   window.removeEventListener('keyup', handleKeyUp)
   window.removeEventListener('blur', handleWindowBlur)

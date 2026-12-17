@@ -1,4 +1,5 @@
 import type { ChartDeskSchema } from '../types/schema'
+import { clampNumber } from '../../utils/unit'
 
 /**
  * Snapshot based undo/redo history. Stores serialized schema strings and
@@ -12,7 +13,7 @@ export class HistoryManager {
   public version = 0
 
   constructor(limit = 100) {
-    this.limit = Math.max(1, Math.floor(Number(limit) || 100))
+    this.limit = Math.floor(clampNumber(limit, 1, 500, 100))
   }
 
   public reset(schema: ChartDeskSchema): void {

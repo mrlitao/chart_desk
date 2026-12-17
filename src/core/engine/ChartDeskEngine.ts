@@ -250,24 +250,28 @@ export class ChartDeskEngine {
     const targets = this.selectedElements
     if (targets.length === 0) return
     this.alignment.alignToCanvas(targets, direction, this.getUnitContext())
+    this.commitHistory()
   }
 
   public alignSelectedElements(direction: AlignDirection): void {
     const targets = this.selectedElements
     if (targets.length < 2) return
     this.alignment.alignElements(targets, direction, this.getUnitContext())
+    this.commitHistory()
   }
 
   public distributeSelectedElements(direction: DistributeDirection): void {
     const targets = this.selectedElements
     if (targets.length < 3) return
     this.alignment.distributeElements(targets, direction, this.getUnitContext())
+    this.commitHistory()
   }
 
   public matchSelectedElementsSize(direction: MatchSizeDirection): void {
     const targets = this.selectedElements
     if (targets.length < 2) return
     this.alignment.matchSize(targets, direction, this.getUnitContext())
+    this.commitHistory()
   }
 
   public copySelected(): number {
@@ -453,13 +457,16 @@ export class ChartDeskEngine {
   }
 
   public loadJSON(input: string | ChartDeskSchema): void {
+    // Validate & deserialize first so malformed input never tears down active connections
+    const nextCanvas = this.serializer.deserialize(input)
     this.dataSources.disposeAll()
-    this.canvas = this.serializer.deserialize(input)
+    this.canvas = nextCanvas
     for (const el of this.canvas.elements) {
       this.ensureBoundVariableForElement(el)
     }
     this.selection.selectCanvas()
     this.syncDataSources()
+    this.commitHistory()
   }
 
   public dispose(): void {

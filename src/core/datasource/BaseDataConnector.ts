@@ -100,6 +100,21 @@ export abstract class BaseDataConnector {
     }
   }
 
+  protected resetStatusToIdle(): void {
+    if (this.status !== 'idle') {
+      this.status = 'idle'
+      this.onStatusChange?.()
+    }
+  }
+
+  protected emitRawText(rawText: string): void {
+    try {
+      this.emitData(JSON.parse(rawText))
+    } catch {
+      this.emitData(rawText)
+    }
+  }
+
   public emitData(payload: unknown): void {
     this.lastPayload = payload
     this.lastError = null

@@ -20,10 +20,11 @@ export class SelectionManager {
   }
 
   public selectSingle(id: string): void {
-    this.selectedIds = [id]
+    this.selectedIds = id ? [id] : []
   }
 
   public toggleSelection(id: string): void {
+    if (!id) return
     if (this.selectedIds.includes(id)) {
       this.selectedIds = this.selectedIds.filter((item) => item !== id)
     } else {

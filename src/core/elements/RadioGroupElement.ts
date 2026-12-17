@@ -1,5 +1,9 @@
 import { BaseElement } from './BaseElement'
-import { initControlOptions, withResolvedControlOptions } from './controlOptions'
+import {
+  initControlOptions,
+  isValidControlOptionValue,
+  withResolvedControlOptions
+} from './controlOptions'
 import { clampIntegerValue } from '../../utils/numericInput'
 import type { RadioGroupElementConfig, RadioGroupElementSchema } from '../types/schema'
 
@@ -24,7 +28,7 @@ export class RadioGroupElement extends BaseElement<RadioGroupElementSchema> {
     this.radioGroupConfig = {
       options,
       direction: cfg?.direction === 'vertical' ? 'vertical' : 'horizontal',
-      value: cfg?.value !== undefined ? cfg.value : options[0].value,
+      value: isValidControlOptionValue(cfg?.value) ? cfg.value : options[0].value,
       boundVariableId: cfg?.boundVariableId,
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,

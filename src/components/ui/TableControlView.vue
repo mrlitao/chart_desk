@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import type { EChartsOptionRecord, TableElementConfig } from '@/types/schema'
 import { resolveControlTheme } from '@/core/elements/controlTheme'
+import { clampNumber } from '@/utils/unit'
 
 const props = withDefaults(
   defineProps<{
@@ -32,8 +33,9 @@ let stepAnimId: number | null = null
 let resizeObserver: ResizeObserver | null = null
 let lastFrameTime = 0
 let virtualScrollTop = 0
+let isUnmounted = false
 
-const rowHeight = computed(() => Math.max(24, Number(props.config.rowHeight) || 36))
+const rowHeight = computed(() => clampNumber(props.config.rowHeight, 24, 240, 36))
 
 const resolvedBorderColor = computed(() => {
   return props.config.cellBorderColor || theme.value.borderColor
@@ -150,7 +152,7 @@ function startScrolling() {
       lastFrameTime = now
 
       if (!(props.config.pauseOnHover && isHovered.value && props.interactive) && halfHeight.value > 0) {
-        const speed = Math.max(10, Number(props.config.scrollSpeed) || 28)
+        const speed = clampNumber(props.config.scrollSpeed, 10, 200, 28)
         virtualScrollTop += speed * dt
         if (virtualScrollTop >= halfHeight.value) {
           virtualScrollTop -= halfHeight.value
@@ -166,7 +168,7 @@ function startScrolling() {
   }
 
   if (props.config.scrollMode === 'step') {
-    const intervalMs = Math.max(500, Number(props.config.scrollIntervalMs) || 2000)
+    const intervalMs = clampNumber(props.config.scrollIntervalMs, 500, 60000, 2000)
     stepTimer = setInterval(() => {
       if (props.config.pauseOnHover && isHovered.value && props.interactive) return
       animateStepBy(rowHeight.value)
@@ -174,8 +176,19 @@ function startScrolling() {
   }
 }
 
+function observeViewport(el: HTMLElement | null) {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  if (!el || isUnmounted) return
+  resizeObserver = new ResizeObserver(() => {
+    refreshAndRestart()
+  })
+  resizeObserver.observe(el)
+}
+
 function refreshAndRestart() {
   nextTick(() => {
+    if (isUnmounted) return
     measureOverflow()
     if (!isLooping.value && viewportRef.value) {
       viewportRef.value.scrollTop = 0
@@ -185,17 +198,17 @@ function refreshAndRestart() {
   })
 }
 
+watch(viewportRef, (el) => {
+  observeViewport(el)
+})
+
 onMounted(() => {
+  observeViewport(viewportRef.value)
   refreshAndRestart()
-  if (viewportRef.value) {
-    resizeObserver = new ResizeObserver(() => {
-      refreshAndRestart()
-    })
-    resizeObserver.observe(viewportRef.value)
-  }
 })
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   stopScrolling()
   resizeObserver?.disconnect()
   resizeObserver = null
@@ -230,7 +243,13 @@ watch(
 
 function formatCell(val: unknown): string {
   if (val === null || val === undefined) return '—'
-  if (typeof val === 'object') return JSON.stringify(val)
+  if (typeof val === 'object') {
+    try {
+      return JSON.stringify(val)
+    } catch {
+      return String(val)
+    }
+  }
   return String(val)
 }
 

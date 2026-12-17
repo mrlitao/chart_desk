@@ -30,10 +30,11 @@ function parseValue(raw: string): number | string {
   if (props.valueType === 'string') return raw
   if (props.valueType === 'number') {
     const num = trimmed === '' ? 0 : Number(trimmed)
-    return Number.isNaN(num) ? 0 : clampNumber(num)
+    return Number.isFinite(num) ? clampNumber(num) : 0
   }
-  if (trimmed !== '' && !Number.isNaN(Number(trimmed))) {
-    return clampNumber(Number(trimmed))
+  const parsed = Number(trimmed)
+  if (trimmed !== '' && Number.isFinite(parsed)) {
+    return clampNumber(parsed)
   }
   return trimmed
 }

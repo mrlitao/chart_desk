@@ -22,21 +22,29 @@ const thumbModules = import.meta.glob<string>(
   { eager: true, import: 'default' }
 )
 
+interface FolderThumbs {
+  light?: string
+  dark?: string
+  plain?: string
+}
+
+const thumbsByFolder = new Map<string, FolderThumbs>()
+for (const [imgPath, url] of Object.entries(thumbModules)) {
+  const folderPrefix = imgPath.slice(0, imgPath.lastIndexOf('/') + 1)
+  const entry = thumbsByFolder.get(folderPrefix) ?? {}
+  const name = imgPath.toLowerCase()
+  if (name.includes('.dark.')) entry.dark = url
+  else if (name.includes('.light.')) entry.light = url
+  else entry.plain = entry.plain ?? url
+  thumbsByFolder.set(folderPrefix, entry)
+}
+
 export const BUILTIN_MODULAR_PRESETS: PresetItem[] = Object.entries(modules)
   .map(([modPath, mod]): PresetItem | null => {
     const rawItem = mod.default || mod.preset
     if (!rawItem || !rawItem.key || !rawItem.category) return null
     const folderPrefix = modPath.slice(0, modPath.lastIndexOf('/') + 1)
-    let light: string | undefined
-    let dark: string | undefined
-    let plain: string | undefined
-    for (const [imgPath, url] of Object.entries(thumbModules)) {
-      if (!imgPath.startsWith(folderPrefix)) continue
-      const name = imgPath.toLowerCase()
-      if (name.includes('.dark.')) dark = url
-      else if (name.includes('.light.')) light = url
-      else plain = plain ?? url
-    }
+    const { light, dark, plain } = thumbsByFolder.get(folderPrefix) ?? {}
     return {
       ...rawItem,
       thumbnail: rawItem.thumbnail || plain || light || dark,

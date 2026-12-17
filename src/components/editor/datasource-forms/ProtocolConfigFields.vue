@@ -133,8 +133,8 @@ function normalizeSseRetry(event?: Event | string | number) {
   const next = clampIntegerValue(props.source.sse.retryInterval, 500, undefined, 5000, event)
   if (props.source.sse.retryInterval !== next) {
     props.source.sse.retryInterval = next
+    emit('change')
   }
-  emit('change')
 }
 
 const STATIC_TYPE_OPTIONS = [
@@ -243,8 +243,8 @@ function normalizeZeroOrMin(
   const next = clampZeroOrMinInteger(currentVal, minPositive, event)
   if (currentVal !== next) {
     apply(next)
+    emit('change')
   }
-  emit('change')
 }
 
 function handleIntervalInput(raw: string | number) {

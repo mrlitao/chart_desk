@@ -408,8 +408,9 @@ function updateField<K extends keyof ContainerBorderConfig>(
             type="number"
             step="0.5"
             min="0.5"
+            max="60"
             :model-value="props.modelValue.duration ?? 3"
-            @update:model-value="updateField('duration', Math.max(0.5, Number($event) || 3))"
+            @update:model-value="updateField('duration', clampNumber($event, 0.5, 60, 3))"
           />
         </div>
         <div

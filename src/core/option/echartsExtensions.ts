@@ -21,28 +21,37 @@ export const DEMO_GEOJSON = {
   }))
 }
 
-function collectSeriesTypes(option: EChartsOptionRecord): string[] {
-  const s = option.series
-  const list = Array.isArray(s) ? s : s ? [s] : []
-  return list.map((x: any) => x?.type).filter(Boolean)
-}
-
 /**
  * Lazily loads optional ECharts extensions required by an option
  * (echarts-gl for 3D series, demo map registration for map3D/map).
  */
 export async function ensureEchartsExtensions(option: EChartsOptionRecord): Promise<void> {
-  const seriesList = Array.isArray(option.series) ? option.series : option.series ? [option.series] : []
-  const types = collectSeriesTypes(option)
-  const needsGL = types.some((t) => GL_TYPES.has(t)) || 'grid3D' in option || 'geo3D' in option || 'globe' in option
-  if (needsGL && !glPromise) {
-    glPromise = import('echarts-gl').then(() => undefined).catch((err) => {
-      glPromise = null
-      console.warn('[ChartDesk] failed to load echarts-gl:', err)
-    })
+  const seriesList = Array.isArray(option.series)
+    ? option.series
+    : option.series
+      ? [option.series]
+      : []
+  const needsGL =
+    seriesList.some((s: any) => s?.type && GL_TYPES.has(s.type)) ||
+    'grid3D' in option ||
+    'geo3D' in option ||
+    'globe' in option
+
+  if (needsGL) {
+    if (!glPromise) {
+      glPromise = import('echarts-gl').then(() => undefined).catch((err) => {
+        glPromise = null
+        console.warn('[ChartDesk] failed to load echarts-gl:', err)
+      })
+    }
+    await glPromise
   }
-  if (glPromise) await glPromise
-  const usesDemoMap = seriesList.some((s: any) => s?.map === 'chartdesk-demo')
+
+  const usesDemoMap =
+    seriesList.some((s: any) => s?.map === 'chartdesk-demo') ||
+    (option.geo as any)?.map === 'chartdesk-demo' ||
+    (option.geo3D as any)?.map === 'chartdesk-demo'
+
   if (usesDemoMap && !echarts.getMap('chartdesk-demo')) {
     echarts.registerMap('chartdesk-demo', DEMO_GEOJSON as any)
   }

@@ -4,6 +4,7 @@ import type { ElementStyle } from '@/core/types/schema'
 import { BG_SIZE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
 import { VISUAL_ELEMENT_LAYOUT_OPTIONS } from '@/libs/visualOptions'
 import { clampNumber } from '@/utils/unit'
+import { readImageFileAsDataUrl } from '@/utils/file'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import Select from '@/components/ui/Select.vue'
@@ -23,15 +24,9 @@ function updateStyle<K extends keyof ElementStyle>(key: K, value: ElementStyle[K
 }
 
 function handleBgUpload(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  const reader = new FileReader()
-  reader.onload = () => {
-    updateStyle('backgroundImage', String(reader.result || ''))
-  }
-  reader.readAsDataURL(file)
-  input.value = ''
+  readImageFileAsDataUrl(event, (dataUrl) => {
+    updateStyle('backgroundImage', dataUrl)
+  })
 }
 </script>
 
@@ -146,7 +141,6 @@ function handleBgUpload(event: Event) {
         title="组件边框配置"
         :default-padding="props.modelValue.padding ?? 16"
         @update:model-value="updateStyle('borderConfig', $event)"
-        @change="emit('change')"
       />
     </div>
   </div>

@@ -192,14 +192,22 @@ export function buildProtocolBody(
   }
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export function interpolateMqttTopic(
   rawTopic: string,
   topicParams: Record<string, unknown>
 ): string {
   let result = rawTopic
   for (const [k, v] of Object.entries(topicParams)) {
+    const escapedKey = escapeRegExp(k)
     const str = Array.isArray(v) ? v.join(',') : v === null || v === undefined ? '' : String(v)
-    result = result.replace(new RegExp(`\\{\\{\\s*${k}\\s*\\}\\}|\\{\\s*${k}\\s*\\}`, 'g'), str)
+    result = result.replace(
+      new RegExp(`\\{\\{\\s*${escapedKey}\\s*\\}\\}|\\{\\s*${escapedKey}\\s*\\}`, 'g'),
+      () => str
+    )
   }
   return result
 }

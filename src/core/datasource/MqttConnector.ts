@@ -34,11 +34,7 @@ export class MqttConnector extends BaseDataConnector {
       password: mqttCfg.password,
       qos: mqttCfg.qos ?? 0,
       onMessage: (rawText) => {
-        try {
-          this.emitData(JSON.parse(rawText))
-        } catch {
-          this.emitData(rawText)
-        }
+        this.emitRawText(rawText)
       },
       onStatus: (next, message) => {
         this.updateStatus(next, message)
@@ -55,9 +51,6 @@ export class MqttConnector extends BaseDataConnector {
       this.session.stop()
       this.session = null
     }
-    if (this.status !== 'idle') {
-      this.status = 'idle'
-      this.onStatusChange?.()
-    }
+    this.resetStatusToIdle()
   }
 }

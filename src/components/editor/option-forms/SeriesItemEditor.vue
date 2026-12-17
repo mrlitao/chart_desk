@@ -6,6 +6,7 @@ import {
   CHORD_LINE_COLOR_OPTIONS
 } from '@/libs/options'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
+import { clampNumber } from '@/utils/unit'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
 import {
   VISUAL_LINE_TYPE_OPTIONS,
@@ -50,18 +51,28 @@ function getTupleField(key: string, idx: 0 | 1, defaults: [string, string]): str
   return defaults[idx]
 }
 
+function parseFiniteOrString(raw: string, fallback?: string): number | string {
+  const trimmed = raw.trim()
+  if (trimmed === '') return fallback ?? ''
+  const num = Number(trimmed)
+  return Number.isFinite(num) ? num : trimmed
+}
+
+function updateBarWidth(raw: string | number) {
+  const trimmed = String(raw).trim()
+  if (trimmed === '') {
+    delete props.seriesItem.barWidth
+  } else {
+    props.seriesItem.barWidth = parseFiniteOrString(trimmed)
+  }
+  emit('change')
+}
+
 function setTupleField(key: string, idx: 0 | 1, val: string, defaults: [string, string]) {
   const current = Array.isArray(props.seriesItem[key])
     ? [...props.seriesItem[key]]
     : [...defaults]
-  const trimmed = val.trim()
-  if (trimmed === '') {
-    current[idx] = defaults[idx]
-  } else if (!Number.isNaN(Number(trimmed))) {
-    current[idx] = Number(trimmed)
-  } else {
-    current[idx] = trimmed
-  }
+  current[idx] = parseFiniteOrString(val, defaults[idx])
   props.seriesItem[key] = current
   emit('change')
 }
@@ -135,11 +146,10 @@ const pieInnerRadius = computed({
     return '0%'
   },
   set(val: string) {
-    const trimmed = val.trim()
     const r = Array.isArray(props.seriesItem.radius)
       ? [...props.seriesItem.radius]
       : ['0%', props.seriesItem.radius || '70%']
-    r[0] = trimmed === '' ? '0%' : !Number.isNaN(Number(trimmed)) ? Number(trimmed) : trimmed
+    r[0] = parseFiniteOrString(val, '0%')
     props.seriesItem.radius = r
     emit('change')
   }
@@ -152,11 +162,10 @@ const pieOuterRadius = computed({
     return String(r ?? '70%')
   },
   set(val: string) {
-    const trimmed = val.trim()
     const r = Array.isArray(props.seriesItem.radius)
       ? [...props.seriesItem.radius]
       : ['0%', '70%']
-    r[1] = trimmed === '' ? '70%' : !Number.isNaN(Number(trimmed)) ? Number(trimmed) : trimmed
+    r[1] = parseFiniteOrString(val, '70%')
     props.seriesItem.radius = r
     emit('change')
   }
@@ -289,15 +298,7 @@ const seriesDataJson = computed({
           <Input
             :model-value="props.seriesItem.barWidth ?? '42%'"
             placeholder="默认自适应 / 42% / 24"
-            @update:model-value="
-              if (String($event).trim() === '') {
-                delete props.seriesItem.barWidth;
-              } else {
-                const raw = String($event).trim();
-                props.seriesItem.barWidth = !Number.isNaN(Number(raw)) ? Number(raw) : raw;
-              }
-              emit('change')
-            "
+            @update:model-value="updateBarWidth($event)"
           />
         </div>
         <div class="space-y-1">
@@ -779,7 +780,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['force', 'gravity'], 0.1)"
-            @update:model-value="setNested(['force', 'gravity'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['force', 'gravity'], clampNumber($event, 0, 1, 0.1))"
           />
         </div>
       </div>
@@ -792,7 +793,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['lineStyle', 'curveness'], 0)"
-            @update:model-value="setNested(['lineStyle', 'curveness'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['lineStyle', 'curveness'], clampNumber($event, 0, 1, 0))"
           />
         </div>
         <div class="space-y-1">
@@ -875,7 +876,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['lineStyle', 'curveness'], 0.5)"
-            @update:model-value="setNested(['lineStyle', 'curveness'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['lineStyle', 'curveness'], clampNumber($event, 0, 1, 0.5))"
           />
         </div>
         <div class="space-y-1">
@@ -886,7 +887,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['lineStyle', 'opacity'], 0.25)"
-            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['lineStyle', 'opacity'], clampNumber($event, 0, 1, 0.25))"
           />
         </div>
       </div>
@@ -1153,7 +1154,7 @@ const seriesDataJson = computed({
           min="0"
           max="1"
           :model-value="getNested(['areaStyle', 'opacity'], 0.25)"
-          @update:model-value="setNested(['areaStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+          @update:model-value="setNested(['areaStyle', 'opacity'], clampNumber($event, 0, 1, 0.25))"
         />
       </div>
     </div>
@@ -1323,15 +1324,7 @@ const seriesDataJson = computed({
           <Input
             :model-value="props.seriesItem.barWidth ?? ''"
             placeholder="自动"
-            @update:model-value="
-              if (String($event).trim() === '') {
-                delete props.seriesItem.barWidth;
-              } else {
-                const raw = String($event).trim();
-                props.seriesItem.barWidth = !Number.isNaN(Number(raw)) ? Number(raw) : raw;
-              }
-              emit('change')
-            "
+            @update:model-value="updateBarWidth($event)"
           />
         </div>
       </div>
@@ -1555,7 +1548,7 @@ const seriesDataJson = computed({
               max="1"
               step="0.05"
               :model-value="getNested(['effect', 'trailLength'], 0.2)"
-              @update:model-value="setNested(['effect', 'trailLength'], Math.min(1, Math.max(0, Number($event))))"
+              @update:model-value="setNested(['effect', 'trailLength'], clampNumber($event, 0, 1, 0.25))"
             />
           </div>
         </div>
@@ -1616,7 +1609,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['lineStyle', 'curveness'], 0)"
-            @update:model-value="setNested(['lineStyle', 'curveness'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['lineStyle', 'curveness'], clampNumber($event, 0, 1, 0))"
           />
         </div>
       </div>
@@ -1977,7 +1970,7 @@ const seriesDataJson = computed({
               max="1"
               step="0.05"
               :model-value="getNested(['effect', 'trailLength'], 0.25)"
-              @update:model-value="setNested(['effect', 'trailLength'], Math.min(1, Math.max(0, Number($event))))"
+              @update:model-value="setNested(['effect', 'trailLength'], clampNumber($event, 0, 1, 0.25))"
             />
           </div>
           <div class="space-y-1">
@@ -2008,7 +2001,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['lineStyle', 'opacity'], 0.4)"
-            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['lineStyle', 'opacity'], clampNumber($event, 0, 1, 0.4))"
           />
         </div>
       </div>

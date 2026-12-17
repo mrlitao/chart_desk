@@ -50,8 +50,12 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
       const clamped = Math.min(100, Math.max(-100, v))
       return Math.round(clamped * 100) / 100
     }
-    this.frame.x = formatPos(x, this.frame.xUnit)
-    this.frame.y = formatPos(y, this.frame.yUnit)
+    if (Number.isFinite(x)) {
+      this.frame.x = formatPos(x, this.frame.xUnit)
+    }
+    if (Number.isFinite(y)) {
+      this.frame.y = formatPos(y, this.frame.yUnit)
+    }
   }
 
   public setSize(width: number, height: number): void {
@@ -62,8 +66,12 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
     const minH = isHeightPx ? 20 : 1
     const roundSize = (v: number, isPx: boolean) =>
       isPx ? Math.round(v) : Math.round(v * 100) / 100
-    this.frame.width = Math.max(minW, roundSize(width, isWidthPx))
-    this.frame.height = Math.max(minH, roundSize(height, isHeightPx))
+    if (Number.isFinite(width)) {
+      this.frame.width = Math.max(minW, roundSize(width, isWidthPx))
+    }
+    if (Number.isFinite(height)) {
+      this.frame.height = Math.max(minH, roundSize(height, isHeightPx))
+    }
   }
 
   public updateFrame(partial: Partial<ElementFrame>): void {

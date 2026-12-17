@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { cn } from '@/lib/utils'
+import { sanitizeSvgMarkup } from '@/utils/svg'
 import type { SvgIconProps } from './types'
 
 const props = withDefaults(defineProps<SvgIconProps>(), {
@@ -37,12 +38,7 @@ const rawSvgVars = computed<Record<string, string>>(() => {
   return vars
 })
 
-const sanitizedSvg = computed(() => {
-  if (!props.svg) return ''
-  return props.svg
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-})
+const sanitizedSvg = computed(() => sanitizeSvgMarkup(props.svg))
 </script>
 
 <template>

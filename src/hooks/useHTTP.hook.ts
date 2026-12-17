@@ -84,6 +84,7 @@ export function createHttpSession(options: HttpSessionOptions): HttpSession {
         }
       }
 
+      if (signal.aborted) return
       options.onStatus?.('connected')
       options.onData(payload)
     } catch (err) {
@@ -116,10 +117,10 @@ export function createHttpSession(options: HttpSessionOptions): HttpSession {
     void fetchOnce()
 
     const interval = Number(options.interval ?? 0)
-    if (interval >= 500) {
+    if (Number.isFinite(interval) && interval >= 500) {
       timer = setInterval(() => {
         if (running) void fetchOnce()
-      }, interval)
+      }, Math.floor(interval))
     }
   }
 
@@ -140,14 +141,18 @@ export function useHTTP(getOptions: () => HttpSessionOptions): {
   const error = ref('')
   let session: HttpSession | null = null
 
-  const getOptionsWithStatus = (): HttpSessionOptions => ({
-    ...getOptions(),
-    onStatus: (next, message) => {
-      status.value = next
-      if (message) error.value = message
-      else if (next === 'connected') error.value = ''
+  const getOptionsWithStatus = (): HttpSessionOptions => {
+    const base = getOptions()
+    return {
+      ...base,
+      onStatus: (next, message) => {
+        status.value = next
+        if (message) error.value = message
+        else if (next === 'connected') error.value = ''
+        base.onStatus?.(next, message)
+      }
     }
-  })
+  }
 
   const start = (): void => {
     session?.stop()

@@ -25,7 +25,7 @@ const theme = computed(() =>
 )
 
 function selectOption(val: ControlOptionValue) {
-  if (!props.interactive) return
+  if (!props.interactive || props.config.value === val) return
   emit('update:value', val)
 }
 </script>

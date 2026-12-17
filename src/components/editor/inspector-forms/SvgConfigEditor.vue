@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
@@ -38,7 +39,7 @@ const emit = defineEmits<{
           max="8"
           :model-value="props.element.svgConfig.strokeWidth ?? 1.8"
           @update:model-value="
-            props.element.svgConfig.strokeWidth = Math.max(0.5, Number($event) || 1.8);
+            props.element.svgConfig.strokeWidth = clampNumber($event, 0.5, 8, 1.8);
             emit('change')
           "
         />

@@ -106,14 +106,18 @@ export function useSSE(getOptions: () => SseSessionOptions): {
     session.start();
   };
 
-  const getOptionsWithStatus = (): SseSessionOptions => ({
-    ...getOptions(),
-    onStatus: (next, message) => {
-      status.value = next;
-      if (message) error.value = message;
-      else if (next === "connected") error.value = "";
-    },
-  });
+  const getOptionsWithStatus = (): SseSessionOptions => {
+    const base = getOptions();
+    return {
+      ...base,
+      onStatus: (next, message) => {
+        status.value = next;
+        if (message) error.value = message;
+        else if (next === "connected") error.value = "";
+        base.onStatus?.(next, message);
+      },
+    };
+  };
 
   const stop = (): void => {
     session?.stop();

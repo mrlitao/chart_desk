@@ -4,6 +4,7 @@ import type { TextGradientType } from '@/core/types/schema'
 import { TEXT_GRADIENT_PRESETS, type TextGradientPreset } from '@/core/elements/TextElement'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
 import { DATETIME_FORMAT_OPTIONS } from '@/libs/options'
+import { clampNumber } from '@/utils/unit'
 import {
   VISUAL_TEXT_ALIGN_OPTIONS,
   VISUAL_FONT_WEIGHT_OPTIONS
@@ -95,9 +96,10 @@ function removeTextGradientStop(idx: number) {
         <Input
           type="number"
           min="8"
+          max="240"
           :model-value="props.element.textConfig.fontSize"
           @update:model-value="
-            props.element.textConfig.fontSize = Math.max(8, Number($event) || 18);
+            props.element.textConfig.fontSize = clampNumber($event, 8, 240, 18);
             emit('change')
           "
         />
@@ -106,8 +108,10 @@ function removeTextGradientStop(idx: number) {
         <label class="text-sm font-medium inspector-label">字距 (px)</label>
         <Input
           type="number"
+          min="-20"
+          max="100"
           :model-value="props.element.textConfig.letterSpacing"
-          @update:model-value="props.element.textConfig.letterSpacing = Number($event); emit('change')"
+          @update:model-value="props.element.textConfig.letterSpacing = clampNumber($event, -20, 100, 0); emit('change')"
         />
       </div>
       <div class="space-y-1">
@@ -119,7 +123,7 @@ function removeTextGradientStop(idx: number) {
           max="4"
           :model-value="props.element.textConfig.lineHeight ?? 1.4"
           @update:model-value="
-            props.element.textConfig.lineHeight = Math.max(0.8, Number($event) || 1.4);
+            props.element.textConfig.lineHeight = clampNumber($event, 0.8, 4, 1.4);
             emit('change')
           "
         />

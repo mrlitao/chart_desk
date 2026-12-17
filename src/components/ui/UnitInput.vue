@@ -32,7 +32,7 @@ function onInput(event: Event) {
   const raw = target.value.trim()
   if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return
   const num = Number(raw)
-  if (!Number.isNaN(num)) {
+  if (Number.isFinite(num)) {
     emit('update:modelValue', num)
     emit('change')
   }
@@ -61,6 +61,8 @@ function onBlur(event: Event) {
     const fallback = props.min !== undefined ? Math.max(0, Number(props.min) || 0) : 0
     emit('update:modelValue', fallback)
     emit('change')
+    target.value = String(fallback)
+    return
   }
   target.value = String(props.modelValue ?? 0)
 }

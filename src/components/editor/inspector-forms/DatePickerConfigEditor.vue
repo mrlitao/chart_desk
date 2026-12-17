@@ -10,6 +10,7 @@ import Switch from '@/components/ui/Switch.vue'
 import Badge from '@/components/ui/Badge.vue'
 import DatePickerView from '@/components/ui/DatePickerView.vue'
 import BoundControlThemeSection from './BoundControlThemeSection.vue'
+import { COMPONENT_VAR_BADGE_CLASS } from '@/utils/variableBadge'
 import type { DatePickerConfigEditorProps } from './types'
 
 const props = defineProps<DatePickerConfigEditorProps>()
@@ -33,7 +34,8 @@ function handleDefaultValueChange(val: string | [string, string] | null) {
       <Badge
         v-if="props.element.datePickerConfig.boundVariableName"
         variant="secondary"
-        class="font-mono text-[11px] bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30"
+        class="font-mono text-[11px] border"
+        :class="COMPONENT_VAR_BADGE_CLASS"
         title="自动绑定的全局变量名（可在图纸全局变量面板与数据协议传参中引用）"
       >
         <Lock class="mr-1 h-2.5 w-2.5" />

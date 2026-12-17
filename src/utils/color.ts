@@ -51,7 +51,8 @@ export function parseColorToHexAndAlpha(
     const r = Math.min(255, Math.max(0, Number(rgbaMatch[1])))
     const g = Math.min(255, Math.max(0, Number(rgbaMatch[2])))
     const b = Math.min(255, Math.max(0, Number(rgbaMatch[3])))
-    const a = rgbaMatch[4] !== undefined ? Math.min(1, Math.max(0, Number(rgbaMatch[4]))) : 1
+    const rawA = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) : 1
+    const a = Number.isFinite(rawA) ? Math.min(1, Math.max(0, rawA)) : 1
     const hex = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`
     return { hex, alpha: Math.round(a * 100) }
   }
@@ -62,7 +63,9 @@ export function parseColorToHexAndAlpha(
  * 将 hex 与 alpha(0~100) 格式化为 CSS 颜色字符串
  */
 export function formatHexAndAlpha(hex: string, alphaPercent: number): string {
-  const clamped = Math.min(100, Math.max(0, Math.round(alphaPercent)))
+  const clamped = Number.isFinite(alphaPercent)
+    ? Math.min(100, Math.max(0, Math.round(alphaPercent)))
+    : 100
   if (clamped === 0) return 'transparent'
   if (clamped >= 100) return hex
   const raw = hex.trim().replace(/^#/, '')

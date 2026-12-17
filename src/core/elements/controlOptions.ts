@@ -47,7 +47,14 @@ export function initControlOptions(
   fallbackDefaults: ControlOptionItem[]
 ): ControlOptionItem[] {
   if (Array.isArray(rawOptions) && rawOptions.length > 0) {
-    return rawOptions.map((o) => ({ ...o, label: String(o.label), value: o.value }))
+    const valid = rawOptions
+      .filter((o): o is ControlOptionItem => Boolean(o && typeof o === 'object' && !Array.isArray(o)))
+      .map((o) => ({
+        ...o,
+        label: String(o.label ?? ''),
+        value: isValidControlOptionValue(o.value) ? o.value : String(o.value ?? '')
+      }))
+    if (valid.length > 0) return valid
   }
   return fallbackDefaults.map((o) => ({ ...o }))
 }

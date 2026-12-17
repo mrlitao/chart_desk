@@ -26,17 +26,25 @@ const initialSchema = (() => {
   }
 })()
 
+function persistSchema(schema: ChartDeskSchema) {
+  try {
+    cachedSchemaJson.value = JSON.stringify(schema)
+  } catch (err) {
+    console.warn('[ChartDesk] Failed to cache schema in localStorage:', err)
+  }
+}
+
 function handleSchemaChange(schema: ChartDeskSchema) {
-  cachedSchemaJson.value = JSON.stringify(schema)
+  persistSchema(schema)
 }
 
 function handleSave(payload: ChartDeskSavePayload) {
-  cachedSchemaJson.value = JSON.stringify(payload.schema)
+  persistSchema(payload.schema)
   console.info('[ChartDesk] save', payload.schema, payload.thumbnail.length, payload.thumbnailBlob)
 }
 
 function handleOpenRoutePreview(schema: ChartDeskSchema) {
-  cachedSchemaJson.value = JSON.stringify(schema)
+  persistSchema(schema)
   const routeUrl = router.resolve('/preview').href
   window.open(routeUrl, '_blank', 'noopener,noreferrer')
 }

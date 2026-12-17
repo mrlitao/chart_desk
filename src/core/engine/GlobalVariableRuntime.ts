@@ -1,4 +1,4 @@
-import type { GlobalVariableItem } from '@/types/schema'
+import type { GlobalVariableItem } from '../types/schema'
 
 const JS_RESERVED_WORDS = new Set([
   'break',

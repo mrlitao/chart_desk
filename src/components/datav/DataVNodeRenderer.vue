@@ -12,9 +12,12 @@ const h = computed(() => Math.max(24, Math.round(height.value || 180)))
 const c1 = computed(() => props.config.primaryColor || '#38bdf8')
 const c2 = computed(() => props.config.secondaryColor || '#1d4ed8')
 const bg = computed(() => props.config.backgroundColor || 'transparent')
-const dur = computed(() => props.config.duration || 3)
+const dur = computed(() => {
+  const n = Number(props.config.duration)
+  return Number.isFinite(n) && n > 0 ? Math.max(0.2, n) : 3
+})
 
-const uid = `dv_${Math.random().toString(36).slice(2, 9)}`
+const uid = `dv_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36)}`
 
 const box8Path = computed(() => {
   const pw = w.value

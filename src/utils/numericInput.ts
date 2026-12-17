@@ -15,6 +15,18 @@ export function parseIntegerInput(
   return { valid: inRange, value: val }
 }
 
+function syncInputEventValue(event: Event | string | number | undefined, next: number): void {
+  if (
+    event &&
+    typeof event === 'object' &&
+    'target' in event &&
+    event.target instanceof HTMLInputElement &&
+    event.target.value !== String(next)
+  ) {
+    event.target.value = String(next)
+  }
+}
+
 export function clampIntegerValue(
   raw: unknown,
   min: number,
@@ -26,15 +38,7 @@ export function clampIntegerValue(
   let next = Number.isFinite(num) ? Math.floor(num) : fallback
   next = Math.max(min, next)
   if (max !== undefined) next = Math.min(max, next)
-  if (
-    event &&
-    typeof event === 'object' &&
-    'target' in event &&
-    event.target instanceof HTMLInputElement &&
-    event.target.value !== String(next)
-  ) {
-    event.target.value = String(next)
-  }
+  syncInputEventValue(event, next)
   return next
 }
 
@@ -48,14 +52,6 @@ export function clampZeroOrMinInteger(
 ): number {
   const num = Number(raw ?? 0)
   const next = !Number.isFinite(num) || num <= 0 ? 0 : Math.max(minPositive, Math.floor(num))
-  if (
-    event &&
-    typeof event === 'object' &&
-    'target' in event &&
-    event.target instanceof HTMLInputElement &&
-    event.target.value !== String(next)
-  ) {
-    event.target.value = String(next)
-  }
+  syncInputEventValue(event, next)
   return next
 }

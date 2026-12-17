@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesLabelLineConfig, SeriesLineStyleConfig } from '@/types/schema'
 import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
@@ -149,7 +150,7 @@ function clearLabelLine() {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="0"
-              @update:model-value="updateField('length', Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('length', clampNumber($event, 0, 200, 15))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -161,7 +162,7 @@ function clearLabelLine() {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="0"
-              @update:model-value="updateField('length2', Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('length2', clampNumber($event, 0, 200, 15))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -179,7 +180,7 @@ function clearLabelLine() {
                   'minTurnAngle',
                   String($event).trim() === ''
                     ? undefined
-                    : Math.min(180, Math.max(0, Number($event) || 0))
+                    : clampNumber($event, 0, 180, 0)
                 )
               "
             />
@@ -199,7 +200,7 @@ function clearLabelLine() {
                   'maxSurfaceAngle',
                   String($event).trim() === ''
                     ? undefined
-                    : Math.min(180, Math.max(0, Number($event) || 0))
+                    : clampNumber($event, 0, 180, 0)
                 )
               "
             />

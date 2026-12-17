@@ -19,6 +19,11 @@ export function formatCssSize(value: number, unit: SizeUnit = 'px'): string {
   return `${safeVal}${unit || 'px'}`
 }
 
+function toFiniteNumber(value: unknown, fallback = 0): number {
+  const num = Number(value)
+  return Number.isFinite(num) ? num : fallback
+}
+
 /**
  * 将带单位（px / % / vw / vh）的尺寸换算为像素值，用于自适应缩放与居中计算
  */
@@ -30,10 +35,10 @@ export function resolveDimensionPx(
   viewportH: number,
   axis: 'x' | 'y' = 'x'
 ): number {
-  const num = Number(value) || 0
-  if (unit === '%') return Math.max(100, (num / 100) * percentRefPx)
-  if (unit === 'vw') return Math.max(100, (num / 100) * viewportW)
-  if (unit === 'vh') return Math.max(100, (num / 100) * viewportH)
+  const num = toFiniteNumber(value, 0)
+  if (unit === '%') return Math.max(100, (num / 100) * toFiniteNumber(percentRefPx, 0))
+  if (unit === 'vw') return Math.max(100, (num / 100) * toFiniteNumber(viewportW, 0))
+  if (unit === 'vh') return Math.max(100, (num / 100) * toFiniteNumber(viewportH, 0))
   return Math.max(100, num || (axis === 'x' ? 1280 : 760))
 }
 
@@ -47,10 +52,10 @@ export function resolveElementUnitPx(
   viewportW: number,
   viewportH: number
 ): number {
-  const num = Number(value) || 0
-  if (unit === '%') return (num / 100) * percentRefPx
-  if (unit === 'vw') return (num / 100) * viewportW
-  if (unit === 'vh') return (num / 100) * viewportH
+  const num = toFiniteNumber(value, 0)
+  if (unit === '%') return (num / 100) * toFiniteNumber(percentRefPx, 0)
+  if (unit === 'vw') return (num / 100) * toFiniteNumber(viewportW, 0)
+  if (unit === 'vh') return (num / 100) * toFiniteNumber(viewportH, 0)
   return num
 }
 
@@ -64,10 +69,20 @@ export function pxDeltaToUnit(
   viewportW: number,
   viewportH: number
 ): number {
-  if (unit === '%') return percentRefPx > 0 ? (pxDelta / percentRefPx) * 100 : 0
-  if (unit === 'vw') return viewportW > 0 ? (pxDelta / viewportW) * 100 : 0
-  if (unit === 'vh') return viewportH > 0 ? (pxDelta / viewportH) * 100 : 0
-  return pxDelta
+  const delta = toFiniteNumber(pxDelta, 0)
+  if (unit === '%') {
+    const ref = toFiniteNumber(percentRefPx, 0)
+    return ref > 0 ? (delta / ref) * 100 : 0
+  }
+  if (unit === 'vw') {
+    const vw = toFiniteNumber(viewportW, 0)
+    return vw > 0 ? (delta / vw) * 100 : 0
+  }
+  if (unit === 'vh') {
+    const vh = toFiniteNumber(viewportH, 0)
+    return vh > 0 ? (delta / vh) * 100 : 0
+  }
+  return delta
 }
 
 /**
@@ -84,7 +99,7 @@ export function convertUnitValue(
 ): number {
   const from = fromUnit || 'px'
   const to = toUnit || 'px'
-  const num = Number(value) || 0
+  const num = toFiniteNumber(value, 0)
   if (from === to) return num
   const px = resolveElementUnitPx(num, from, percentRefPx, viewportW, viewportH)
   const raw = pxDeltaToUnit(px, to, percentRefPx, viewportW, viewportH)

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-vue-next'
 import type { EChartsOptionRecord, PaginationElementConfig } from '@/types/schema'
 import { resolveControlTheme } from '@/core/elements/controlTheme'
+import { clampNumber } from '@/utils/unit'
 
 const props = withDefaults(
   defineProps<{
@@ -26,13 +27,13 @@ const theme = computed(() =>
 )
 
 const totalPages = computed(() => {
-  const total = Math.max(1, Number(props.config.total) || 1)
-  const pageSize = Math.max(1, Number(props.config.pageSize) || 10)
+  const total = Math.floor(clampNumber(props.config.total, 1, 10_000_000, 1))
+  const pageSize = Math.floor(clampNumber(props.config.pageSize, 1, 10_000, 10))
   return Math.max(1, Math.ceil(total / pageSize))
 })
 
 const safeCurrent = computed(() =>
-  Math.min(totalPages.value, Math.max(1, Math.floor(Number(props.config.currentPage) || 1)))
+  Math.floor(clampNumber(props.config.currentPage, 1, totalPages.value, 1))
 )
 
 type PageToken = { type: 'page'; page: number } | { type: 'ellipsis'; key: string }
@@ -40,7 +41,7 @@ type PageToken = { type: 'page'; page: number } | { type: 'ellipsis'; key: strin
 const pageTokens = computed<PageToken[]>(() => {
   const total = totalPages.value
   const current = safeCurrent.value
-  const siblings = Math.max(0, Math.min(2, props.config.siblingCount ?? 1))
+  const siblings = Math.floor(clampNumber(props.config.siblingCount, 0, 2, 1))
   const totalNumbers = siblings * 2 + 5
 
   if (total <= totalNumbers) {

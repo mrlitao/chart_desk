@@ -18,10 +18,18 @@ export class InputElement extends BaseElement<InputElementSchema> {
     super(schema)
     const cfg = schema.inputConfig
     const inputType = cfg?.inputType === 'number' ? 'number' : 'text'
+    const initialValue =
+      inputType === 'number'
+        ? cfg?.value !== undefined && Number.isFinite(Number(cfg.value))
+          ? Number(cfg.value)
+          : 0
+        : cfg?.value !== undefined && cfg?.value !== null
+          ? String(cfg.value)
+          : ''
     this.inputConfig = {
       inputType,
       placeholder: cfg?.placeholder ?? (inputType === 'number' ? '输入数值...' : '输入关键字...'),
-      value: cfg?.value !== undefined ? cfg.value : inputType === 'number' ? 0 : '',
+      value: initialValue,
       boundVariableId: cfg?.boundVariableId,
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,

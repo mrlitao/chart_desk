@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-vue-next'
 import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
 import { VISUAL_LINE_TYPE_OPTIONS } from '@/libs/visualOptions'
 import { getNestedValue, setNestedValue } from '@/utils/objectPath'
+import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
@@ -274,7 +275,7 @@ const categoryDataText = computed({
               min="-90"
               max="90"
               :model-value="getNested(['axisLabel', 'rotate'], 0)"
-              @update:model-value="setNested(['axisLabel', 'rotate'], Number($event) || 0)"
+              @update:model-value="setNested(['axisLabel', 'rotate'], clampNumber($event, -90, 90, 0))"
             />
           </div>
           <div class="space-y-1">
@@ -284,7 +285,8 @@ const categoryDataText = computed({
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="8"
-              @update:model-value="setNested(['axisLabel', 'fontSize'], Number($event) || 12)"
+              :max="72"
+              @update:model-value="setNested(['axisLabel', 'fontSize'], clampNumber($event, 8, 72, 12))"
             />
           </div>
         </div>
@@ -348,7 +350,7 @@ const categoryDataText = computed({
               ['gridIndex'],
               String($event).trim() === ''
                 ? undefined
-                : Math.max(0, Math.floor(Number($event) || 0))
+                : Math.floor(clampNumber($event, 0, 99, 0))
             )
           "
         />
@@ -362,7 +364,11 @@ const categoryDataText = computed({
           @update:model-value="
             setNested(
               ['offset'],
-              String($event).trim() === '' ? undefined : Number($event) || 0
+              String($event).trim() === ''
+                ? undefined
+                : Number.isFinite(Number($event))
+                  ? Number($event)
+                  : 0
             )
           "
         />

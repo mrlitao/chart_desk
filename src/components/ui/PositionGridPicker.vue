@@ -91,6 +91,8 @@ function selectAnchor(cell: AnchorCell) {
         :key="cell.key"
         type="button"
         :title="cell.title"
+        :aria-label="cell.title"
+        :aria-pressed="activeAnchorKey === cell.key"
         class="flex items-center justify-center rounded-xs transition-all cursor-pointer"
         :class="
           activeAnchorKey === cell.key

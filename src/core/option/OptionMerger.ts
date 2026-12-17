@@ -4,6 +4,10 @@ function isPlainObject(val: unknown): val is Record<string, any> {
   return Object.prototype.toString.call(val) === '[object Object]'
 }
 
+function isUnsafeKey(key: string): boolean {
+  return key === '__proto__' || key === 'constructor' || key === 'prototype'
+}
+
 const CARTESIAN_SERIES_TYPES = new Set([
   'bar',
   'line',
@@ -31,6 +35,7 @@ export class OptionMerger {
       const copy: Record<string, any> = {}
       const srcObj = source as Record<string, any>
       for (const key of Object.keys(srcObj)) {
+        if (isUnsafeKey(key)) continue
         copy[key] = this.clone(srcObj[key])
       }
       return copy as T
@@ -93,6 +98,7 @@ export class OptionMerger {
   ): Record<string, any> {
     const output: Record<string, any> = { ...target }
     for (const key of Object.keys(source)) {
+      if (isUnsafeKey(key)) continue
       const sourceVal = source[key]
       const targetVal = output[key]
 

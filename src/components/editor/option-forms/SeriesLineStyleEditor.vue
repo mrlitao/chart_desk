@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesLineStyleConfig } from '@/types/schema'
 import { PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { clampNumber } from '@/utils/unit'
 import {
   VISUAL_LINE_TYPE_OPTIONS,
   VISUAL_LINE_CAP_OPTIONS,
@@ -108,7 +109,7 @@ function clearLineStyle() {
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="0"
               :step="0.5"
-              @update:model-value="updateField('width', Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('width', clampNumber($event, 0, 50, 2))"
             />
           </div>
         </div>
@@ -135,7 +136,7 @@ function clearLineStyle() {
               min="0"
               max="1"
               :model-value="props.modelValue?.opacity ?? 1"
-              @update:model-value="updateField('opacity', Math.min(1, Math.max(0, Number($event))))"
+              @update:model-value="updateField('opacity', clampNumber($event, 0, 1, 1))"
             />
           </div>
         </div>
@@ -186,7 +187,7 @@ function clearLineStyle() {
               min="1"
               step="1"
               :model-value="props.modelValue?.miterLimit ?? 10"
-              @update:model-value="updateField('miterLimit', Math.max(1, Number($event) || 10))"
+              @update:model-value="updateField('miterLimit', clampNumber($event, 1, 100, 10))"
             />
           </div>
         </div>
@@ -210,7 +211,7 @@ function clearLineStyle() {
               type="number"
               min="0"
               :model-value="props.modelValue?.shadowBlur ?? 0"
-              @update:model-value="updateField('shadowBlur', Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('shadowBlur', clampNumber($event, 0, 100, 0))"
             />
           </div>
         </div>
@@ -252,7 +253,7 @@ function clearLineStyle() {
             max="1"
             step="0.05"
             :model-value="props.modelValue?.curveness ?? 0"
-            @update:model-value="updateField('curveness', Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="updateField('curveness', clampNumber($event, 0, 1, 0))"
           />
         </div>
       </div>

@@ -3,6 +3,7 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { Palette, X } from 'lucide-vue-next'
 import { parseColorToHexAndAlpha, formatHexAndAlpha } from '@/utils/color'
+import { clampNumber } from '@/utils/unit'
 import Input from './Input.vue'
 import type { ColorPickerProps } from './types'
 
@@ -75,7 +76,7 @@ function onNativeColorInput(event: Event) {
 }
 
 function onAlphaInput(event: Event) {
-  const nextAlpha = Math.max(0, Math.min(100, Number((event.target as HTMLInputElement).value)))
+  const nextAlpha = clampNumber((event.target as HTMLInputElement).value, 0, 100, 100)
   emitCurrent(hexPart.value, nextAlpha)
 }
 
@@ -103,7 +104,7 @@ function togglePopover() {
     const rect = triggerRef.value.getBoundingClientRect()
     const popW = 296
     const popH = 364
-    const left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left))
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12))
     const top =
       rect.bottom + popH + 12 > window.innerHeight
         ? Math.max(12, rect.top - popH - 6)
@@ -222,7 +223,7 @@ onBeforeUnmount(() => {
                 :clearable="false"
                 class="h-7 w-16 px-1.5 text-center font-mono text-xs"
                 @update:model-value="
-                  emitCurrent(hexPart, Math.max(0, Math.min(100, Number($event) || 0)))
+                  emitCurrent(hexPart, clampNumber($event, 0, 100, 0))
                 "
               />
             </div>

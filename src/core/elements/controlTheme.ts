@@ -3,7 +3,7 @@ import {
   isLightHexColor,
   parseColorToHexAndAlpha,
   formatHexAndAlpha
-} from '@/utils/color'
+} from '../../utils/color'
 
 export interface ResolvedControlTheme {
   mode: 'light' | 'dark' | 'editor'

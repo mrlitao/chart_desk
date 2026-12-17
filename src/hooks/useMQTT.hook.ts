@@ -12,12 +12,14 @@ export function createMqttSession(options: MqttSessionOptions): MqttSession {
 
   const stop = (): void => {
     if (!client) return
+    const current = client
+    client = null
     try {
-      client.end(true)
+      current.removeAllListeners()
+      current.end(true)
     } catch {
       // ignore close errors
     }
-    client = null
     options.onStatus?.('closed')
   }
 
@@ -34,10 +36,11 @@ export function createMqttSession(options: MqttSessionOptions): MqttSession {
       })
 
       instance.on('connect', () => {
+        if (client !== instance) return
         options.onStatus?.('connected')
         if (options.topic) {
           instance.subscribe(options.topic, { qos: options.qos ?? 0 }, (err) => {
-            if (err) {
+            if (err && client === instance) {
               options.onStatus?.('error', err.message)
             }
           })
@@ -45,10 +48,12 @@ export function createMqttSession(options: MqttSessionOptions): MqttSession {
       })
 
       instance.on('message', (topic, payloadBuffer) => {
+        if (client !== instance) return
         options.onMessage(payloadBuffer.toString('utf-8'), topic)
       })
 
       instance.on('error', (err) => {
+        if (client !== instance) return
         options.onStatus?.('error', err.message)
       })
 
@@ -80,14 +85,18 @@ export function useMQTT(getOptions: () => MqttSessionOptions): {
   const error = ref('')
   let session: MqttSession | null = null
 
-  const getOptionsWithStatus = (): MqttSessionOptions => ({
-    ...getOptions(),
-    onStatus: (next, message) => {
-      status.value = next
-      if (message) error.value = message
-      else if (next === 'connected') error.value = ''
+  const getOptionsWithStatus = (): MqttSessionOptions => {
+    const base = getOptions()
+    return {
+      ...base,
+      onStatus: (next, message) => {
+        status.value = next
+        if (message) error.value = message
+        else if (next === 'connected') error.value = ''
+        base.onStatus?.(next, message)
+      }
     }
-  })
+  }
 
   const start = (): void => {
     session?.stop()

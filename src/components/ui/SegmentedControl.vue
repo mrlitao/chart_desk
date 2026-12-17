@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils'
+import { sanitizeSvgMarkup } from '@/utils/svg'
 import SvgIcon from './SvgIcon.vue'
 import type { SegmentedControlProps } from './types'
 
@@ -14,6 +15,7 @@ const emit = defineEmits<{
 }>()
 
 function selectOption(val: string | number) {
+  if (String(props.modelValue) === String(val)) return
   emit('update:modelValue', val)
   emit('change', val)
 }
@@ -48,7 +50,7 @@ function selectOption(val: string | number) {
       <span
         v-else-if="opt.svg"
         class="inline-flex items-center justify-center shrink-0"
-        v-html="opt.svg"
+        v-html="sanitizeSvgMarkup(opt.svg)"
       />
       <span v-if="opt.label" class="whitespace-nowrap leading-none">{{ opt.label }}</span>
     </button>

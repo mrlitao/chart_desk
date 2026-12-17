@@ -22,12 +22,14 @@ export class DataSourceManager {
     this.statusVersion.value += 1
   }
 
+  private *allConnectors(): Iterable<BaseDataConnector> {
+    yield* this.globalConnectors.values()
+    yield* this.customConnectors.values()
+  }
+
   public setVariableResolver(fn: () => Record<string, unknown>): void {
     this.variableResolver = fn
-    for (const connector of this.globalConnectors.values()) {
-      connector.setVariableResolver(fn)
-    }
-    for (const connector of this.customConnectors.values()) {
+    for (const connector of this.allConnectors()) {
       connector.setVariableResolver(fn)
     }
   }
@@ -38,12 +40,7 @@ export class DataSourceManager {
    */
   public notifyVariableChanged(varName: string): void {
     if (!varName) return
-    for (const connector of this.globalConnectors.values()) {
-      if (connector.config.enabled && connector.referencesVariable(varName)) {
-        this.triggerConnectorTest(connector)
-      }
-    }
-    for (const connector of this.customConnectors.values()) {
+    for (const connector of this.allConnectors()) {
       if (connector.config.enabled && connector.referencesVariable(varName)) {
         this.triggerConnectorTest(connector)
       }
@@ -63,6 +60,10 @@ export class DataSourceManager {
         return new MqttConnector(config, onStatusChange)
       case 'ws':
         return new WsConnector(config, onStatusChange)
+      default: {
+        const neverProtocol: never = config.protocol
+        throw new Error(`Unsupported data source protocol: ${String(neverProtocol)}`)
+      }
     }
   }
 
@@ -184,7 +185,9 @@ export class DataSourceManager {
       return () => {
         unsub()
         connector.disconnect()
-        this.customConnectors.delete(elementId)
+        if (this.customConnectors.get(elementId) === connector) {
+          this.customConnectors.delete(elementId)
+        }
       }
     }
 
@@ -227,10 +230,7 @@ export class DataSourceManager {
   }
 
   public disposeAll(): void {
-    for (const connector of this.globalConnectors.values()) {
-      connector.disconnect()
-    }
-    for (const connector of this.customConnectors.values()) {
+    for (const connector of this.allConnectors()) {
       connector.disconnect()
     }
     this.globalConnectors.clear()

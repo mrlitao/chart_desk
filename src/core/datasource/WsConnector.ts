@@ -60,11 +60,7 @@ export class WsConnector extends BaseDataConnector {
       heartbeatMessage: wsCfg.heartbeatMessage || 'ping',
       retryDelay,
       onMessage: (rawText) => {
-        try {
-          this.emitData(JSON.parse(rawText))
-        } catch {
-          this.emitData(rawText)
-        }
+        this.emitRawText(rawText)
       },
       onStatus: (next, message) => {
         if (next === 'connected' || next === 'error' || next === 'closed') {
@@ -87,9 +83,6 @@ export class WsConnector extends BaseDataConnector {
       this.session.stop()
       this.session = null
     }
-    if (this.status !== 'idle') {
-      this.status = 'idle'
-      this.onStatusChange?.()
-    }
+    this.resetStatusToIdle()
   }
 }

@@ -56,15 +56,18 @@ function updatePosition() {
   const el = triggerRef.value
   if (!el) return
   const rect = el.getBoundingClientRect()
+  const viewportW = window.innerWidth
   const viewportH = window.innerHeight
+  const dropdownW = Math.min(Math.max(rect.width, 220), Math.max(180, viewportW - 16))
+  const left = Math.max(8, Math.min(rect.left, viewportW - dropdownW - 8))
   const estimatedH = 260
   const spaceBelow = viewportH - rect.bottom
   const openAbove = spaceBelow < estimatedH && rect.top > spaceBelow
 
   dropdownStyle.value = {
     position: 'fixed',
-    left: `${rect.left}px`,
-    width: `${Math.max(rect.width, 220)}px`,
+    left: `${left}px`,
+    width: `${dropdownW}px`,
     zIndex: '9999',
     ...(openAbove
       ? { bottom: `${viewportH - rect.top + 4}px` }

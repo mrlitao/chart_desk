@@ -22,6 +22,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import BoundControlThemeSection from './BoundControlThemeSection.vue'
+import { COMPONENT_VAR_BADGE_CLASS } from '@/utils/variableBadge'
 
 export type InteractiveControlElement =
   | InputElement
@@ -206,15 +207,18 @@ function normalizePaginationNum(
   event?: Event | string | number
 ) {
   if (!(props.element instanceof PaginationElement)) return
-  props.element.paginationConfig[field] = clampIntegerValue(
+  const next = clampIntegerValue(
     props.element.paginationConfig[field],
     min,
     max,
     fallback,
     event
   )
-  if (field === 'currentPage') notifyAll()
-  else emit('change')
+  if (props.element.paginationConfig[field] !== next) {
+    props.element.paginationConfig[field] = next
+    if (field === 'currentPage') notifyAll()
+    else emit('change')
+  }
 }
 </script>
 
@@ -225,7 +229,8 @@ function normalizePaginationNum(
       <Badge
         v-if="baseConfig.boundVariableName"
         variant="secondary"
-        class="font-mono text-[11px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+        class="font-mono text-[11px] border"
+        :class="COMPONENT_VAR_BADGE_CLASS"
         title="自动绑定的全局变量名（可在图纸全局变量面板与数据协议传参中引用）"
       >
         <Lock class="mr-1 h-2.5 w-2.5" />
@@ -302,10 +307,10 @@ function normalizePaginationNum(
           <Input
             type="number"
             min="0"
-            max="3"
+            max="2"
             :model-value="props.element.paginationConfig.siblingCount ?? 1"
             @update:model-value="
-              props.element.paginationConfig.siblingCount = Math.max(0, Math.min(3, Number($event) || 1));
+              props.element.paginationConfig.siblingCount = clampIntegerValue($event, 0, 2, 1);
               emit('change')
             "
           />

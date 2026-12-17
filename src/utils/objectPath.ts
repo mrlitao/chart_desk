@@ -3,6 +3,10 @@
  * 支持形如 ['xAxis', 'axisLine', 'lineStyle', 'color'] 或 ['series', 0, 'name'] 的路径访问与写入
  */
 
+function isUnsafePathKey(key: string | number): boolean {
+  return key === '__proto__' || key === 'constructor' || key === 'prototype'
+}
+
 export function getNestedValue<T = any>(
   obj: Record<string, any> | undefined | null,
   path: (string | number)[],
@@ -12,7 +16,7 @@ export function getNestedValue<T = any>(
   let current: any = obj;
   for (const key of path) {
     if (current === undefined || current === null) return defaultValue as T;
-    if (Array.isArray(current) && typeof key === 'string' && isNaN(Number(key))) {
+    if (Array.isArray(current) && typeof key === 'string' && Number.isNaN(Number(key))) {
       current = current[0];
       if (current === undefined || current === null) return defaultValue as T;
     }
@@ -31,7 +35,8 @@ export function setNestedValue(
 
   for (let i = 0; i < path.length - 1; i++) {
     const key = path[i]!;
-    if (Array.isArray(current) && typeof key === 'string' && isNaN(Number(key))) {
+    if (isUnsafePathKey(key)) return obj;
+    if (Array.isArray(current) && typeof key === 'string' && Number.isNaN(Number(key))) {
       if (current[0] === undefined || typeof current[0] !== 'object' || current[0] === null) {
         current[0] = {};
       }
@@ -45,7 +50,8 @@ export function setNestedValue(
   }
 
   const lastKey = path[path.length - 1]!;
-  if (Array.isArray(current) && typeof lastKey === 'string' && isNaN(Number(lastKey))) {
+  if (isUnsafePathKey(lastKey)) return obj;
+  if (Array.isArray(current) && typeof lastKey === 'string' && Number.isNaN(Number(lastKey))) {
     if (current[0] === undefined || typeof current[0] !== 'object' || current[0] === null) {
       current[0] = {};
     }

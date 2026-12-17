@@ -191,9 +191,26 @@ function nextMonth() {
   }
 }
 
+function isSameDateValue(
+  a: string | [string, string] | null | undefined,
+  b: string | [string, string] | null
+): boolean {
+  if (a === b) return true
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a[0] === b[0] && a[1] === b[1]
+  }
+  return false
+}
+
+function emitIfChanged(next: string | [string, string] | null) {
+  if (!isSameDateValue(props.config.value, next)) {
+    emit('update:value', next)
+  }
+}
+
 function selectDay(iso: string) {
   if (props.config.mode === 'single') {
-    emit('update:value', iso)
+    emitIfChanged(iso)
     closePopover()
     return
   }
@@ -204,23 +221,23 @@ function selectDay(iso: string) {
     const start = pendingRangeStart.value <= iso ? pendingRangeStart.value : iso
     const end = pendingRangeStart.value <= iso ? iso : pendingRangeStart.value
     pendingRangeStart.value = null
-    emit('update:value', [start, end])
+    emitIfChanged([start, end])
     closePopover()
   }
 }
 
 function applySinglePreset(getValue: () => string) {
-  emit('update:value', getValue())
+  emitIfChanged(getValue())
   closePopover()
 }
 
 function applyRangePreset(getValue: () => [string, string]) {
-  emit('update:value', getValue())
+  emitIfChanged(getValue())
   closePopover()
 }
 
 function clearValue() {
-  emit('update:value', null)
+  emitIfChanged(null)
 }
 
 function getEffectiveRange(): [string, string] | null {

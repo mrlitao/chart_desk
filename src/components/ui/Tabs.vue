@@ -25,7 +25,7 @@ const emit = defineEmits<{
               : 'hover:text-foreground/80'
           )
         "
-        @click="emit('update:modelValue', tab.key)"
+        @click="props.modelValue !== tab.key && emit('update:modelValue', tab.key)"
       >
         <span class="truncate">{{ tab.label }}</span>
         <span

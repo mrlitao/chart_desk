@@ -58,6 +58,7 @@ function startDrag(event: MouseEvent) {
   if (target.closest('button')) return
 
   event.preventDefault()
+  clearDragListeners()
   isDragging.value = true
   const startX = event.clientX
   const startY = event.clientY
@@ -65,11 +66,12 @@ function startDrag(event: MouseEvent) {
   const origY = offsetY.value
 
   const onMouseMove = (moveEvt: MouseEvent) => {
-    offsetX.value = origX + (moveEvt.clientX - startX)
-    offsetY.value = origY + (moveEvt.clientY - startY)
+    const maxX = Math.max(120, window.innerWidth * 0.45)
+    const maxY = Math.max(80, window.innerHeight * 0.45)
+    offsetX.value = Math.max(-maxX, Math.min(maxX, origX + (moveEvt.clientX - startX)))
+    offsetY.value = Math.max(-maxY, Math.min(maxY, origY + (moveEvt.clientY - startY)))
   }
 
-  clearDragListeners()
   const onMouseUp = () => {
     clearDragListeners()
   }

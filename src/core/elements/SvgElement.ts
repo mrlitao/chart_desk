@@ -7,7 +7,13 @@ export class SvgElement extends BaseElement<SvgElementSchema> {
 
   constructor(schema: SvgElementSchema) {
     super(schema)
-    this.svgConfig = { ...schema.svgConfig }
+    const cfg = schema.svgConfig
+    this.svgConfig = {
+      ...cfg,
+      svgContent: typeof cfg?.svgContent === 'string' ? cfg.svgContent : '',
+      strokeColor: cfg?.strokeColor || '#38bdf8',
+      fillColor: cfg?.fillColor || 'none'
+    }
   }
 
   public updateConfig(patch: Partial<SvgElementConfig>): void {

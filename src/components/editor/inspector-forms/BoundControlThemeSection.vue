@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BaseBoundControlConfig, ElementStyle } from '@/types/schema'
 import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
+import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
@@ -45,8 +46,11 @@ function handleFontSizeInput(raw: string | number) {
 }
 
 function normalizeFontSize(event?: Event | string | number) {
-  props.config.fontSize = clampIntegerValue(props.config.fontSize, 10, 36, 13, event)
-  emit('change')
+  const next = clampIntegerValue(props.config.fontSize, 10, 36, 13, event)
+  if (props.config.fontSize !== next) {
+    props.config.fontSize = next
+    emit('change')
+  }
 }
 </script>
 
@@ -103,7 +107,7 @@ function normalizeFontSize(event?: Event | string | number) {
         max="20"
         :model-value="props.elementStyle.borderWidth ?? 0"
         @update:model-value="
-          props.elementStyle.borderWidth = Math.max(0, Number($event) || 0);
+          props.elementStyle.borderWidth = clampNumber($event, 0, 20, 0);
           emit('change')
         "
       />
@@ -116,7 +120,7 @@ function normalizeFontSize(event?: Event | string | number) {
         max="48"
         :model-value="props.elementStyle.borderRadius ?? 6"
         @update:model-value="
-          props.elementStyle.borderRadius = Math.max(0, Number($event) || 0);
+          props.elementStyle.borderRadius = clampNumber($event, 0, 48, 6);
           emit('change')
         "
       />

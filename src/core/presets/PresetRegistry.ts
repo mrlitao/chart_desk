@@ -177,6 +177,10 @@ export class PresetRegistry {
     this.presets.set(preset.key, preset)
   }
 
+  public unregister(key: string): boolean {
+    return this.presets.delete(key)
+  }
+
   public getPreset(key: string): PresetItem | undefined {
     return this.presets.get(key)
   }
@@ -553,7 +557,7 @@ export class PresetRegistry {
       table: 11
     }
     const sorted = [...BUILTIN_MODULAR_PRESETS].sort((a, b) => {
-      const catDiff = (categoryOrder[a.category] || 9) - (categoryOrder[b.category] || 9)
+      const catDiff = (categoryOrder[a.category] || 99) - (categoryOrder[b.category] || 99)
       if (catDiff !== 0) return catDiff
       const subDiff = a.subCategory.localeCompare(b.subCategory, 'zh-CN')
       if (subDiff !== 0) return subDiff

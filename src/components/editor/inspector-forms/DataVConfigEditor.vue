@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { DATAV_VARIANT_OPTIONS } from '@/libs/options'
+import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -90,8 +91,10 @@ function handleVariantChange(variant: string) {
           <label class="text-sm font-medium inspector-label">字号 (px)</label>
           <Input
             type="number"
+            min="10"
+            max="72"
             :model-value="props.element.datavConfig.fontSize ?? 15"
-            @update:model-value="props.element.datavConfig.fontSize = Number($event); emit('change')"
+            @update:model-value="props.element.datavConfig.fontSize = clampNumber($event, 10, 72, 15); emit('change')"
           />
         </div>
         <div
@@ -101,8 +104,10 @@ function handleVariantChange(variant: string) {
           <label class="text-sm font-medium inspector-label">标题宽 (px)</label>
           <Input
             type="number"
+            min="60"
+            max="800"
             :model-value="props.element.datavConfig.titleWidth ?? 210"
-            @update:model-value="props.element.datavConfig.titleWidth = Number($event); emit('change')"
+            @update:model-value="props.element.datavConfig.titleWidth = clampNumber($event, 60, 800, 210); emit('change')"
           />
         </div>
       </div>
@@ -116,9 +121,10 @@ function handleVariantChange(variant: string) {
           type="number"
           step="0.5"
           min="0.5"
+          max="60"
           :model-value="props.element.datavConfig.duration ?? 3"
           @update:model-value="
-            props.element.datavConfig.duration = Math.max(0.5, Number($event) || 3);
+            props.element.datavConfig.duration = clampNumber($event, 0.5, 60, 3);
             emit('change')
           "
         />

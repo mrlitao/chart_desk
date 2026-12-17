@@ -1,5 +1,9 @@
 import { BaseElement } from './BaseElement'
-import { initControlOptions, withResolvedControlOptions } from './controlOptions'
+import {
+  initControlOptions,
+  isValidControlOptionValue,
+  withResolvedControlOptions
+} from './controlOptions'
 import { clampIntegerValue } from '../../utils/numericInput'
 import type { TabsElementConfig, TabsElementSchema } from '../types/schema'
 
@@ -23,7 +27,7 @@ export class TabsElement extends BaseElement<TabsElementSchema> {
     const options = initControlOptions(cfg?.options, DEFAULT_TABS_OPTIONS)
     this.tabsConfig = {
       options,
-      value: cfg?.value !== undefined ? cfg.value : options[0].value,
+      value: isValidControlOptionValue(cfg?.value) ? cfg.value : options[0].value,
       boundVariableId: cfg?.boundVariableId,
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,

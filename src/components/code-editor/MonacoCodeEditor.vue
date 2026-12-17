@@ -356,13 +356,17 @@ function formatDocument() {
   activeEditor.getAction('editor.action.formatDocument')?.run()
 }
 
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
 async function copyModalCode() {
   try {
     const text = modalEditorInstance.value ? modalEditorInstance.value.getValue() : props.modelValue
     await navigator.clipboard.writeText(text || '')
     copied.value = true
-    setTimeout(() => {
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
       copied.value = false
+      copiedTimer = null
     }, 1500)
   } catch {
     // ignore
@@ -379,12 +383,14 @@ watch(isModalOpen, (open) => {
 defineExpose({
   formatDocument,
   openEditorModal,
-  getEditor: () => editorInstance.value || modalEditorInstance.value
+  getEditor: (): monaco.editor.IStandaloneCodeEditor | null =>
+    editorInstance.value || modalEditorInstance.value
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleModalKeyDown, true)
   if (savedHintTimer) clearTimeout(savedHintTimer)
+  if (copiedTimer) clearTimeout(copiedTimer)
   editorInstance.value?.dispose()
   editorInstance.value = null
   modalEditorInstance.value?.dispose()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
 import { ChevronDown } from 'lucide-vue-next'
 import type { DropdownMenuProps } from './types'
@@ -13,6 +13,8 @@ onClickOutside(rootRef, () => (open.value = false))
 onKeyStroke('Escape', () => {
   if (open.value) open.value = false
 })
+
+const visibleItems = computed(() => props.items.filter((i) => !i.hidden))
 
 function pick(key: string) {
   open.value = false
@@ -38,7 +40,7 @@ function pick(key: string) {
       class="absolute top-full z-50 mt-1.5 min-w-[190px] rounded-lg border border-[#22C55E]/30 bg-popover p-1.5 text-sm text-popover-foreground shadow-xl"
       :class="props.align === 'right' ? 'right-0' : 'left-0'"
     >
-      <template v-for="item in props.items.filter((i) => !i.hidden)" :key="item.key">
+      <template v-for="item in visibleItems" :key="item.key">
         <div v-if="item.divider" class="my-1 border-t border-border" />
         <button
           type="button"

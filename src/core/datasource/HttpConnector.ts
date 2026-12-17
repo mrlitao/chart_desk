@@ -70,9 +70,6 @@ export class HttpConnector extends BaseDataConnector {
       this.session.stop()
       this.session = null
     }
-    if (this.status !== 'idle') {
-      this.status = 'idle'
-      this.onStatusChange?.()
-    }
+    this.resetStatusToIdle()
   }
 }

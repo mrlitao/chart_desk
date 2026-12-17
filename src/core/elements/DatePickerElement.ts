@@ -64,44 +64,37 @@ export function formatIsoDateWithPattern(
     .replace(/ss/g, ss)
 }
 
-export function formatDatePickerOutput(
-  config: DatePickerElementConfig
+function formatDatePickerWithPattern(
+  config: DatePickerElementConfig,
+  pattern: string
 ): string | [string, string] | null {
-  const fmt = config.valueFormat || 'YYYY-MM-DD'
   if (config.mode === 'range') {
     if (Array.isArray(config.value) && config.value[0] && config.value[1]) {
-      const begin = formatIsoDateWithPattern(config.value[0], fmt, 'start')
-      const end = formatIsoDateWithPattern(config.value[1], fmt, 'end')
+      const begin = formatIsoDateWithPattern(config.value[0], pattern, 'start')
+      const end = formatIsoDateWithPattern(config.value[1], pattern, 'end')
       return [begin, end]
     }
     return null
   }
   if (typeof config.value === 'string' && config.value.trim()) {
-    return formatIsoDateWithPattern(config.value, fmt, 'start')
+    return formatIsoDateWithPattern(config.value, pattern, 'start')
   }
   if (Array.isArray(config.value) && config.value[0]) {
-    return formatIsoDateWithPattern(config.value[0], fmt, 'start')
+    return formatIsoDateWithPattern(config.value[0], pattern, 'start')
   }
   return null
 }
 
+export function formatDatePickerOutput(
+  config: DatePickerElementConfig
+): string | [string, string] | null {
+  return formatDatePickerWithPattern(config, config.valueFormat || 'YYYY-MM-DD')
+}
+
 export function formatDatePickerDisplay(config: DatePickerElementConfig): string {
-  const fmt = config.displayFormat || 'YYYY-MM-DD'
-  if (config.mode === 'range') {
-    if (Array.isArray(config.value) && config.value[0] && config.value[1]) {
-      const begin = formatIsoDateWithPattern(config.value[0], fmt, 'start')
-      const end = formatIsoDateWithPattern(config.value[1], fmt, 'end')
-      return `${begin} ~ ${end}`
-    }
-    return ''
-  }
-  if (typeof config.value === 'string' && config.value.trim()) {
-    return formatIsoDateWithPattern(config.value, fmt, 'start')
-  }
-  if (Array.isArray(config.value) && config.value[0]) {
-    return formatIsoDateWithPattern(config.value[0], fmt, 'start')
-  }
-  return ''
+  const formatted = formatDatePickerWithPattern(config, config.displayFormat || 'YYYY-MM-DD')
+  if (!formatted) return ''
+  return Array.isArray(formatted) ? `${formatted[0]} ~ ${formatted[1]}` : formatted
 }
 
 export function serializeDatePickerVariableCode(config: DatePickerElementConfig): string {
@@ -116,7 +109,7 @@ export class DatePickerElement extends BaseElement<DatePickerElementSchema> {
   constructor(schema: DatePickerElementSchema) {
     super(schema)
     const cfg = schema.datePickerConfig
-    const mode = cfg?.mode || 'single'
+    const mode = cfg?.mode === 'range' ? 'range' : 'single'
     this.datePickerConfig = {
       mode,
       showPresets: Boolean(cfg?.showPresets),

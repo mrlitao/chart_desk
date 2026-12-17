@@ -35,7 +35,8 @@ import { TabsElement } from '@/core/elements/TabsElement'
 import { ToggleGroupElement } from '@/core/elements/ToggleGroupElement'
 import { TableElement } from '@/core/elements/TableElement'
 import { VISUAL_CANVAS_LAYOUT_OPTIONS } from '@/libs/visualOptions'
-import { convertUnitValue } from '@/utils/unit'
+import { clampNumber, convertUnitValue } from '@/utils/unit'
+import { readImageFileAsDataUrl } from '@/utils/file'
 import { stringifyJsObject } from '@/utils/jsObjectCodec'
 import Tabs from '@/components/ui/Tabs.vue'
 import Input from '@/components/ui/Input.vue'
@@ -275,12 +276,7 @@ function handleGlobalOptionChange() {
 }
 
 function handleBgImageUpload(event: Event, target: 'canvas' | 'multi') {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  const reader = new FileReader()
-  reader.onload = () => {
-    const result = String(reader.result || '')
+  readImageFileAsDataUrl(event, (result) => {
     if (target === 'canvas') {
       props.engine.canvas.backgroundImage = result
     } else if (target === 'multi') {
@@ -289,9 +285,7 @@ function handleBgImageUpload(event: Event, target: 'canvas' | 'multi') {
       }
     }
     emit('change')
-  }
-  reader.readAsDataURL(file)
-  input.value = ''
+  })
 }
 
 // Global Data Source Helpers (default HTTP; protocol can be changed inside item)
@@ -569,7 +563,7 @@ function updateMultiStyle(key: string, val: any) {
                 max="200"
                 :model-value="props.engine.canvas.gridSize"
                 @update:model-value="
-                  props.engine.canvas.gridSize = Math.max(5, Math.min(200, Number($event) || 30));
+                  props.engine.canvas.gridSize = Math.floor(clampNumber($event, 5, 200, 30));
                   emit('change')
                 "
               />
@@ -583,7 +577,6 @@ function updateMultiStyle(key: string, val: any) {
               title="图纸边框配置"
               :default-padding="0"
               @update:model-value="props.engine.canvas.borderConfig = $event; emit('change')"
-              @change="emit('change')"
             />
           </div>
         </div>
@@ -1131,7 +1124,7 @@ function updateMultiStyle(key: string, val: any) {
                 type="number"
                 min="0"
                 :model-value="selectedElements[0]?.style.borderRadius ?? 8"
-                @update:model-value="updateMultiStyle('borderRadius', Math.max(0, Number($event) || 0))"
+                @update:model-value="updateMultiStyle('borderRadius', clampNumber($event, 0, 200, 0))"
               />
             </div>
             <div class="space-y-1.5">
@@ -1140,7 +1133,7 @@ function updateMultiStyle(key: string, val: any) {
                 type="number"
                 min="0"
                 :model-value="selectedElements[0]?.style.padding ?? 12"
-                @update:model-value="updateMultiStyle('padding', Math.max(0, Number($event) || 0))"
+                @update:model-value="updateMultiStyle('padding', clampNumber($event, 0, 200, 0))"
               />
             </div>
           </div>

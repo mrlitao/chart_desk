@@ -1,4 +1,29 @@
-import type { EChartsOptionRecord } from '@/types/schema'
+import type { EChartsOptionRecord } from '../types/schema'
+
+const TEXT_STYLE_KEYS = ['color', 'fontSize', 'fontFamily', 'fontWeight', 'fontStyle'] as const
+const TEXT_STYLE_KEYS_NO_SIZE = ['color', 'fontFamily', 'fontWeight', 'fontStyle'] as const
+const PROPAGATED_AXIS_KEYS = [
+  'xAxis',
+  'yAxis',
+  'singleAxis',
+  'angleAxis',
+  'radiusAxis',
+  'parallelAxis',
+  'xAxis3D',
+  'yAxis3D',
+  'zAxis3D'
+] as const
+const DEFAULT_LABELED_SERIES_TYPES = new Set([
+  'pie',
+  'funnel',
+  'radar',
+  'sankey',
+  'tree',
+  'treemap',
+  'sunburst',
+  'graph',
+  'chord'
+])
 
 function mergeTextStyleFallback(
   target: Record<string, any> | undefined,
@@ -6,9 +31,7 @@ function mergeTextStyleFallback(
   includeFontSize = true
 ): Record<string, any> {
   const next: Record<string, any> = target && typeof target === 'object' ? { ...target } : {}
-  const keys = includeFontSize
-    ? ['color', 'fontSize', 'fontFamily', 'fontWeight', 'fontStyle']
-    : ['color', 'fontFamily', 'fontWeight', 'fontStyle']
+  const keys = includeFontSize ? TEXT_STYLE_KEYS : TEXT_STYLE_KEYS_NO_SIZE
   for (const k of keys) {
     if (base[k] !== undefined && next[k] === undefined) {
       next[k] = base[k]
@@ -43,16 +66,7 @@ export function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
       }
     }
   }
-  for (const axisKey of [
-    'xAxis',
-    'yAxis',
-    'singleAxis',
-    'angleAxis',
-    'radiusAxis',
-    'xAxis3D',
-    'yAxis3D',
-    'zAxis3D'
-  ] as const) {
+  for (const axisKey of PROPAGATED_AXIS_KEYS) {
     const axis = opt[axisKey]
     if (!axis) continue
     const list = Array.isArray(axis) ? axis : [axis]
@@ -106,20 +120,9 @@ export function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
     }
   }
   if (Array.isArray(opt.series)) {
-    const defaultLabeledTypes = new Set([
-      'pie',
-      'funnel',
-      'radar',
-      'sankey',
-      'tree',
-      'treemap',
-      'sunburst',
-      'graph',
-      'chord'
-    ])
     for (const s of opt.series) {
       if (!s || typeof s !== 'object') continue
-      if (s.label || defaultLabeledTypes.has(s.type)) {
+      if (s.label || DEFAULT_LABELED_SERIES_TYPES.has(s.type)) {
         s.label = mergeTextStyleFallback(s.label, ts, true)
       }
       if (s.type === 'tree' && s.leaves && typeof s.leaves === 'object') {

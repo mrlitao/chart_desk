@@ -11,7 +11,7 @@ export const DEFAULT_PAGINATION_CALLBACK = [
 ].join('\n')
 
 export function serializePaginationVariableCode(config: PaginationElementConfig): string {
-  const page = Math.max(1, Math.floor(Number(config.currentPage) || 1))
+  const page = clampIntegerValue(config.currentPage, 1, undefined, 1)
   return JSON.stringify(page)
 }
 
@@ -26,7 +26,7 @@ export class PaginationElement extends BaseElement<PaginationElementSchema> {
       currentPage: clampIntegerValue(cfg?.currentPage, 1, undefined, 1),
       total: clampIntegerValue(cfg?.total, 1, undefined, 100),
       pageSize: clampIntegerValue(cfg?.pageSize, 1, undefined, 10),
-      siblingCount: clampIntegerValue(cfg?.siblingCount, 0, 3, 1),
+      siblingCount: clampIntegerValue(cfg?.siblingCount, 0, 2, 1),
       boundVariableId: cfg?.boundVariableId,
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,

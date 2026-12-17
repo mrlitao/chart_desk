@@ -20,6 +20,7 @@ import type { ElementType } from '@/types/schema'
 import type { PresetItem } from '@/core/presets/PresetRegistry'
 import { TextElement } from '@/core/elements/TextElement'
 import { isLightHexColor } from '@/utils/color'
+import { sanitizeSvgMarkup } from '@/utils/svg'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
 import Input from '@/components/ui/Input.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -167,6 +168,16 @@ const categories = [
   { key: 'layers' as const, label: '图层', icon: Layers }
 ]
 
+const COMPONENT_PRESET_CATEGORIES: ElementType[] = [
+  'date-picker',
+  'input',
+  'pagination',
+  'radio-group',
+  'tabs',
+  'toggle-group',
+  'table'
+]
+
 const categoryPresets = computed(() => {
   if (activeCategory.value === 'layers') return []
   const list = props.engine.presets.getPresetsByCategory(activeCategory.value)
@@ -174,23 +185,10 @@ const categoryPresets = computed(() => {
     const datavNonBorder = list.filter(
       (item) => item.subCategory !== '边框' && item.datavConfig?.datavType !== 'border'
     )
-    const datePickers = props.engine.presets.getPresetsByCategory('date-picker')
-    const inputs = props.engine.presets.getPresetsByCategory('input')
-    const paginations = props.engine.presets.getPresetsByCategory('pagination')
-    const radioGroups = props.engine.presets.getPresetsByCategory('radio-group')
-    const tabsList = props.engine.presets.getPresetsByCategory('tabs')
-    const toggleGroups = props.engine.presets.getPresetsByCategory('toggle-group')
-    const tables = props.engine.presets.getPresetsByCategory('table')
-    return [
-      ...datePickers,
-      ...inputs,
-      ...paginations,
-      ...radioGroups,
-      ...tabsList,
-      ...toggleGroups,
-      ...tables,
-      ...datavNonBorder
-    ]
+    const interactivePresets = COMPONENT_PRESET_CATEGORIES.flatMap((cat) =>
+      props.engine.presets.getPresetsByCategory(cat)
+    )
+    return [...interactivePresets, ...datavNonBorder]
   }
   return list
 })
@@ -274,13 +272,6 @@ function getTextSample(item: PresetItem): string {
   return t.content || item.name
 }
 
-function sanitizeThumbSvg(raw?: string): string {
-  if (!raw) return ''
-  return raw
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-}
-
 function getDataVPreviewConfig(item: PresetItem) {
   const cfg = item.datavConfig!
   if (cfg.variant === 'decoration-7') {
@@ -302,6 +293,44 @@ function handleDragStart(event: DragEvent, presetKey: string) {
   if (!event.dataTransfer) return
   event.dataTransfer.setData('application/x-chartdesk-preset', presetKey)
   event.dataTransfer.effectAllowed = 'copy'
+
+  const card = event.currentTarget as HTMLElement | null
+  const previewEl = card?.querySelector<HTMLElement>('[data-drag-preview]')
+  if (!previewEl) return
+
+  const rect = previewEl.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+
+  if (previewEl instanceof HTMLImageElement) {
+    event.dataTransfer.setDragImage(
+      previewEl,
+      Math.round(rect.width / 2),
+      Math.round(rect.height / 2)
+    )
+    return
+  }
+
+  // Clone only the inner visual preview off-screen so the drag ghost
+  // excludes the outer preset card border, backdrop, and title footer.
+  const ghost = previewEl.cloneNode(true) as HTMLElement
+  ghost.style.position = 'fixed'
+  ghost.style.top = '-9999px'
+  ghost.style.left = '-9999px'
+  ghost.style.width = `${Math.ceil(rect.width)}px`
+  ghost.style.height = `${Math.ceil(rect.height)}px`
+  ghost.style.margin = '0'
+  ghost.style.pointerEvents = 'none'
+  ghost.style.transform = 'none'
+  document.body.appendChild(ghost)
+
+  event.dataTransfer.setDragImage(
+    ghost,
+    Math.round(rect.width / 2),
+    Math.round(rect.height / 2)
+  )
+  requestAnimationFrame(() => {
+    ghost.remove()
+  })
 }
 
 function handleLayerClick(event: MouseEvent, id: string) {
@@ -450,11 +479,12 @@ function removeLayer(id: string) {
                   <template v-if="item.category === 'echarts'">
                     <img
                       v-if="thumbSrc(item)"
+                      data-drag-preview
                       :src="thumbSrc(item)"
                       :alt="item.name"
                       class="h-full w-full rounded object-contain transition-transform duration-200 group-hover:scale-105"
                     />
-                    <BarChart3 v-else class="h-8 w-8 text-[#22C55E]/60" />
+                    <BarChart3 v-else data-drag-preview class="h-8 w-8 text-[#22C55E]/60" />
                   </template>
 
                   <!-- 2. Text CSS Live Visual Preview -->
@@ -468,6 +498,7 @@ function removeLayer(id: string) {
                       "
                     >
                       <div
+                        data-drag-preview
                         class="truncate text-sm leading-snug"
                         :style="getTextPreviewStyle(item)"
                       >
@@ -479,13 +510,14 @@ function removeLayer(id: string) {
                   <!-- 3. SVG Direct Graphic Preview -->
                   <template v-else-if="item.category === 'svg' && item.svgConfig">
                     <div
+                      data-drag-preview
                       class="flex h-14 w-14 items-center justify-center rounded-lg p-2.5 transition-transform duration-200 group-hover:scale-110 svg-thumb"
                       :style="{
                         color: item.svgConfig.strokeColor || '#22C55E',
                         backgroundColor:
                           item.svgConfig.fillColor || (isDark ? 'rgba(34,197,94,0.1)' : 'rgba(34,197,94,0.12)')
                       }"
-                      v-html="sanitizeThumbSvg(item.svgConfig.svgContent)"
+                      v-html="sanitizeSvgMarkup(item.svgConfig.svgContent)"
                     />
                   </template>
 
@@ -493,6 +525,7 @@ function removeLayer(id: string) {
                   <template v-else-if="item.category === 'datav' && item.datavConfig">
                     <div
                       v-if="item.datavConfig.datavType === 'button' || item.datavConfig.datavType === 'decoration'"
+                      data-drag-preview
                       class="pointer-events-none flex items-center justify-center max-w-full"
                       :style="{
                         width: `${Math.min(item.defaultSize.width, 168)}px`,
@@ -501,7 +534,7 @@ function removeLayer(id: string) {
                     >
                       <DataVNodeRenderer :config="getDataVPreviewConfig(item)" />
                     </div>
-                    <div v-else class="h-full w-full pointer-events-none">
+                    <div v-else data-drag-preview class="h-full w-full pointer-events-none">
                       <DataVNodeRenderer :config="getDataVPreviewConfig(item)" />
                     </div>
                   </template>
@@ -509,6 +542,7 @@ function removeLayer(id: string) {
                   <!-- 5. Shadcn-UI Date Picker Preview -->
                   <template v-else-if="item.category === 'date-picker' && item.datePickerConfig">
                     <div
+                      data-drag-preview
                       class="pointer-events-none flex w-[92%] items-center justify-between gap-1.5 rounded-md border px-2.5 py-2 text-[11px] font-mono shadow-xs"
                       :class="
                         isDark
@@ -534,6 +568,7 @@ function removeLayer(id: string) {
                   <!-- 6. Shadcn-UI Input Preview -->
                   <template v-else-if="item.category === 'input' && item.inputConfig">
                     <div
+                      data-drag-preview
                       class="pointer-events-none flex w-[92%] items-center justify-between gap-1.5 rounded-md border px-2.5 py-2 text-[11px] shadow-xs"
                       :class="
                         isDark
@@ -550,7 +585,7 @@ function removeLayer(id: string) {
 
                   <!-- 7. Shadcn-UI Pagination Preview -->
                   <template v-else-if="item.category === 'pagination'">
-                    <div class="pointer-events-none flex items-center gap-1 text-[10px] font-mono">
+                    <div data-drag-preview class="pointer-events-none flex items-center gap-1 text-[10px] font-mono">
                       <span
                         class="rounded border px-1.5 py-0.5"
                         :class="isDark ? 'border-zinc-700 text-zinc-400' : 'border-zinc-300 text-zinc-600'"
@@ -581,7 +616,7 @@ function removeLayer(id: string) {
 
                   <!-- 8. Shadcn-UI RadioGroup Preview -->
                   <template v-else-if="item.category === 'radio-group'">
-                    <div class="pointer-events-none flex items-center gap-2.5 text-[11px]">
+                    <div data-drag-preview class="pointer-events-none flex items-center gap-2.5 text-[11px]">
                       <span class="flex items-center gap-1">
                         <span class="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#22C55E]">
                           <span class="h-2 w-2 rounded-full bg-[#22C55E]" />
@@ -601,6 +636,7 @@ function removeLayer(id: string) {
                   <!-- 9. Shadcn-UI Tabs Preview -->
                   <template v-else-if="item.category === 'tabs'">
                     <div
+                      data-drag-preview
                       class="pointer-events-none inline-flex items-center gap-0.5 rounded-md p-1 text-[10px]"
                       :class="isDark ? 'bg-zinc-900 text-zinc-400' : 'bg-zinc-100 text-zinc-600'"
                     >
@@ -617,7 +653,7 @@ function removeLayer(id: string) {
 
                   <!-- 10. Shadcn-UI ToggleGroup Preview -->
                   <template v-else-if="item.category === 'toggle-group'">
-                    <div class="pointer-events-none flex items-center gap-1 text-[10px]">
+                    <div data-drag-preview class="pointer-events-none flex items-center gap-1 text-[10px]">
                       <span class="rounded border border-[#22C55E]/60 bg-[#22C55E]/15 px-2 py-1 font-medium text-[#22C55E]">
                         华东
                       </span>
@@ -639,6 +675,7 @@ function removeLayer(id: string) {
                   <!-- 11. Shadcn-UI Data Table Preview -->
                   <template v-else-if="item.category === 'table'">
                     <div
+                      data-drag-preview
                       class="pointer-events-none w-[92%] overflow-hidden rounded border text-[9px] font-mono"
                       :class="isDark ? 'border-zinc-700 bg-zinc-900/90 text-zinc-300' : 'border-zinc-300 bg-zinc-50 text-zinc-700'"
                     >

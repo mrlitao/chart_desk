@@ -41,7 +41,14 @@ export class DataVElement extends BaseElement<DataVElementSchema> {
 
   constructor(schema: DataVElementSchema) {
     super(schema)
-    this.datavConfig = { ...schema.datavConfig }
+    const cfg = schema.datavConfig
+    this.datavConfig = {
+      ...cfg,
+      datavType: cfg?.datavType || 'border',
+      variant: cfg?.variant || 'border-box-1',
+      primaryColor: cfg?.primaryColor || '#38bdf8',
+      secondaryColor: cfg?.secondaryColor || '#1d4ed8'
+    }
   }
 
   public updateConfig(patch: Partial<DataVElementConfig>): void {

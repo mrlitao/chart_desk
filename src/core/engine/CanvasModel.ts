@@ -131,7 +131,10 @@ export class CanvasModel {
     this.globalVariables = Array.isArray(resolvedVariables)
       ? JSON.parse(JSON.stringify(resolvedVariables))
       : []
-    this.elements = elements.map((el) => CanvasModel.instantiateElement(el))
+    this.elements = elements
+      .filter((el): el is AnyElementSchema => Boolean(el && typeof el === 'object' && el.type))
+      .map((el) => CanvasModel.instantiateElement(el))
+      .filter((inst): inst is AnyElementInstance => Boolean(inst))
   }
 
   public static instantiateElement(schema: AnyElementSchema): AnyElementInstance {
@@ -158,6 +161,10 @@ export class CanvasModel {
         return new ToggleGroupElement(schema)
       case 'table':
         return new TableElement(schema)
+      default: {
+        console.warn('[ChartDesk] Skipping unsupported element type:', (schema as { type?: unknown }).type)
+        return undefined as unknown as AnyElementInstance
+      }
     }
   }
 
@@ -192,9 +199,9 @@ export class CanvasModel {
     const nextName = this.globalVariables[idx].name?.trim()
     // Cascade variable rename into all global & custom data source param references
     if (nextName && nextName !== prevName) {
-      for (const src of this.globalDataSources) {
-        if (!Array.isArray(src.params)) continue
-        for (const p of src.params) {
+      const cascadeParams = (params?: DataSourceConfig['params']) => {
+        if (!Array.isArray(params)) return
+        for (const p of params) {
           if (
             p.source === 'variable' &&
             (p.variableId === id || (prevName && p.variableName === prevName))
@@ -204,18 +211,11 @@ export class CanvasModel {
           }
         }
       }
+      for (const src of this.globalDataSources) {
+        cascadeParams(src.params)
+      }
       for (const el of this.elements) {
-        const customParams = el.dataBinding?.customSource?.params
-        if (!Array.isArray(customParams)) continue
-        for (const p of customParams) {
-          if (
-            p.source === 'variable' &&
-            (p.variableId === id || (prevName && p.variableName === prevName))
-          ) {
-            p.variableId = id
-            p.variableName = nextName
-          }
-        }
+        cascadeParams(el.dataBinding?.customSource?.params)
       }
     }
   }

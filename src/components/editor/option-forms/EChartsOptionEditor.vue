@@ -36,6 +36,7 @@ import {
   getSeriesTypeBadgeClass
 } from '@/utils/objectPath'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
+import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
 import ComboInput from '@/components/ui/ComboInput.vue'
@@ -231,10 +232,10 @@ function updateDataZoomRange(key: 'start' | 'end' | 'minSpan' | 'maxSpan', val: 
   if (!Array.isArray(props.option.dataZoom)) return
   for (const dz of props.option.dataZoom) {
     if (dz && typeof dz === 'object') {
-      if (val === undefined || Number.isNaN(val)) {
+      if (val === undefined || !Number.isFinite(val)) {
         delete dz[key]
       } else {
-        dz[key] = Math.min(100, Math.max(0, Number(val)))
+        dz[key] = clampNumber(val, 0, 100, 0)
       }
     }
   }
@@ -300,11 +301,15 @@ function updateCalendarCellSize(raw: string | number) {
   if (parts.length > 1) {
     setNested(
       ['calendar', 'cellSize'],
-      parts.map((p) => (p === 'auto' || Number.isNaN(Number(p)) ? p : Number(p)))
+      parts.map((p) => {
+        const n = Number(p)
+        return p === 'auto' || !Number.isFinite(n) ? p : n
+      })
     )
     return
   }
-  setNested(['calendar', 'cellSize'], str === '' || Number.isNaN(Number(str)) ? str : Number(str))
+  const singleNum = Number(str)
+  setNested(['calendar', 'cellSize'], str === '' || !Number.isFinite(singleNum) ? str : singleNum)
 }
 
 const activeGridIndex = ref(0)

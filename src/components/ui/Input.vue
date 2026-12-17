@@ -32,6 +32,7 @@ const showClearButton = computed(() => {
 function stepNumber(direction: 1 | -1) {
   if (props.disabled) return
   const next = stepClampedNumber(props.modelValue, direction, props.step, props.min, props.max)
+  if (props.modelValue !== '' && Number(props.modelValue) === next) return
   emit('update:modelValue', next)
   emit('change', next)
 }

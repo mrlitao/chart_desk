@@ -25,7 +25,14 @@ export class SchemaSerializer {
     const parsed: ChartDeskSchema =
       typeof input === 'string' ? parseRelaxedObject<ChartDeskSchema>(input) : input
 
-    if (!parsed || typeof parsed !== 'object' || !parsed.canvas) {
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      !parsed.canvas ||
+      typeof parsed.canvas !== 'object' ||
+      Array.isArray(parsed.canvas)
+    ) {
       throw new Error('Invalid ChartDesk JSON schema: missing "canvas" definition.')
     }
 

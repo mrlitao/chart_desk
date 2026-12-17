@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useSlots, onBeforeUnmount } from 'vue'
+import { ref, useSlots, watch, onBeforeUnmount } from 'vue'
 import type { TooltipProps } from './types'
 
 const props = withDefaults(defineProps<TooltipProps>(), {
@@ -33,7 +33,7 @@ function showTooltip() {
   if (nextPlacement === 'right') {
     coords.value = {
       top: Math.max(16, Math.min(window.innerHeight - 16, rect.top + rect.height / 2)),
-      left: Math.min(window.innerWidth - 250, rect.right + gap)
+      left: Math.max(12, Math.min(window.innerWidth - 250, rect.right + gap))
     }
   } else if (nextPlacement === 'left') {
     coords.value = {
@@ -43,16 +43,23 @@ function showTooltip() {
   } else if (nextPlacement === 'bottom') {
     coords.value = {
       top: rect.bottom + gap,
-      left: Math.max(12, Math.min(window.innerWidth - 240, rect.left + rect.width / 2))
+      left: Math.max(80, Math.min(window.innerWidth - 80, rect.left + rect.width / 2))
     }
   } else {
     coords.value = {
       top: Math.max(12, rect.top - gap),
-      left: Math.max(12, Math.min(window.innerWidth - 240, rect.left + rect.width / 2))
+      left: Math.max(80, Math.min(window.innerWidth - 80, rect.left + rect.width / 2))
     }
   }
   visible.value = true
 }
+
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled && visible.value) visible.value = false
+  }
+)
 
 function hideTooltip() {
   visible.value = false
@@ -69,6 +76,8 @@ onBeforeUnmount(() => {
     class="inline-flex"
     @mouseenter="showTooltip"
     @mouseleave="hideTooltip"
+    @focusin="showTooltip"
+    @focusout="hideTooltip"
     @mousedown="hideTooltip"
   >
     <slot />

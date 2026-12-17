@@ -75,14 +75,17 @@ function normalizeNumericField(
   fallback: number,
   event?: Event | string | number
 ) {
-  props.element.tableConfig[field] = clampIntegerValue(
+  const next = clampIntegerValue(
     props.element.tableConfig[field],
     min,
     max,
     fallback,
     event
   )
-  emit('change')
+  if (props.element.tableConfig[field] !== next) {
+    props.element.tableConfig[field] = next
+    emit('change')
+  }
 }
 </script>
 

@@ -161,14 +161,18 @@ export function useWS(getOptions: () => WsSessionOptions): {
   const error = ref('')
   let session: WsSession | null = null
 
-  const getOptionsWithStatus = (): WsSessionOptions => ({
-    ...getOptions(),
-    onStatus: (next, message) => {
-      status.value = next
-      if (message) error.value = message
-      else if (next === 'connected') error.value = ''
+  const getOptionsWithStatus = (): WsSessionOptions => {
+    const base = getOptions()
+    return {
+      ...base,
+      onStatus: (next, message) => {
+        status.value = next
+        if (message) error.value = message
+        else if (next === 'connected') error.value = ''
+        base.onStatus?.(next, message)
+      }
     }
-  })
+  }
 
   const start = (): void => {
     session?.stop()

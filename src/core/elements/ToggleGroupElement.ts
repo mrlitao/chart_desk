@@ -1,5 +1,9 @@
 import { BaseElement } from './BaseElement'
-import { initControlOptions, withResolvedControlOptions } from './controlOptions'
+import {
+  initControlOptions,
+  isValidControlOptionValue,
+  withResolvedControlOptions
+} from './controlOptions'
 import { clampIntegerValue } from '../../utils/numericInput'
 import type { ToggleGroupElementConfig, ToggleGroupElementSchema } from '../types/schema'
 
@@ -23,7 +27,9 @@ export class ToggleGroupElement extends BaseElement<ToggleGroupElementSchema> {
     const options = initControlOptions(cfg?.options, DEFAULT_TOGGLE_GROUP_OPTIONS)
     this.toggleGroupConfig = {
       options,
-      value: Array.isArray(cfg?.value) ? [...cfg.value] : [options[0].value],
+      value: Array.isArray(cfg?.value)
+        ? cfg.value.filter(isValidControlOptionValue)
+        : [options[0].value],
       variant: cfg?.variant === 'outline' ? 'outline' : 'default',
       boundVariableId: cfg?.boundVariableId,
       boundVariableName: cfg?.boundVariableName,
