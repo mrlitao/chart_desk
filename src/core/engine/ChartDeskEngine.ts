@@ -40,6 +40,9 @@ export class ChartDeskEngine {
 
     if (initialSchema) {
       this.canvas = this.serializer.deserialize(initialSchema)
+      for (const el of this.canvas.elements) {
+        this.ensureBoundVariableForElement(el)
+      }
     } else {
       this.canvas = new CanvasModel()
       this.initDefaultDemoScene()
@@ -139,6 +142,10 @@ export class ChartDeskEngine {
   }
 
   private clearClonedBoundVariable(schema: AnyElementSchema): void {
+    schema.frame.locked = false
+    if (schema.dataBinding?.customSource) {
+      schema.dataBinding.customSource.id = `custom_${schema.id}`
+    }
     switch (schema.type) {
       case 'date-picker':
         schema.datePickerConfig.boundVariableId = undefined
@@ -199,7 +206,7 @@ export class ChartDeskEngine {
 
     for (const el of this.selectedElements) {
       const clonedSchema = el.toJSON()
-      clonedSchema.id = `el_${el.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      clonedSchema.id = `el_${el.type}_${Date.now()}_${offsetZ}_${Math.random().toString(36).slice(2, 6)}`
       clonedSchema.name = `${el.name} (副本)`
       this.offsetFrameByPx(clonedSchema.frame, 24, 24, ctx)
       clonedSchema.frame.zIndex = maxZ + offsetZ++
@@ -215,6 +222,14 @@ export class ChartDeskEngine {
       this.commitHistory()
     }
     return duplicated
+  }
+
+  public removeElementById(id: string): void {
+    if (!this.canvas.getElementById(id)) return
+    this.dataSources.unbindCustomElement(id)
+    this.canvas.removeElements([id])
+    this.selection.removeId(id)
+    this.commitHistory()
   }
 
   public removeSelectedElements(): void {
@@ -313,7 +328,7 @@ export class ChartDeskEngine {
 
     for (const item of this.clipboard) {
       const cloned: AnyElementSchema = JSON.parse(JSON.stringify(item))
-      cloned.id = `el_${cloned.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      cloned.id = `el_${cloned.type}_${Date.now()}_${offsetZ}_${Math.random().toString(36).slice(2, 6)}`
       cloned.name = `${item.name} (粘贴)`
       if (targetPosition) {
         const itemXPx = resolveElementUnitPx(
@@ -408,38 +423,47 @@ export class ChartDeskEngine {
   }
 
   public bringSelectedToFront(): void {
-    const targets = this.selectedElements
+    const targets = [...this.selectedElements].sort((a, b) => a.frame.zIndex - b.frame.zIndex)
     if (targets.length === 0) return
     let maxZ = this.canvas.elements.reduce((max, el) => Math.max(max, el.frame.zIndex), 0)
     for (const el of targets) {
-      el.frame.zIndex = ++maxZ
+      maxZ = Math.min(9999, maxZ + 1)
+      el.frame.zIndex = maxZ
     }
+    this.commitHistory()
   }
 
   public bringSelectedForward(): void {
-    for (const el of this.selectedElements) {
-      el.frame.zIndex += 1
+    const targets = this.selectedElements
+    if (targets.length === 0) return
+    for (const el of targets) {
+      el.frame.zIndex = Math.min(9999, el.frame.zIndex + 1)
     }
+    this.commitHistory()
   }
 
   public sendSelectedBackward(): void {
-    for (const el of this.selectedElements) {
+    const targets = this.selectedElements
+    if (targets.length === 0) return
+    for (const el of targets) {
       el.frame.zIndex = Math.max(1, el.frame.zIndex - 1)
     }
+    this.commitHistory()
   }
 
   public sendSelectedToBack(): void {
-    const targets = this.selectedElements
+    const targets = [...this.selectedElements].sort((a, b) => a.frame.zIndex - b.frame.zIndex)
     if (targets.length === 0) return
     const targetIds = new Set(targets.map((t) => t.id))
     for (const el of this.canvas.elements) {
       if (!targetIds.has(el.id)) {
-        el.frame.zIndex += targets.length
+        el.frame.zIndex = Math.min(9999, el.frame.zIndex + targets.length)
       }
     }
     targets.forEach((el, idx) => {
       el.frame.zIndex = idx + 1
     })
+    this.commitHistory()
   }
 
   public syncDataSources(): void {
@@ -465,6 +489,15 @@ export class ChartDeskEngine {
       this.ensureBoundVariableForElement(el)
     }
     this.selection.selectCanvas()
+    this.syncDataSources()
+    this.commitHistory()
+  }
+
+  public resetToDefault(): void {
+    this.dataSources.disposeAll()
+    this.selection.selectCanvas()
+    this.canvas = new CanvasModel()
+    this.initDefaultDemoScene()
     this.syncDataSources()
     this.commitHistory()
   }
@@ -567,8 +600,8 @@ export class ChartDeskEngine {
     }
     this.canvas.addElement(CanvasModel.instantiateElement(badgeSchema))
 
-    // 4. Bar Chart bound to Global HTTP source
-    const barSchema = this.presets.createElementSchema('bar-basic', { x: 32, y: 92 }, 4)
+    // 5. Bar Chart bound to Global HTTP source
+    const barSchema = this.presets.createElementSchema('bar-basic', { x: 32, y: 92 }, 5)
     barSchema.frame.width = 596
     barSchema.frame.height = 310
     barSchema.dataBinding = {
@@ -578,8 +611,8 @@ export class ChartDeskEngine {
     }
     this.canvas.addElement(CanvasModel.instantiateElement(barSchema))
 
-    // 5. Smooth Line Chart bound to Global SSE source
-    const lineSchema = this.presets.createElementSchema('line-smooth', { x: 652, y: 92 }, 5)
+    // 6. Smooth Line Chart bound to Global SSE source
+    const lineSchema = this.presets.createElementSchema('line-smooth', { x: 652, y: 92 }, 6)
     lineSchema.frame.width = 596
     lineSchema.frame.height = 310
     lineSchema.dataBinding = {
@@ -589,20 +622,20 @@ export class ChartDeskEngine {
     }
     this.canvas.addElement(CanvasModel.instantiateElement(lineSchema))
 
-    // 6. Doughnut Pie Chart
-    const pieSchema = this.presets.createElementSchema('pie-doughnut', { x: 32, y: 422 }, 6)
+    // 7. Doughnut Pie Chart
+    const pieSchema = this.presets.createElementSchema('pie-doughnut', { x: 32, y: 422 }, 7)
     pieSchema.frame.width = 400
     pieSchema.frame.height = 306
     this.canvas.addElement(CanvasModel.instantiateElement(pieSchema))
 
-    // 7. Radar Chart
-    const radarSchema = this.presets.createElementSchema('radar-multi', { x: 452, y: 422 }, 7)
+    // 8. Radar Chart
+    const radarSchema = this.presets.createElementSchema('radar-multi', { x: 452, y: 422 }, 8)
     radarSchema.frame.width = 400
     radarSchema.frame.height = 306
     this.canvas.addElement(CanvasModel.instantiateElement(radarSchema))
 
-    // 8. Gauge Chart bound to Global MQTT source
-    const gaugeSchema = this.presets.createElementSchema('gauge-speed', { x: 872, y: 422 }, 8)
+    // 9. Gauge Chart bound to Global MQTT source
+    const gaugeSchema = this.presets.createElementSchema('gauge-speed', { x: 872, y: 422 }, 9)
     gaugeSchema.frame.width = 376
     gaugeSchema.frame.height = 306
     gaugeSchema.dataBinding = {

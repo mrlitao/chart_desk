@@ -1,4 +1,4 @@
-import type { PresetItem } from '@/types/schema'
+import type { PresetItem } from '../types/schema'
 
 /**
  * Automatically scans all component folders grouped by left-panel top tabs:

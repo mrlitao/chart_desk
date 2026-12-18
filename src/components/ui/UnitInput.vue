@@ -57,14 +57,37 @@ function onKeyDown(event: KeyboardEvent) {
 
 function onBlur(event: Event) {
   const target = event.target as HTMLInputElement
-  if (target.value.trim() === '') {
-    const fallback = props.min !== undefined ? Math.max(0, Number(props.min) || 0) : 0
+  const raw = target.value.trim()
+  const minNum = props.min !== undefined && props.min !== '' ? Number(props.min) : undefined
+  const maxNum = props.max !== undefined && props.max !== '' ? Number(props.max) : undefined
+
+  if (raw === '') {
+    let fallback = minNum !== undefined && Number.isFinite(minNum) ? Math.max(0, minNum) : 0
+    if (maxNum !== undefined && Number.isFinite(maxNum)) {
+      fallback = Math.min(maxNum, fallback)
+    }
     emit('update:modelValue', fallback)
     emit('change')
     target.value = String(fallback)
     return
   }
-  target.value = String(props.modelValue ?? 0)
+
+  let val = Number(raw)
+  if (!Number.isFinite(val)) {
+    target.value = String(props.modelValue ?? 0)
+    return
+  }
+  if (minNum !== undefined && Number.isFinite(minNum) && val < minNum) {
+    val = minNum
+  }
+  if (maxNum !== undefined && Number.isFinite(maxNum) && val > maxNum) {
+    val = maxNum
+  }
+  if (val !== props.modelValue) {
+    emit('update:modelValue', val)
+    emit('change')
+  }
+  target.value = String(val)
 }
 </script>
 
@@ -94,6 +117,7 @@ function onBlur(event: Event) {
     <!-- Multi-unit selector only shown when 2+ units are selectable -->
     <select
       v-if="props.unitOptions.length > 1"
+      aria-label="选择单位"
       :value="props.unit"
       :disabled="props.disabled"
       class="h-full shrink-0 cursor-pointer border-l border-input bg-muted/40 px-1 text-xs font-mono text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default"

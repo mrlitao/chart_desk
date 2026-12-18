@@ -79,6 +79,7 @@ onBeforeUnmount(() => {
     @focusin="showTooltip"
     @focusout="hideTooltip"
     @mousedown="hideTooltip"
+    @dragstart="hideTooltip"
   >
     <slot />
     <Teleport to="body">

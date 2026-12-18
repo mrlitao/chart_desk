@@ -14,6 +14,7 @@ import {
   parseRelaxedObject,
   stringifyJsObject
 } from '@/utils/jsObjectCodec'
+import { copyTextToClipboard } from '@/utils/clipboard'
 import type { MonacoCodeEditorProps } from './types'
 
 export type { MonacoCodeEditorProps }
@@ -68,11 +69,11 @@ const copied = ref(false)
 const savedHintVisible = ref(false)
 let savedHintTimer: ReturnType<typeof setTimeout> | null = null
 let isInternalChange = false
-let monacoDefaultsConfigured = false
 
 function ensureMonacoWorkers() {
   const globalScope = globalThis as unknown as {
     MonacoEnvironment?: monaco.Environment
+    __chartDeskMonacoDefaultsConfigured?: boolean
   }
   if (!globalScope.MonacoEnvironment) {
     globalScope.MonacoEnvironment = {
@@ -87,8 +88,8 @@ function ensureMonacoWorkers() {
       }
     }
   }
-  if (!monacoDefaultsConfigured) {
-    monacoDefaultsConfigured = true
+  if (!globalScope.__chartDeskMonacoDefaultsConfigured) {
+    globalScope.__chartDeskMonacoDefaultsConfigured = true
     try {
       const jsonLang = (monaco.languages as any).json
       jsonLang?.jsonDefaults?.setDiagnosticsOptions({
@@ -245,30 +246,29 @@ async function openEditorModal() {
   modalParseError.value = null
   isModalOpen.value = true
   await nextTick()
-  if (modalContainerRef.value) {
-    modalEditorInstance.value?.dispose()
-    modalEditorInstance.value = createMonacoInDom(
-      modalContainerRef.value,
-      draftValue.value,
-      props.readOnly,
-      (val) => {
-        draftValue.value = val
-        if (isObjectLiteralMode.value && val.trim()) {
-          try {
-            parseRelaxedObject(val)
-            modalParseError.value = null
-          } catch (err) {
-            modalParseError.value = err instanceof Error ? err.message : '对象语法错误'
-          }
-        } else {
+  if (!isModalOpen.value || !modalContainerRef.value) return
+  modalEditorInstance.value?.dispose()
+  modalEditorInstance.value = createMonacoInDom(
+    modalContainerRef.value,
+    draftValue.value,
+    props.readOnly,
+    (val) => {
+      draftValue.value = val
+      if (isObjectLiteralMode.value && val.trim()) {
+        try {
+          parseRelaxedObject(val)
           modalParseError.value = null
+        } catch (err) {
+          modalParseError.value = err instanceof Error ? err.message : '对象语法错误'
         }
+      } else {
+        modalParseError.value = null
       }
-    )
-    modalEditorInstance.value.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-      handleModalCtrlS()
-    })
-  }
+    }
+  )
+  modalEditorInstance.value.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+    handleModalCtrlS()
+  })
 }
 
 function handleModalKeyDown(event: KeyboardEvent) {
@@ -286,14 +286,14 @@ watch(isModalOpen, (open) => {
     window.addEventListener('keydown', handleModalKeyDown, true)
   } else {
     window.removeEventListener('keydown', handleModalKeyDown, true)
+    modalEditorInstance.value?.dispose()
+    modalEditorInstance.value = null
+    modalParseError.value = null
+    savedHintVisible.value = false
   }
 })
 
 function closeEditorModal() {
-  modalEditorInstance.value?.dispose()
-  modalEditorInstance.value = null
-  modalParseError.value = null
-  savedHintVisible.value = false
   isModalOpen.value = false
 }
 
@@ -359,26 +359,17 @@ function formatDocument() {
 let copiedTimer: ReturnType<typeof setTimeout> | null = null
 
 async function copyModalCode() {
-  try {
-    const text = modalEditorInstance.value ? modalEditorInstance.value.getValue() : props.modelValue
-    await navigator.clipboard.writeText(text || '')
+  const text = modalEditorInstance.value ? modalEditorInstance.value.getValue() : props.modelValue
+  const ok = await copyTextToClipboard(text || '')
+  if (ok) {
     copied.value = true
     if (copiedTimer) clearTimeout(copiedTimer)
     copiedTimer = setTimeout(() => {
       copied.value = false
       copiedTimer = null
     }, 1500)
-  } catch {
-    // ignore
   }
 }
-
-watch(isModalOpen, (open) => {
-  if (!open && modalEditorInstance.value) {
-    modalEditorInstance.value.dispose()
-    modalEditorInstance.value = null
-  }
-})
 
 defineExpose({
   formatDocument,

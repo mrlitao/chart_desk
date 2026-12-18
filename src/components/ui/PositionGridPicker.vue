@@ -93,7 +93,7 @@ function selectAnchor(cell: AnchorCell) {
         :title="cell.title"
         :aria-label="cell.title"
         :aria-pressed="activeAnchorKey === cell.key"
-        class="flex items-center justify-center rounded-xs transition-all cursor-pointer"
+        class="flex items-center justify-center rounded-xs transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
         :class="
           activeAnchorKey === cell.key
             ? 'bg-[#22C55E] shadow-[0_0_6px_rgba(34,197,94,0.6)]'

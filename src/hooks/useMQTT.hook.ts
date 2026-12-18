@@ -1,6 +1,6 @@
 import { ref, getCurrentScope, onScopeDispose, type Ref } from 'vue'
 import mqtt, { type MqttClient } from 'mqtt'
-import type { MqttSessionOptions, MqttSession } from '@/types/comm'
+import type { MqttSessionOptions, MqttSession } from '../types/comm'
 
 export type { MqttSessionOptions, MqttSession }
 
@@ -35,12 +35,16 @@ export function createMqttSession(options: MqttSessionOptions): MqttSession {
         connectTimeout: 8000
       })
 
+      let hadError = false
+
       instance.on('connect', () => {
         if (client !== instance) return
+        hadError = false
         options.onStatus?.('connected')
         if (options.topic) {
           instance.subscribe(options.topic, { qos: options.qos ?? 0 }, (err) => {
             if (err && client === instance) {
+              hadError = true
               options.onStatus?.('error', err.message)
             }
           })
@@ -54,11 +58,12 @@ export function createMqttSession(options: MqttSessionOptions): MqttSession {
 
       instance.on('error', (err) => {
         if (client !== instance) return
+        hadError = true
         options.onStatus?.('error', err.message)
       })
 
       instance.on('close', () => {
-        if (client === instance) {
+        if (client === instance && !hadError) {
           options.onStatus?.('closed')
         }
       })

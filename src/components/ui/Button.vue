@@ -36,8 +36,8 @@ const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {
 const classes = computed(() =>
   cn(
     BASE_CLASS,
-    VARIANT_CLASSES[props.variant],
-    SIZE_CLASSES[props.size],
+    VARIANT_CLASSES[props.variant] ?? VARIANT_CLASSES.default,
+    SIZE_CLASSES[props.size] ?? SIZE_CLASSES.default,
     props.active ? ACTIVE_CLASS : '',
     props.class
   )

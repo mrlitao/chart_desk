@@ -258,7 +258,7 @@ const seriesDataJson = computed({
             if (String($event).trim() === '') {
               delete props.seriesItem.xAxisIndex;
             } else {
-              props.seriesItem.xAxisIndex = Math.max(0, Math.floor(Number($event) || 0));
+              props.seriesItem.xAxisIndex = Math.floor(clampNumber($event, 0, 99, 0));
             }
             emit('change')
           "
@@ -276,7 +276,7 @@ const seriesDataJson = computed({
             if (String($event).trim() === '') {
               delete props.seriesItem.yAxisIndex;
             } else {
-              props.seriesItem.yAxisIndex = Math.max(0, Math.floor(Number($event) || 0));
+              props.seriesItem.yAxisIndex = Math.floor(clampNumber($event, 0, 99, 0));
             }
             emit('change')
           "
@@ -358,7 +358,7 @@ const seriesDataJson = computed({
               if (String($event).trim() === '') {
                 delete props.seriesItem.barMinHeight;
               } else {
-                props.seriesItem.barMinHeight = Math.max(0, Number($event) || 0);
+                props.seriesItem.barMinHeight = clampNumber($event, 0, 500, 0);
               }
               emit('change')
             "
@@ -439,17 +439,21 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">拐点大小</label>
           <Input
             type="number"
+            min="0"
+            max="100"
             :model-value="props.seriesItem.symbolSize ?? 6"
-            @update:model-value="props.seriesItem.symbolSize = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.symbolSize = clampNumber($event, 0, 100, 6); emit('change')"
           />
         </div>
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">线宽</label>
           <Input
             type="number"
+            min="0"
+            max="30"
             step="0.5"
             :model-value="getNested(['lineStyle', 'width'], 2.5)"
-            @update:model-value="setNested(['lineStyle', 'width'], Number($event))"
+            @update:model-value="setNested(['lineStyle', 'width'], clampNumber($event, 0, 30, 2.5))"
           />
         </div>
         <div class="space-y-1">
@@ -496,7 +500,7 @@ const seriesDataJson = computed({
             min="0"
             max="1"
             :model-value="getNested(['areaStyle', 'opacity'], 0.3)"
-            @update:model-value="setNested(['areaStyle', 'opacity'], Number($event))"
+            @update:model-value="setNested(['areaStyle', 'opacity'], clampNumber($event, 0, 1, 0.3))"
           />
         </div>
       </div>
@@ -553,15 +557,17 @@ const seriesDataJson = computed({
             min="0"
             max="20"
             :model-value="props.seriesItem.padAngle ?? 0"
-            @update:model-value="props.seriesItem.padAngle = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.padAngle = clampNumber($event, 0, 20, 0); emit('change')"
           />
         </div>
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">起始角度 (startAngle)</label>
           <Input
             type="number"
+            min="-360"
+            max="360"
             :model-value="props.seriesItem.startAngle ?? 90"
-            @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.startAngle = clampNumber($event, -360, 360, 90); emit('change')"
           />
         </div>
       </div>
@@ -605,8 +611,9 @@ const seriesDataJson = computed({
           <Input
             type="number"
             min="2"
+            max="120"
             :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 10"
-            @update:model-value="props.seriesItem.symbolSize = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.symbolSize = clampNumber($event, 2, 120, 10); emit('change')"
           />
         </div>
         <div v-if="props.seriesItem.type === 'effectScatter'" class="space-y-1">
@@ -615,8 +622,9 @@ const seriesDataJson = computed({
             type="number"
             step="0.5"
             min="1"
+            max="20"
             :model-value="getNested(['rippleEffect', 'scale'], 2.5)"
-            @update:model-value="setNested(['rippleEffect', 'scale'], Number($event))"
+            @update:model-value="setNested(['rippleEffect', 'scale'], clampNumber($event, 1, 20, 2.5))"
           />
         </div>
       </div>
@@ -669,8 +677,9 @@ const seriesDataJson = computed({
           <Input
             type="number"
             min="0"
+            max="100"
             :model-value="props.seriesItem.gap ?? 2"
-            @update:model-value="props.seriesItem.gap = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.gap = clampNumber($event, 0, 100, 2); emit('change')"
           />
         </div>
         <div class="space-y-1">
@@ -733,7 +742,7 @@ const seriesDataJson = computed({
             type="number"
             min="4"
             :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 20"
-            @update:model-value="props.seriesItem.symbolSize = Math.max(4, Number($event) || 20); emit('change')"
+            @update:model-value="props.seriesItem.symbolSize = clampNumber($event, 4, 200, 20); emit('change')"
           />
         </div>
       </div>
@@ -760,7 +769,7 @@ const seriesDataJson = computed({
             type="number"
             min="0"
             :model-value="getNested(['force', 'repulsion'], 50)"
-            @update:model-value="setNested(['force', 'repulsion'], Math.max(0, Number($event) || 50))"
+            @update:model-value="setNested(['force', 'repulsion'], clampNumber($event, 0, 5000, 50))"
           />
         </div>
         <div class="space-y-1">
@@ -769,7 +778,7 @@ const seriesDataJson = computed({
             type="number"
             min="10"
             :model-value="getNested(['force', 'edgeLength'], 30)"
-            @update:model-value="setNested(['force', 'edgeLength'], Math.max(10, Number($event) || 30))"
+            @update:model-value="setNested(['force', 'edgeLength'], clampNumber($event, 10, 1000, 30))"
           />
         </div>
         <div class="space-y-1">
@@ -803,7 +812,7 @@ const seriesDataJson = computed({
             min="0.5"
             step="0.5"
             :model-value="getNested(['lineStyle', 'width'], 1)"
-            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0.5, Number($event) || 1))"
+            @update:model-value="setNested(['lineStyle', 'width'], clampNumber($event, 0.5, 30, 1))"
           />
         </div>
       </div>
@@ -846,7 +855,7 @@ const seriesDataJson = computed({
             type="number"
             min="4"
             :model-value="props.seriesItem.nodeWidth ?? 20"
-            @update:model-value="props.seriesItem.nodeWidth = Math.max(4, Number($event) || 20); emit('change')"
+            @update:model-value="props.seriesItem.nodeWidth = clampNumber($event, 4, 200, 20); emit('change')"
           />
         </div>
         <div class="space-y-1">
@@ -855,7 +864,7 @@ const seriesDataJson = computed({
             type="number"
             min="0"
             :model-value="props.seriesItem.nodeGap ?? 8"
-            @update:model-value="props.seriesItem.nodeGap = Math.max(0, Number($event) || 8); emit('change')"
+            @update:model-value="props.seriesItem.nodeGap = clampNumber($event, 0, 200, 8); emit('change')"
           />
         </div>
       </div>
@@ -951,8 +960,9 @@ const seriesDataJson = computed({
           <Input
             type="number"
             min="-1"
+            max="20"
             :model-value="props.seriesItem.initialTreeDepth ?? 2"
-            @update:model-value="props.seriesItem.initialTreeDepth = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.initialTreeDepth = Math.floor(clampNumber($event, -1, 20, 2)); emit('change')"
           />
         </div>
       </div>
@@ -970,7 +980,7 @@ const seriesDataJson = computed({
           type="number"
           min="2"
           :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 7"
-          @update:model-value="props.seriesItem.symbolSize = Math.max(2, Number($event) || 7); emit('change')"
+          @update:model-value="props.seriesItem.symbolSize = clampNumber($event, 2, 200, 7); emit('change')"
         />
       </div>
       <div class="grid grid-cols-2 gap-2.5">
@@ -1023,7 +1033,7 @@ const seriesDataJson = computed({
               if (String($event).trim() === '' || Number($event) <= 0) {
                 delete props.seriesItem.leafDepth;
               } else {
-                props.seriesItem.leafDepth = Math.max(1, Math.floor(Number($event)));
+                props.seriesItem.leafDepth = Math.floor(clampNumber($event, 1, 20, 1));
               }
               emit('change')
             "
@@ -1103,8 +1113,10 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">起始角度 (startAngle)</label>
           <Input
             type="number"
+            min="-360"
+            max="360"
             :model-value="props.seriesItem.startAngle ?? 90"
-            @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.startAngle = clampNumber($event, -360, 360, 90); emit('change')"
           />
         </div>
         <div class="flex items-center justify-between pt-4">
@@ -1137,9 +1149,11 @@ const seriesDataJson = computed({
         <label class="text-sm font-medium inspector-label">线条宽度 (lineStyle.width)</label>
         <Input
           type="number"
+          min="0"
+          max="30"
           step="0.5"
           :model-value="getNested(['lineStyle', 'width'], 2)"
-          @update:model-value="setNested(['lineStyle', 'width'], Number($event))"
+          @update:model-value="setNested(['lineStyle', 'width'], clampNumber($event, 0, 30, 2))"
         />
       </div>
       <div class="flex items-center justify-between pt-1">
@@ -1175,8 +1189,11 @@ const seriesDataJson = computed({
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">图形间隔 (symbolMargin)</label>
         <Input
+          type="number"
+          min="-50"
+          max="100"
           :model-value="props.seriesItem.symbolMargin ?? 2"
-          @update:model-value="props.seriesItem.symbolMargin = Number($event); emit('change')"
+          @update:model-value="props.seriesItem.symbolMargin = clampNumber($event, -50, 100, 2); emit('change')"
         />
       </div>
       <div class="flex items-center justify-between">
@@ -1209,7 +1226,7 @@ const seriesDataJson = computed({
           <Input
             type="number"
             :model-value="props.seriesItem.min ?? 0"
-            @update:model-value="props.seriesItem.min = Number($event); emit('change')"
+            @update:model-value="$event !== '' && Number.isFinite(Number($event)) && ((props.seriesItem.min = Number($event)), emit('change'))"
           />
         </div>
         <div class="space-y-1">
@@ -1217,7 +1234,7 @@ const seriesDataJson = computed({
           <Input
             type="number"
             :model-value="props.seriesItem.max ?? 100"
-            @update:model-value="props.seriesItem.max = Number($event); emit('change')"
+            @update:model-value="$event !== '' && Number.isFinite(Number($event)) && ((props.seriesItem.max = Number($event)), emit('change'))"
           />
         </div>
         <div class="space-y-1">
@@ -1226,7 +1243,7 @@ const seriesDataJson = computed({
             type="number"
             min="1"
             :model-value="props.seriesItem.splitNumber ?? 10"
-            @update:model-value="props.seriesItem.splitNumber = Math.max(1, Math.floor(Number($event) || 10)); emit('change')"
+            @update:model-value="props.seriesItem.splitNumber = Math.floor(clampNumber($event, 1, 50, 10)); emit('change')"
           />
         </div>
       </div>
@@ -1238,8 +1255,8 @@ const seriesDataJson = computed({
             min="1"
             :model-value="getNested(['progress', 'width'], 10)"
             @update:model-value="
-              setNested(['progress', 'width'], Math.max(1, Number($event) || 10));
-              setNested(['axisLine', 'lineStyle', 'width'], Math.max(1, Number($event) || 10))
+              setNested(['progress', 'width'], clampNumber($event, 1, 100, 10));
+              setNested(['axisLine', 'lineStyle', 'width'], clampNumber($event, 1, 100, 10))
             "
           />
         </div>
@@ -1271,16 +1288,20 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">起始角 (startAngle)</label>
           <Input
             type="number"
+            min="-360"
+            max="360"
             :model-value="props.seriesItem.startAngle ?? 225"
-            @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.startAngle = clampNumber($event, -360, 360, 225); emit('change')"
           />
         </div>
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">结束角 (endAngle)</label>
           <Input
             type="number"
+            min="-360"
+            max="360"
             :model-value="props.seriesItem.endAngle ?? -45"
-            @update:model-value="props.seriesItem.endAngle = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.endAngle = clampNumber($event, -360, 360, -45); emit('change')"
           />
         </div>
       </div>
@@ -1421,7 +1442,7 @@ const seriesDataJson = computed({
             type="number"
             min="1"
             :model-value="props.seriesItem.pointSize ?? 20"
-            @update:model-value="props.seriesItem.pointSize = Math.max(1, Number($event) || 20); emit('change')"
+            @update:model-value="props.seriesItem.pointSize = clampNumber($event, 1, 200, 20); emit('change')"
           />
         </div>
         <div class="space-y-1">
@@ -1430,7 +1451,7 @@ const seriesDataJson = computed({
             type="number"
             min="1"
             :model-value="props.seriesItem.blurSize ?? 20"
-            @update:model-value="props.seriesItem.blurSize = Math.max(1, Number($event) || 20); emit('change')"
+            @update:model-value="props.seriesItem.blurSize = clampNumber($event, 1, 200, 20); emit('change')"
           />
         </div>
       </div>
@@ -1443,7 +1464,7 @@ const seriesDataJson = computed({
             min="0"
             max="1"
             :model-value="props.seriesItem.minOpacity ?? 0"
-            @update:model-value="props.seriesItem.minOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+            @update:model-value="props.seriesItem.minOpacity = clampNumber($event, 0, 1, 0); emit('change')"
           />
         </div>
         <div class="space-y-1">
@@ -1454,7 +1475,7 @@ const seriesDataJson = computed({
             min="0"
             max="1"
             :model-value="props.seriesItem.maxOpacity ?? 1"
-            @update:model-value="props.seriesItem.maxOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+            @update:model-value="props.seriesItem.maxOpacity = clampNumber($event, 0, 1, 1); emit('change')"
           />
         </div>
       </div>
@@ -1537,7 +1558,7 @@ const seriesDataJson = computed({
               min="0.5"
               step="0.5"
               :model-value="getNested(['effect', 'period'], 4)"
-              @update:model-value="setNested(['effect', 'period'], Math.max(0.1, Number($event) || 4))"
+              @update:model-value="setNested(['effect', 'period'], clampNumber($event, 0.1, 60, 4))"
             />
           </div>
           <div class="space-y-1">
@@ -1567,7 +1588,7 @@ const seriesDataJson = computed({
               type="number"
               min="1"
               :model-value="getNested(['effect', 'symbolSize'], 6)"
-              @update:model-value="setNested(['effect', 'symbolSize'], Math.max(1, Number($event) || 6))"
+              @update:model-value="setNested(['effect', 'symbolSize'], clampNumber($event, 1, 100, 6))"
             />
           </div>
           <div class="space-y-1">
@@ -1587,7 +1608,7 @@ const seriesDataJson = computed({
             min="0"
             step="0.5"
             :model-value="getNested(['lineStyle', 'width'], 1)"
-            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0, Number($event) || 1))"
+            @update:model-value="setNested(['lineStyle', 'width'], clampNumber($event, 0, 30, 1))"
           />
         </div>
         <div class="space-y-1">
@@ -1598,7 +1619,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['lineStyle', 'opacity'], 0.6)"
-            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['lineStyle', 'opacity'], clampNumber($event, 0, 1, 0.6))"
           />
         </div>
         <div class="space-y-1">
@@ -1632,7 +1653,7 @@ const seriesDataJson = computed({
             min="0"
             max="1"
             :model-value="props.seriesItem.inactiveOpacity ?? 0.05"
-            @update:model-value="props.seriesItem.inactiveOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+            @update:model-value="props.seriesItem.inactiveOpacity = clampNumber($event, 0, 1, 0.05); emit('change')"
           />
         </div>
         <div class="space-y-1">
@@ -1643,7 +1664,7 @@ const seriesDataJson = computed({
             min="0"
             max="1"
             :model-value="props.seriesItem.activeOpacity ?? 1"
-            @update:model-value="props.seriesItem.activeOpacity = Math.min(1, Math.max(0, Number($event))); emit('change')"
+            @update:model-value="props.seriesItem.activeOpacity = clampNumber($event, 0, 1, 1); emit('change')"
           />
         </div>
       </div>
@@ -1655,7 +1676,7 @@ const seriesDataJson = computed({
             min="0.5"
             step="0.5"
             :model-value="getNested(['lineStyle', 'width'], 2)"
-            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0.5, Number($event) || 2))"
+            @update:model-value="setNested(['lineStyle', 'width'], clampNumber($event, 0.5, 30, 2))"
           />
         </div>
         <div class="flex items-center justify-between pt-4">
@@ -1707,7 +1728,7 @@ const seriesDataJson = computed({
           type="number"
           min="0"
           :model-value="props.seriesItem.singleAxisIndex ?? 0"
-          @update:model-value="props.seriesItem.singleAxisIndex = Math.max(0, Number($event) || 0); emit('change')"
+          @update:model-value="props.seriesItem.singleAxisIndex = Math.floor(clampNumber($event, 0, 99, 0)); emit('change')"
         />
       </div>
     </div>
@@ -1757,8 +1778,10 @@ const seriesDataJson = computed({
           <label class="text-sm font-medium inspector-label">起始角度 (startAngle)</label>
           <Input
             type="number"
+            min="-360"
+            max="360"
             :model-value="props.seriesItem.startAngle ?? 90"
-            @update:model-value="props.seriesItem.startAngle = Number($event); emit('change')"
+            @update:model-value="props.seriesItem.startAngle = clampNumber($event, -360, 360, 90); emit('change')"
           />
         </div>
         <div class="space-y-1">
@@ -1768,7 +1791,7 @@ const seriesDataJson = computed({
             min="0"
             step="0.5"
             :model-value="props.seriesItem.padAngle ?? 2"
-            @update:model-value="props.seriesItem.padAngle = Math.max(0, Number($event) || 0); emit('change')"
+            @update:model-value="props.seriesItem.padAngle = clampNumber($event, 0, 90, 0); emit('change')"
           />
         </div>
       </div>
@@ -1789,7 +1812,7 @@ const seriesDataJson = computed({
             max="1"
             step="0.05"
             :model-value="getNested(['lineStyle', 'opacity'], 0.5)"
-            @update:model-value="setNested(['lineStyle', 'opacity'], Math.min(1, Math.max(0, Number($event))))"
+            @update:model-value="setNested(['lineStyle', 'opacity'], clampNumber($event, 0, 1, 0.5))"
           />
         </div>
       </div>
@@ -1840,7 +1863,7 @@ const seriesDataJson = computed({
             min="0"
             step="0.1"
             :model-value="props.seriesItem.bevelSize ?? 0"
-            @update:model-value="props.seriesItem.bevelSize = Math.max(0, Number($event) || 0); emit('change')"
+            @update:model-value="props.seriesItem.bevelSize = clampNumber($event, 0, 10, 0); emit('change')"
           />
         </div>
         <div class="space-y-1">
@@ -1849,7 +1872,7 @@ const seriesDataJson = computed({
             type="number"
             min="0"
             :model-value="props.seriesItem.bevelSmoothness ?? 2"
-            @update:model-value="props.seriesItem.bevelSmoothness = Math.max(0, Number($event) || 2); emit('change')"
+            @update:model-value="props.seriesItem.bevelSmoothness = Math.floor(clampNumber($event, 0, 16, 2)); emit('change')"
           />
         </div>
       </div>
@@ -1874,7 +1897,7 @@ const seriesDataJson = computed({
           type="number"
           min="1"
           :model-value="typeof props.seriesItem.symbolSize === 'number' ? props.seriesItem.symbolSize : 10"
-          @update:model-value="props.seriesItem.symbolSize = Math.max(1, Number($event) || 10); emit('change')"
+          @update:model-value="props.seriesItem.symbolSize = clampNumber($event, 1, 200, 10); emit('change')"
         />
       </div>
     </div>
@@ -1904,7 +1927,7 @@ const seriesDataJson = computed({
             min="0.5"
             step="0.5"
             :model-value="props.seriesItem.regionHeight ?? 3"
-            @update:model-value="props.seriesItem.regionHeight = Math.max(0.5, Number($event) || 3); emit('change')"
+            @update:model-value="props.seriesItem.regionHeight = clampNumber($event, 0.5, 50, 3); emit('change')"
           />
         </div>
       </div>
@@ -1915,7 +1938,7 @@ const seriesDataJson = computed({
             type="number"
             min="20"
             :model-value="getNested(['viewControl', 'distance'], 100)"
-            @update:model-value="setNested(['viewControl', 'distance'], Math.max(20, Number($event) || 100))"
+            @update:model-value="setNested(['viewControl', 'distance'], clampNumber($event, 20, 2000, 100))"
           />
         </div>
         <div class="flex items-center justify-between pt-4">
@@ -1949,7 +1972,7 @@ const seriesDataJson = computed({
               min="0.5"
               step="0.5"
               :model-value="getNested(['effect', 'period'], 4)"
-              @update:model-value="setNested(['effect', 'period'], Math.max(0.5, Number($event) || 4))"
+              @update:model-value="setNested(['effect', 'period'], clampNumber($event, 0.5, 60, 4))"
             />
           </div>
           <div class="space-y-1">
@@ -1959,7 +1982,7 @@ const seriesDataJson = computed({
               min="1"
               step="0.5"
               :model-value="getNested(['effect', 'trailWidth'], 2)"
-              @update:model-value="setNested(['effect', 'trailWidth'], Math.max(1, Number($event) || 2))"
+              @update:model-value="setNested(['effect', 'trailWidth'], clampNumber($event, 1, 50, 2))"
             />
           </div>
           <div class="space-y-1">
@@ -1990,7 +2013,7 @@ const seriesDataJson = computed({
             min="0.5"
             step="0.5"
             :model-value="getNested(['lineStyle', 'width'], 1)"
-            @update:model-value="setNested(['lineStyle', 'width'], Math.max(0.5, Number($event) || 1))"
+            @update:model-value="setNested(['lineStyle', 'width'], clampNumber($event, 0.5, 30, 1))"
           />
         </div>
         <div class="space-y-1">

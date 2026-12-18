@@ -93,12 +93,17 @@ export class DataSourceManager {
           created.subscribe(listener)
         }
       } else if (prevSerialized !== nextSerialized) {
+        const transportChanged =
+          JSON.stringify({ ...existing.config, name: '' }) !==
+          JSON.stringify({ ...cfg, name: '' })
         existing.setOnStatusChange(this.bumpStatus)
         existing.config = JSON.parse(nextSerialized)
-        if (!cfg.enabled) {
-          existing.disconnect()
-        } else {
-          existing.connect()
+        if (transportChanged) {
+          if (!cfg.enabled) {
+            existing.disconnect()
+          } else {
+            existing.connect()
+          }
         }
       }
     }

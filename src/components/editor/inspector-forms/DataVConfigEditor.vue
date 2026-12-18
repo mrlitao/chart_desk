@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DATAV_VARIANT_OPTIONS } from '@/libs/options'
-import { clampNumber } from '@/utils/unit'
+import { clampFloatValue, clampIntegerValue, parseFloatInput, parseIntegerInput } from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -21,6 +21,44 @@ function handleVariantChange(variant: string) {
       ? 'decoration'
       : 'border'
   emit('change')
+}
+
+function handleIntInput(field: 'fontSize' | 'titleWidth', raw: string | number, min: number, max: number) {
+  if (raw === '') return
+  const res = parseIntegerInput(raw, min, max)
+  if (!Number.isFinite(Number(raw))) return
+  props.element.datavConfig[field] = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeIntField(
+  field: 'fontSize' | 'titleWidth',
+  min: number,
+  max: number,
+  fallback: number,
+  event?: Event | string | number
+) {
+  const next = clampIntegerValue(props.element.datavConfig[field], min, max, fallback, event)
+  if (props.element.datavConfig[field] !== next) {
+    props.element.datavConfig[field] = next
+    emit('change')
+  }
+}
+
+function handleDurationInput(raw: string | number) {
+  if (raw === '') return
+  const res = parseFloatInput(raw, 0.5, 60)
+  if (!Number.isFinite(Number(raw))) return
+  props.element.datavConfig.duration = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeDuration(event?: Event | string | number) {
+  const next = clampFloatValue(props.element.datavConfig.duration, 0.5, 60, 3, event)
+  if (props.element.datavConfig.duration !== next) {
+    props.element.datavConfig.duration = next
+    emit('change')
+  }
 }
 </script>
 
@@ -94,7 +132,9 @@ function handleVariantChange(variant: string) {
             min="10"
             max="72"
             :model-value="props.element.datavConfig.fontSize ?? 15"
-            @update:model-value="props.element.datavConfig.fontSize = clampNumber($event, 10, 72, 15); emit('change')"
+            @update:model-value="handleIntInput('fontSize', $event, 10, 72)"
+            @change="normalizeIntField('fontSize', 10, 72, 15)"
+            @blur="normalizeIntField('fontSize', 10, 72, 15, $event)"
           />
         </div>
         <div
@@ -107,7 +147,9 @@ function handleVariantChange(variant: string) {
             min="60"
             max="800"
             :model-value="props.element.datavConfig.titleWidth ?? 210"
-            @update:model-value="props.element.datavConfig.titleWidth = clampNumber($event, 60, 800, 210); emit('change')"
+            @update:model-value="handleIntInput('titleWidth', $event, 60, 800)"
+            @change="normalizeIntField('titleWidth', 60, 800, 210)"
+            @blur="normalizeIntField('titleWidth', 60, 800, 210, $event)"
           />
         </div>
       </div>
@@ -123,10 +165,9 @@ function handleVariantChange(variant: string) {
           min="0.5"
           max="60"
           :model-value="props.element.datavConfig.duration ?? 3"
-          @update:model-value="
-            props.element.datavConfig.duration = clampNumber($event, 0.5, 60, 3);
-            emit('change')
-          "
+          @update:model-value="handleDurationInput"
+          @change="normalizeDuration"
+          @blur="normalizeDuration"
         />
       </div>
       <div

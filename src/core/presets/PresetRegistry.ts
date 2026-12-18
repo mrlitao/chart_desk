@@ -5,7 +5,7 @@ import type {
   EChartsOptionRecord,
   PresetItem
 } from '../types/schema'
-import { BUILTIN_MODULAR_PRESETS } from '@/presets'
+import { BUILTIN_MODULAR_PRESETS } from '../../presets'
 import { DEFAULT_DATAV_CALLBACK } from '../elements/DataVElement'
 import { DEFAULT_PAGINATION_CALLBACK } from '../elements/PaginationElement'
 import { DEFAULT_TEXT_CALLBACK } from '../elements/TextElement'
@@ -109,6 +109,7 @@ function stripPresetStyleOverrides(option: EChartsOptionRecord): EChartsOptionRe
       if (cal && typeof cal === 'object') {
         if (cal.dayLabel && typeof cal.dayLabel === 'object') delete cal.dayLabel.color
         if (cal.monthLabel && typeof cal.monthLabel === 'object') delete cal.monthLabel.color
+        if (cal.yearLabel && typeof cal.yearLabel === 'object') delete cal.yearLabel.color
       }
     }
   }
@@ -203,10 +204,10 @@ export class PresetRegistry {
       throw new Error(`Preset "${presetKey}" is not registered.`)
     }
 
-    const id = `el_${preset.category}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+    const id = `el_${preset.category}_${Date.now()}_${zIndex}_${Math.random().toString(36).slice(2, 6)}`
     const baseFrame = {
-      x: Math.round(position.x),
-      y: Math.round(position.y),
+      x: Number.isFinite(position.x) ? Math.round(position.x) : 0,
+      y: Number.isFinite(position.y) ? Math.round(position.y) : 0,
       width: preset.defaultSize.width,
       height: preset.defaultSize.height,
       zIndex,
@@ -220,10 +221,7 @@ export class PresetRegistry {
       ...(preset.defaultStyle || {})
     }
 
-    const defaultCallback =
-      preset.category === 'echarts'
-        ? `// data 为数据源返回结果，option 为合并全局配置后的 ECharts Option\nif (data && Array.isArray(data.values) && option.series?.[0]) {\n  option.series[0].data = data.values;\n}\nreturn option;`
-        : `// data 为数据源返回结果，text 为当前文本\nif (data && data.text) {\n  return data.text;\n}\nreturn text;`
+    const defaultEchartsCallback = `// data 为数据源返回结果，option 为合并全局配置后的 ECharts Option\nif (data && Array.isArray(data.values) && option.series?.[0]) {\n  option.series[0].data = data.values;\n}\nreturn option;`
 
     if (preset.category === 'echarts') {
       const cleanedOption = stripPresetStyleOverrides(preset.option || {})
@@ -247,7 +245,7 @@ export class PresetRegistry {
         option: cleanedOption,
         dataBinding: {
           mode: 'none',
-          callbackCode: defaultCallback
+          callbackCode: defaultEchartsCallback
         }
       }
     }
@@ -331,7 +329,7 @@ export class PresetRegistry {
         ),
         dataBinding: {
           mode: 'none',
-          callbackCode: defaultCallback
+          callbackCode: DEFAULT_TEXT_CALLBACK
         }
       }
     }
@@ -358,7 +356,7 @@ export class PresetRegistry {
         ),
         dataBinding: {
           mode: 'none',
-          callbackCode: defaultCallback
+          callbackCode: DEFAULT_TEXT_CALLBACK
         }
       }
     }
@@ -537,7 +535,7 @@ export class PresetRegistry {
       ),
       dataBinding: {
         mode: 'none',
-        callbackCode: defaultCallback
+        callbackCode: DEFAULT_TEXT_CALLBACK
       }
     }
   }

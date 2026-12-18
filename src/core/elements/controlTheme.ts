@@ -94,7 +94,14 @@ export function resolveControlTheme(
         : '#ffffff'
       : tooltipBg || 'rgba(24, 24, 27, 0.82)'
     : 'transparent'
-  const popoverBg = isLight ? '#ffffff' : tooltipBg || '#18181b'
+  const tooltipBgParsed = tooltipBg ? parseColorToHexAndAlpha(tooltipBg, '#18181b') : null
+  const popoverBg = isLight
+    ? '#ffffff'
+    : tooltipBgParsed
+      ? tooltipBgParsed.alpha >= 85
+        ? tooltipBg
+        : formatHexAndAlpha(tooltipBgParsed.hex, 96)
+      : '#18181b'
   const fontFamily =
     (typeof globalOption?.textStyle?.fontFamily === 'string' && globalOption.textStyle.fontFamily) ||
     globalFontFamily ||

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import {
   Plus,
   Trash2,
@@ -411,7 +411,17 @@ function setElementBindingMode(mode: DataBindingMode) {
   emit('change')
 }
 
-function triggerElementDataTest() {
+function handleCustomSourceChange() {
+  const el = activeElement.value
+  if (!el || el.dataBinding.mode !== 'custom' || !el.dataBinding.customSource) return
+  el.dataBinding = {
+    ...el.dataBinding,
+    customSource: { ...el.dataBinding.customSource }
+  }
+  emit('change')
+}
+
+async function triggerElementDataTest() {
   const el = activeElement.value
   if (!el) return
   if (el.dataBinding.mode === 'global' && el.dataBinding.globalSourceId) {
@@ -422,6 +432,7 @@ function triggerElementDataTest() {
       ...el.dataBinding,
       customSource: { ...el.dataBinding.customSource }
     }
+    await nextTick()
     props.engine.dataSources.triggerCustomElementTest(el.id)
   }
   emit('change')
@@ -485,7 +496,8 @@ function updateMultiStyle(key: string, val: any) {
                 :model-value="props.engine.canvas.width"
                 :unit="props.engine.canvas.widthUnit || 'px'"
                 :min="1"
-                @update:model-value="props.engine.canvas.width = Number($event); emit('change')"
+                :max="20000"
+                @update:model-value="props.engine.canvas.width = clampNumber($event, 1, 20000, 100); emit('change')"
                 @update:unit="handleCanvasUnitChange('width', $event as SizeUnit)"
               />
             </div>
@@ -495,7 +507,8 @@ function updateMultiStyle(key: string, val: any) {
                 :model-value="props.engine.canvas.height"
                 :unit="props.engine.canvas.heightUnit || 'px'"
                 :min="1"
-                @update:model-value="props.engine.canvas.height = Number($event); emit('change')"
+                :max="20000"
+                @update:model-value="props.engine.canvas.height = clampNumber($event, 1, 20000, 100); emit('change')"
                 @update:unit="handleCanvasUnitChange('height', $event as SizeUnit)"
               />
             </div>
@@ -668,14 +681,16 @@ function updateMultiStyle(key: string, val: any) {
                   variant="ghost"
                   size="icon"
                   title="推送测试数据"
+                  aria-label="推送测试数据"
                   @click="testGlobalDataSource(src)"
                 >
-                  <Play class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <Play class="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   title="删除该全局协议"
+                  aria-label="删除该全局协议"
                   @click="removeGlobalDataSource(src.id)"
                 >
                   <Trash2 class="h-4 w-4 text-destructive" />
@@ -705,6 +720,9 @@ function updateMultiStyle(key: string, val: any) {
           @update="
             (id, patch) => {
               props.engine.canvas.updateGlobalVariable(id, patch)
+              if ('name' in patch) {
+                props.engine.syncDataSources()
+              }
               const target = props.engine.canvas.globalVariables.find((v) => v.id === id)
               if (target?.name) {
                 props.engine.dataSources.notifyVariableChanged(target.name)
@@ -739,11 +757,16 @@ function updateMultiStyle(key: string, val: any) {
               mode="canvas"
               @align="props.engine.alignSelectedToCanvas($event); emit('change')"
             />
-            <div class="inline-flex items-center rounded-md border border-border bg-background divide-x divide-border overflow-hidden">
+            <div
+              role="group"
+              aria-label="图层层级调整"
+              class="inline-flex items-center rounded-md border border-border bg-background divide-x divide-border overflow-hidden"
+            >
               <button
                 type="button"
                 title="置于顶层"
-                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                aria-label="置于顶层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
                 @click="props.engine.bringSelectedToFront(); emit('change')"
               >
                 <BringToFront class="h-3.5 w-3.5" />
@@ -751,7 +774,8 @@ function updateMultiStyle(key: string, val: any) {
               <button
                 type="button"
                 title="上移一层"
-                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                aria-label="上移一层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
                 @click="props.engine.bringSelectedForward(); emit('change')"
               >
                 <ArrowUp class="h-3.5 w-3.5" />
@@ -759,7 +783,8 @@ function updateMultiStyle(key: string, val: any) {
               <button
                 type="button"
                 title="下移一层"
-                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                aria-label="下移一层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
                 @click="props.engine.sendSelectedBackward(); emit('change')"
               >
                 <ArrowDown class="h-3.5 w-3.5" />
@@ -767,7 +792,8 @@ function updateMultiStyle(key: string, val: any) {
               <button
                 type="button"
                 title="置于底层"
-                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                aria-label="置于底层"
+                class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
                 @click="props.engine.sendSelectedToBack(); emit('change')"
               >
                 <SendToBack class="h-3.5 w-3.5" />
@@ -785,6 +811,8 @@ function updateMultiStyle(key: string, val: any) {
             />
             <button
               type="button"
+              :aria-pressed="Boolean(activeElement.frame.locked)"
+              :aria-label="activeElement.frame.locked ? '解锁组件' : '锁定组件'"
               :title="activeElement.frame.locked ? '已锁定位置尺寸（点击解锁）' : '点击锁定位置与尺寸'"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer"
               :class="
@@ -831,7 +859,8 @@ function updateMultiStyle(key: string, val: any) {
                 :model-value="activeElement.frame.width"
                 :unit="activeElement.frame.widthUnit || 'px'"
                 :disabled="Boolean(activeElement.frame.locked)"
-                :min="1"
+                :min="!activeElement.frame.widthUnit || activeElement.frame.widthUnit === 'px' ? 20 : 1"
+                :max="100000"
                 @update:model-value="activeElement.setSize(Number($event), activeElement.frame.height); emit('change')"
                 @update:unit="handleElementUnitChange('width', $event as SizeUnit)"
               />
@@ -842,7 +871,8 @@ function updateMultiStyle(key: string, val: any) {
                 :model-value="activeElement.frame.height"
                 :unit="activeElement.frame.heightUnit || 'px'"
                 :disabled="Boolean(activeElement.frame.locked)"
-                :min="1"
+                :min="!activeElement.frame.heightUnit || activeElement.frame.heightUnit === 'px' ? 20 : 1"
+                :max="100000"
                 @update:model-value="activeElement.setSize(activeElement.frame.width, Number($event)); emit('change')"
                 @update:unit="handleElementUnitChange('height', $event as SizeUnit)"
               />
@@ -851,17 +881,21 @@ function updateMultiStyle(key: string, val: any) {
               <label class="text-sm font-medium inspector-label">层级 (Z)</label>
               <Input
                 type="number"
+                min="1"
+                max="9999"
                 :model-value="activeElement.frame.zIndex"
-                @update:model-value="activeElement.frame.zIndex = Number($event); emit('change')"
+                @update:model-value="activeElement.frame.zIndex = Math.floor(clampNumber($event, 1, 9999, 1)); emit('change')"
               />
             </div>
             <div class="space-y-1">
               <label class="text-sm font-medium inspector-label">旋转 (°)</label>
               <Input
                 type="number"
+                min="-360"
+                max="360"
                 :disabled="Boolean(activeElement.frame.locked)"
                 :model-value="activeElement.frame.rotation"
-                @update:model-value="activeElement.frame.rotation = Number($event); emit('change')"
+                @update:model-value="activeElement.frame.rotation = clampNumber($event, -360, 360, 0); emit('change')"
               />
             </div>
           </div>
@@ -1027,7 +1061,7 @@ function updateMultiStyle(key: string, val: any) {
               :source="activeElement.dataBinding.customSource"
               :global-variables="props.engine.canvas.globalVariables"
               :show-name="false"
-              @change="triggerElementDataTest"
+              @change="handleCustomSourceChange"
               @test="triggerElementDataTest"
             />
           </div>
@@ -1123,6 +1157,7 @@ function updateMultiStyle(key: string, val: any) {
               <Input
                 type="number"
                 min="0"
+                max="200"
                 :model-value="selectedElements[0]?.style.borderRadius ?? 8"
                 @update:model-value="updateMultiStyle('borderRadius', clampNumber($event, 0, 200, 0))"
               />
@@ -1132,6 +1167,7 @@ function updateMultiStyle(key: string, val: any) {
               <Input
                 type="number"
                 min="0"
+                max="200"
                 :model-value="selectedElements[0]?.style.padding ?? 12"
                 @update:model-value="updateMultiStyle('padding', clampNumber($event, 0, 200, 0))"
               />

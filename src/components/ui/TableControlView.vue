@@ -120,13 +120,15 @@ function animateStepBy(deltaPx: number) {
   const startTime = performance.now()
 
   const tick = (now: number) => {
+    if (isUnmounted || !viewportRef.value || halfHeight.value <= 0) {
+      stepAnimId = null
+      return
+    }
     const progress = Math.min(1, (now - startTime) / duration)
     const eased = 1 - Math.pow(1 - progress, 3)
-    let nextTop = startTop + (targetTop - startTop) * eased
-    if (nextTop >= halfHeight.value) {
-      nextTop -= halfHeight.value
-    }
-    vp.scrollTop = nextTop
+    const rawTop = startTop + (targetTop - startTop) * eased
+    const nextTop = ((rawTop % halfHeight.value) + halfHeight.value) % halfHeight.value
+    viewportRef.value.scrollTop = nextTop
     virtualScrollTop = nextTop
     if (progress < 1) {
       stepAnimId = requestAnimationFrame(tick)
@@ -147,16 +149,21 @@ function startScrolling() {
 
   if (props.config.scrollMode === 'smooth') {
     const tick = (now: number) => {
+      if (isUnmounted) {
+        rafId = null
+        return
+      }
       if (!lastFrameTime) lastFrameTime = now
       const dt = Math.min(0.1, (now - lastFrameTime) / 1000)
       lastFrameTime = now
 
-      if (!(props.config.pauseOnHover && isHovered.value && props.interactive) && halfHeight.value > 0) {
-        const speed = clampNumber(props.config.scrollSpeed, 10, 200, 28)
-        virtualScrollTop += speed * dt
-        if (virtualScrollTop >= halfHeight.value) {
-          virtualScrollTop -= halfHeight.value
+      if (props.config.pauseOnHover && isHovered.value && props.interactive) {
+        if (viewportRef.value) {
+          virtualScrollTop = viewportRef.value.scrollTop
         }
+      } else if (halfHeight.value > 0) {
+        const speed = clampNumber(props.config.scrollSpeed, 10, 200, 28)
+        virtualScrollTop = (virtualScrollTop + speed * dt) % halfHeight.value
         if (viewportRef.value) {
           viewportRef.value.scrollTop = virtualScrollTop
         }
@@ -279,8 +286,8 @@ function formatColWidth(width?: string): string | undefined {
         <table class="w-full table-fixed border-collapse">
           <colgroup>
             <col
-              v-for="col in props.config.columns"
-              :key="`hcol-${col.key}`"
+              v-for="(col, cIdx) in props.config.columns"
+              :key="`hcol-${cIdx}-${col.key}`"
               :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
             />
           </colgroup>
@@ -295,7 +302,8 @@ function formatColWidth(width?: string): string | undefined {
             >
               <th
                 v-for="(col, cIdx) in props.config.columns"
-                :key="`th-${col.key}`"
+                :key="`th-${cIdx}-${col.key}`"
+                scope="col"
                 class="truncate px-3 py-2.5 tracking-wide"
                 :style="{
                   textAlign: col.align || 'left',
@@ -322,8 +330,8 @@ function formatColWidth(width?: string): string | undefined {
             <table class="w-full table-fixed border-collapse">
               <colgroup>
                 <col
-                  v-for="col in props.config.columns"
-                  :key="`bcol1-${col.key}`"
+                  v-for="(col, cIdx) in props.config.columns"
+                  :key="`bcol1-${cIdx}-${col.key}`"
                   :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
                 />
               </colgroup>
@@ -341,7 +349,7 @@ function formatColWidth(width?: string): string | undefined {
                 >
                   <td
                     v-for="(col, cIdx) in props.config.columns"
-                    :key="`c1-${rIdx}-${col.key}`"
+                    :key="`c1-${rIdx}-${cIdx}-${col.key}`"
                     class="truncate px-3 tabular-nums"
                     :style="{
                       textAlign: col.align || 'left',
@@ -360,8 +368,8 @@ function formatColWidth(width?: string): string | undefined {
             <table class="w-full table-fixed border-collapse">
               <colgroup>
                 <col
-                  v-for="col in props.config.columns"
-                  :key="`bcol2-${col.key}`"
+                  v-for="(col, cIdx) in props.config.columns"
+                  :key="`bcol2-${cIdx}-${col.key}`"
                   :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
                 />
               </colgroup>
@@ -379,7 +387,7 @@ function formatColWidth(width?: string): string | undefined {
                 >
                   <td
                     v-for="(col, cIdx) in props.config.columns"
-                    :key="`c2-${rIdx}-${col.key}`"
+                    :key="`c2-${rIdx}-${cIdx}-${col.key}`"
                     class="truncate px-3 tabular-nums"
                     :style="{
                       textAlign: col.align || 'left',
@@ -407,8 +415,8 @@ function formatColWidth(width?: string): string | undefined {
         <table class="w-full table-fixed border-collapse">
           <colgroup>
             <col
-              v-for="col in props.config.columns"
-              :key="`nfcol-${col.key}`"
+              v-for="(col, cIdx) in props.config.columns"
+              :key="`nfcol-${cIdx}-${col.key}`"
               :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
             />
           </colgroup>
@@ -423,7 +431,8 @@ function formatColWidth(width?: string): string | undefined {
             >
               <th
                 v-for="(col, cIdx) in props.config.columns"
-                :key="`nfth-${col.key}`"
+                :key="`nfth-${cIdx}-${col.key}`"
+                scope="col"
                 class="truncate px-3 py-2.5 tracking-wide"
                 :style="{
                   textAlign: col.align || 'left',
@@ -453,7 +462,7 @@ function formatColWidth(width?: string): string | undefined {
             >
               <td
                 v-for="(col, cIdx) in props.config.columns"
-                :key="`nfc-${rIdx}-${col.key}`"
+                :key="`nfc-${rIdx}-${cIdx}-${col.key}`"
                 class="truncate px-3 tabular-nums"
                 :style="{
                   textAlign: col.align || 'left',
@@ -472,8 +481,8 @@ function formatColWidth(width?: string): string | undefined {
         <table class="w-full table-fixed border-collapse">
           <colgroup>
             <col
-              v-for="col in props.config.columns"
-              :key="`nfcol2-${col.key}`"
+              v-for="(col, cIdx) in props.config.columns"
+              :key="`nfcol2-${cIdx}-${col.key}`"
               :style="formatColWidth(col.width) ? { width: formatColWidth(col.width) } : undefined"
             />
           </colgroup>
@@ -488,7 +497,8 @@ function formatColWidth(width?: string): string | undefined {
             >
               <th
                 v-for="(col, cIdx) in props.config.columns"
-                :key="`nfth2-${col.key}`"
+                :key="`nfth2-${cIdx}-${col.key}`"
+                scope="col"
                 class="truncate px-3 py-2.5 tracking-wide"
                 :style="{
                   textAlign: col.align || 'left',
@@ -513,7 +523,7 @@ function formatColWidth(width?: string): string | undefined {
             >
               <td
                 v-for="(col, cIdx) in props.config.columns"
-                :key="`nfc2-${rIdx}-${col.key}`"
+                :key="`nfc2-${rIdx}-${cIdx}-${col.key}`"
                 class="truncate px-3 tabular-nums"
                 :style="{
                   textAlign: col.align || 'left',

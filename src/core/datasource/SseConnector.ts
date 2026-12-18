@@ -1,6 +1,6 @@
 import { BaseDataConnector } from './BaseDataConnector'
-import { createSseSession, type SseSession } from '@/hooks/useSSE.hook'
-import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
+import { createSseSession, type SseSession } from '../../hooks/useSSE.hook'
+import { clampIntegerValue, MAX_TIMER_INTERVAL_MS } from '../../utils/numericInput'
 import type { DataSourceConfig } from '../types/schema'
 import {
   resolveProtocolParams,
@@ -17,8 +17,6 @@ export class SseConnector extends BaseDataConnector {
     super(config, onStatusChange)
   }
 
-  private loadingRelease: (() => void) | null = null
-
   public connect(): void {
     this.disconnect()
     if (!this.config.enabled) return
@@ -32,24 +30,12 @@ export class SseConnector extends BaseDataConnector {
         this.mockInterval = setInterval(() => {
           this.updateStatus('connecting')
           this.triggerMockData()
-        }, Math.floor(retry))
+        }, Math.min(MAX_TIMER_INTERVAL_MS, Math.floor(retry)))
       }
       return
     }
 
-    const useLoading = Boolean(this.config.loading)
-    let loadingReleased = false
-    const releaseLoading = () => {
-      if (useLoading && !loadingReleased) {
-        loadingReleased = true
-        this.loadingRelease = null
-        hideGlobalLoading()
-      }
-    }
-    if (useLoading) {
-      this.loadingRelease = releaseLoading
-      showGlobalLoading('正在连接 SSE 数据流...')
-    }
+    this.beginLoading('正在连接 SSE 数据流...')
 
     const method = sseCfg.method || 'GET'
     const vars = this.getGlobalVars?.() ?? {}
@@ -64,8 +50,12 @@ export class SseConnector extends BaseDataConnector {
           )
         : { body: undefined, contentType: undefined }
 
-    const rawRetry = Number(sseCfg.retryInterval ?? 5000)
-    const retryDelay = Number.isFinite(rawRetry) ? Math.max(500, Math.floor(rawRetry)) : 5000
+    const retryDelay = clampIntegerValue(
+      sseCfg.retryInterval,
+      500,
+      MAX_TIMER_INTERVAL_MS,
+      5000
+    )
 
     this.session = createSseSession({
       url: finalUrl,
@@ -76,14 +66,15 @@ export class SseConnector extends BaseDataConnector {
       retryDelay,
       openWhenHidden: true,
       onMessage: (rawData, eventName) => {
-        if (sseCfg.eventName && eventName && eventName !== sseCfg.eventName) {
+        const expectedEvent = sseCfg.eventName?.trim()
+        if (expectedEvent && (eventName || 'message') !== expectedEvent) {
           return
         }
         this.emitRawText(rawData)
       },
       onStatus: (next, message) => {
         if (next === 'connected' || next === 'error' || next === 'closed') {
-          releaseLoading()
+          this.releaseLoading()
         }
         this.updateStatus(next, message)
         if (next === 'error' && this.config.mockDataJson) {
@@ -95,9 +86,7 @@ export class SseConnector extends BaseDataConnector {
   }
 
   public disconnect(): void {
-    if (this.loadingRelease) {
-      this.loadingRelease()
-    }
+    this.releaseLoading()
     if (this.mockInterval) {
       clearInterval(this.mockInterval)
       this.mockInterval = null

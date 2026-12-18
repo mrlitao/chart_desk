@@ -1,4 +1,5 @@
 import http from 'node:http'
+import { pathToFileURL } from 'node:url'
 import { faker } from '@faker-js/faker'
 import { random, randomHexColor } from './servers/utils.js'
 
@@ -70,6 +71,10 @@ const APIS = {
     res.write(':connected\n\n')
     let count = 0
     const push = () => {
+      if (res.writableEnded || res.destroyed) {
+        clearInterval(intervalId)
+        return
+      }
       count++
       const payload = genChartMetrics(req, count)
       res.write(`event: message\ndata: ${JSON.stringify(payload)}\n\n`, 'utf-8')
@@ -98,7 +103,7 @@ export function createMockServer() {
       return
     }
     const { pathname } = new URL(req.url || '/', `http://127.0.0.1:${PORT}`)
-    const api = APIS[pathname]
+    const api = Object.prototype.hasOwnProperty.call(APIS, pathname) ? APIS[pathname] : undefined
     if (!api) {
       res.writeHead(404, { ...CORS_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('404 Not Found')
@@ -108,7 +113,7 @@ export function createMockServer() {
   })
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const server = createMockServer()
   server.listen(PORT, () => {
     console.log(`[ChartDesk Mock Server] listening on http://localhost:${PORT}`)

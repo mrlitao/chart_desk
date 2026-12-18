@@ -1,7 +1,6 @@
 import { BaseDataConnector } from './BaseDataConnector'
-import { createWsSession, type WsSession } from '@/hooks/useWS.hook'
-import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
-import { clampZeroOrMinInteger } from '@/utils/numericInput'
+import { createWsSession, type WsSession } from '../../hooks/useWS.hook'
+import { clampZeroOrMinInteger, MAX_TIMER_INTERVAL_MS } from '../../utils/numericInput'
 import type { DataSourceConfig } from '../types/schema'
 import {
   resolveProtocolParams,
@@ -12,7 +11,6 @@ import {
 export class WsConnector extends BaseDataConnector {
   public readonly protocol = 'ws' as const
   private session: WsSession | null = null
-  private loadingRelease: (() => void) | null = null
 
   constructor(config: DataSourceConfig, onStatusChange?: () => void) {
     super(config, onStatusChange)
@@ -29,19 +27,7 @@ export class WsConnector extends BaseDataConnector {
       return
     }
 
-    const useLoading = Boolean(this.config.loading)
-    let loadingReleased = false
-    const releaseLoading = () => {
-      if (useLoading && !loadingReleased) {
-        loadingReleased = true
-        this.loadingRelease = null
-        hideGlobalLoading()
-      }
-    }
-    if (useLoading) {
-      this.loadingRelease = releaseLoading
-      showGlobalLoading('正在连接 WebSocket 服务...')
-    }
+    this.beginLoading('正在连接 WebSocket 服务...')
 
     const vars = this.getGlobalVars?.() ?? {}
     const resolved = resolveProtocolParams(this.config.params, vars, 'ws')
@@ -49,8 +35,18 @@ export class WsConnector extends BaseDataConnector {
     const rawSend = wsCfg.sendMessage?.trim()
     const finalSend = rawSend ? interpolateMqttTopic(rawSend, resolved.query) : undefined
 
-    const retryDelay = clampZeroOrMinInteger(wsCfg.retryInterval, 500)
-    const heartbeatInterval = clampZeroOrMinInteger(wsCfg.heartbeatInterval, 1000)
+    const retryDelay = clampZeroOrMinInteger(
+      wsCfg.retryInterval,
+      500,
+      undefined,
+      MAX_TIMER_INTERVAL_MS
+    )
+    const heartbeatInterval = clampZeroOrMinInteger(
+      wsCfg.heartbeatInterval,
+      1000,
+      undefined,
+      MAX_TIMER_INTERVAL_MS
+    )
 
     this.session = createWsSession({
       url: finalUrl,
@@ -64,7 +60,7 @@ export class WsConnector extends BaseDataConnector {
       },
       onStatus: (next, message) => {
         if (next === 'connected' || next === 'error' || next === 'closed') {
-          releaseLoading()
+          this.releaseLoading()
         }
         this.updateStatus(next, message)
         if (next === 'error' && this.config.mockDataJson) {
@@ -76,9 +72,7 @@ export class WsConnector extends BaseDataConnector {
   }
 
   public disconnect(): void {
-    if (this.loadingRelease) {
-      this.loadingRelease()
-    }
+    this.releaseLoading()
     if (this.session) {
       this.session.stop()
       this.session = null

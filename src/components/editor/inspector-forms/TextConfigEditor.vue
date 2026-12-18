@@ -4,7 +4,12 @@ import type { TextGradientType } from '@/core/types/schema'
 import { TEXT_GRADIENT_PRESETS, type TextGradientPreset } from '@/core/elements/TextElement'
 import { FONT_FAMILY_PRESETS } from '@/core/presets/fontPresets'
 import { DATETIME_FORMAT_OPTIONS } from '@/libs/options'
-import { clampNumber } from '@/utils/unit'
+import {
+  clampFloatValue,
+  clampIntegerValue,
+  parseFloatInput,
+  parseIntegerInput
+} from '@/utils/numericInput'
 import {
   VISUAL_TEXT_ALIGN_OPTIONS,
   VISUAL_FONT_WEIGHT_OPTIONS
@@ -23,6 +28,19 @@ const props = defineProps<TextConfigEditorProps>()
 const emit = defineEmits<{
   (e: 'change'): void
 }>()
+
+function handleToggleGradient(enabled: boolean) {
+  props.element.textConfig.enableGradient = enabled
+  if (
+    enabled &&
+    (!Array.isArray(props.element.textConfig.gradientStops) ||
+      props.element.textConfig.gradientStops.length < 2)
+  ) {
+    applyTextGradientPreset(TEXT_GRADIENT_PRESETS[0])
+    return
+  }
+  emit('change')
+}
 
 function applyTextGradientPreset(preset: TextGradientPreset) {
   props.element.textConfig.enableGradient = true
@@ -46,6 +64,68 @@ function removeTextGradientStop(idx: number) {
   if (props.element.textConfig.gradientStops.length <= 2) return
   props.element.textConfig.gradientStops.splice(idx, 1)
   emit('change')
+}
+
+function handleTextIntInput(
+  field: 'fontSize' | 'letterSpacing' | 'gradientAngle' | 'refreshInterval',
+  raw: string | number,
+  min: number,
+  max: number
+) {
+  if (raw === '') return
+  const res = parseIntegerInput(raw, min, max)
+  if (!Number.isFinite(Number(raw))) return
+  props.element.textConfig[field] = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeTextIntField(
+  field: 'fontSize' | 'letterSpacing' | 'gradientAngle' | 'refreshInterval',
+  min: number,
+  max: number,
+  fallback: number,
+  event?: Event | string | number
+) {
+  const next = clampIntegerValue(props.element.textConfig[field], min, max, fallback, event)
+  if (props.element.textConfig[field] !== next) {
+    props.element.textConfig[field] = next
+    emit('change')
+  }
+}
+
+function handleLineHeightInput(raw: string | number) {
+  if (raw === '') return
+  const res = parseFloatInput(raw, 0.8, 4)
+  if (!Number.isFinite(Number(raw))) return
+  props.element.textConfig.lineHeight = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeLineHeight(event?: Event | string | number) {
+  const next = clampFloatValue(props.element.textConfig.lineHeight, 0.8, 4, 1.4, event)
+  if (props.element.textConfig.lineHeight !== next) {
+    props.element.textConfig.lineHeight = next
+    emit('change')
+  }
+}
+
+function handleStopOffsetInput(stop: { color: string; offset: number }, raw: string | number) {
+  if (raw === '') return
+  const res = parseIntegerInput(raw, 0, 100)
+  if (!Number.isFinite(Number(raw))) return
+  stop.offset = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeStopOffset(
+  stop: { color: string; offset: number },
+  event?: Event | string | number
+) {
+  const next = clampIntegerValue(stop.offset, 0, 100, 0, event)
+  if (stop.offset !== next) {
+    stop.offset = next
+    emit('change')
+  }
 }
 </script>
 
@@ -98,10 +178,9 @@ function removeTextGradientStop(idx: number) {
           min="8"
           max="240"
           :model-value="props.element.textConfig.fontSize"
-          @update:model-value="
-            props.element.textConfig.fontSize = clampNumber($event, 8, 240, 18);
-            emit('change')
-          "
+          @update:model-value="handleTextIntInput('fontSize', $event, 8, 240)"
+          @change="normalizeTextIntField('fontSize', 8, 240, 18)"
+          @blur="normalizeTextIntField('fontSize', 8, 240, 18, $event)"
         />
       </div>
       <div class="space-y-1">
@@ -111,7 +190,9 @@ function removeTextGradientStop(idx: number) {
           min="-20"
           max="100"
           :model-value="props.element.textConfig.letterSpacing"
-          @update:model-value="props.element.textConfig.letterSpacing = clampNumber($event, -20, 100, 0); emit('change')"
+          @update:model-value="handleTextIntInput('letterSpacing', $event, -20, 100)"
+          @change="normalizeTextIntField('letterSpacing', -20, 100, 0)"
+          @blur="normalizeTextIntField('letterSpacing', -20, 100, 0, $event)"
         />
       </div>
       <div class="space-y-1">
@@ -122,10 +203,9 @@ function removeTextGradientStop(idx: number) {
           min="0.8"
           max="4"
           :model-value="props.element.textConfig.lineHeight ?? 1.4"
-          @update:model-value="
-            props.element.textConfig.lineHeight = clampNumber($event, 0.8, 4, 1.4);
-            emit('change')
-          "
+          @update:model-value="handleLineHeightInput"
+          @change="normalizeLineHeight"
+          @blur="normalizeLineHeight"
         />
       </div>
     </div>
@@ -148,7 +228,7 @@ function removeTextGradientStop(idx: number) {
       </div>
       <Switch
         :model-value="Boolean(props.element.textConfig.enableGradient)"
-        @update:model-value="props.element.textConfig.enableGradient = $event; emit('change')"
+        @update:model-value="handleToggleGradient"
       />
     </div>
 
@@ -205,10 +285,9 @@ function removeTextGradientStop(idx: number) {
             min="0"
             max="360"
             :model-value="props.element.textConfig.gradientAngle ?? 90"
-            @update:model-value="
-              props.element.textConfig.gradientAngle = Number($event);
-              emit('change')
-            "
+            @update:model-value="handleTextIntInput('gradientAngle', $event, 0, 360)"
+            @change="normalizeTextIntField('gradientAngle', 0, 360, 90)"
+            @blur="normalizeTextIntField('gradientAngle', 0, 360, 90, $event)"
           />
         </div>
       </div>
@@ -238,13 +317,17 @@ function removeTextGradientStop(idx: number) {
               max="100"
               :model-value="stop.offset"
               title="位置百分比 (0~100%)"
-              @update:model-value="stop.offset = Number($event); emit('change')"
+              @update:model-value="handleStopOffsetInput(stop, $event)"
+              @change="normalizeStopOffset(stop)"
+              @blur="normalizeStopOffset(stop, $event)"
             />
           </div>
           <Button
             v-if="(props.element.textConfig.gradientStops?.length || 0) > 2"
             variant="ghost"
             size="icon"
+            title="删除色标"
+            aria-label="删除色标"
             @click="removeTextGradientStop(sIdx)"
           >
             <Trash2 class="h-3.5 w-3.5 text-destructive" />
@@ -302,12 +385,12 @@ function removeTextGradientStop(idx: number) {
           <Input
             type="number"
             min="200"
+            max="3600000"
             step="500"
             :model-value="props.element.textConfig.refreshInterval ?? 1000"
-            @update:model-value="
-              props.element.textConfig.refreshInterval = Math.max(200, Number($event) || 1000);
-              emit('change')
-            "
+            @update:model-value="handleTextIntInput('refreshInterval', $event, 200, 3_600_000)"
+            @change="normalizeTextIntField('refreshInterval', 200, 3_600_000, 1000)"
+            @blur="normalizeTextIntField('refreshInterval', 200, 3_600_000, 1000, $event)"
           />
         </div>
       </div>

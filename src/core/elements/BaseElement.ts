@@ -1,3 +1,4 @@
+import { clampNumber } from '../../utils/unit'
 import type {
   AnyElementSchema,
   BaseElementSchema,
@@ -17,29 +18,49 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
   public dataBinding: ElementDataBinding
 
   constructor(schema: BaseElementSchema) {
-    this.id = schema.id
-    this.name = schema.name
-    this.presetKey = schema.presetKey
+    this.id = schema.id || `el_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+    this.name = schema.name || '未命名组件'
+    this.presetKey = schema.presetKey || ''
+    const rawFrame = (schema.frame ?? {}) as Partial<ElementFrame>
+    const rawStyle = (schema.style ?? {}) as Partial<ElementStyle>
+    const rawBinding = (schema.dataBinding ?? {}) as Partial<ElementDataBinding>
     this.frame = {
+      visible: true,
+      locked: false,
       xUnit: 'px',
       yUnit: 'px',
       widthUnit: 'px',
       heightUnit: 'px',
-      ...schema.frame
+      ...rawFrame,
+      x: typeof rawFrame.x === 'number' && Number.isFinite(rawFrame.x) ? rawFrame.x : 0,
+      y: typeof rawFrame.y === 'number' && Number.isFinite(rawFrame.y) ? rawFrame.y : 0,
+      width: clampNumber(rawFrame.width, 1, 100000, 240),
+      height: clampNumber(rawFrame.height, 1, 100000, 160),
+      zIndex: Math.floor(clampNumber(rawFrame.zIndex, 1, 9999, 1)),
+      rotation: clampNumber(rawFrame.rotation, -360, 360, 0)
     }
     this.style = {
-      ...schema.style,
-      ...(schema.style.borderConfig
-        ? { borderConfig: { ...schema.style.borderConfig } }
+      backgroundColor: 'transparent',
+      backgroundImage: '',
+      backgroundSize: 'cover',
+      borderColor: 'transparent',
+      layoutMode: 'free',
+      ...rawStyle,
+      borderRadius: clampNumber(rawStyle.borderRadius, 0, 200, 0),
+      borderWidth: clampNumber(rawStyle.borderWidth, 0, 50, 0),
+      padding: clampNumber(rawStyle.padding, 0, 200, 0),
+      opacity: clampNumber(rawStyle.opacity, 0, 1, 1),
+      ...(rawStyle.borderConfig
+        ? { borderConfig: { ...rawStyle.borderConfig } }
         : {})
     }
     this.dataBinding = {
-      mode: schema.dataBinding.mode,
-      globalSourceId: schema.dataBinding.globalSourceId,
-      customSource: schema.dataBinding.customSource
-        ? JSON.parse(JSON.stringify(schema.dataBinding.customSource))
+      mode: rawBinding.mode || 'none',
+      globalSourceId: rawBinding.globalSourceId,
+      customSource: rawBinding.customSource
+        ? JSON.parse(JSON.stringify(rawBinding.customSource))
         : undefined,
-      callbackCode: schema.dataBinding.callbackCode
+      callbackCode: rawBinding.callbackCode ?? ''
     }
   }
 

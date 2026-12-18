@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Plus, X, Lock, Globe, Variable, AlertCircle } from 'lucide-vue-next'
 import type { GlobalVariableItem } from '@/types/schema'
 import {
@@ -45,6 +45,18 @@ function handleAddVariable() {
 
 const nameDrafts = ref<Record<string, string>>({})
 
+watch(
+  () => props.variables,
+  (list) => {
+    const activeIds = new Set(list.map((v) => v.id))
+    for (const id of Object.keys(nameDrafts.value)) {
+      if (!activeIds.has(id)) {
+        delete nameDrafts.value[id]
+      }
+    }
+  }
+)
+
 function handleNameDraft(item: GlobalVariableItem, raw: string | number) {
   if (item.locked) return
   nameDrafts.value[item.id] = String(raw)
@@ -52,12 +64,19 @@ function handleNameDraft(item: GlobalVariableItem, raw: string | number) {
 
 function commitName(item: GlobalVariableItem, raw?: string | number) {
   if (item.locked) return
-  const next = raw !== undefined ? String(raw) : (nameDrafts.value[item.id] ?? item.name)
-  delete nameDrafts.value[item.id]
-  if (item.name !== next) {
-    emit('update', item.id, { name: next })
-    emit('change')
+  const next = (raw !== undefined ? String(raw) : (nameDrafts.value[item.id] ?? item.name)).trim()
+  if (next === item.name) {
+    delete nameDrafts.value[item.id]
+    return
   }
+  const check = validateVariableName(next, props.variables, item.id)
+  if (!check.valid) {
+    nameDrafts.value[item.id] = raw !== undefined ? String(raw) : (nameDrafts.value[item.id] ?? next)
+    return
+  }
+  delete nameDrafts.value[item.id]
+  emit('update', item.id, { name: next })
+  emit('change')
 }
 
 function handleNameEnter(item: GlobalVariableItem, event: KeyboardEvent) {
@@ -162,7 +181,8 @@ function getValueEval(item: GlobalVariableItem): ReturnType<typeof evaluateVaria
           v-if="!item.locked"
           type="button"
           title="删除变量"
-          class="absolute -left-2 -top-2 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-destructive/40 bg-destructive text-white shadow-md opacity-0 transition-opacity group-hover:opacity-100 hover:scale-110 cursor-pointer"
+          aria-label="删除变量"
+          class="absolute -left-2 -top-2 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-destructive/40 bg-destructive text-white shadow-md opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:scale-110 cursor-pointer"
           @click.stop="handleRemove(item)"
         >
           <X class="h-3 w-3" />

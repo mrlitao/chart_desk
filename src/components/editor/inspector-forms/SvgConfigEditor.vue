@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { clampNumber } from '@/utils/unit'
+import { clampFloatValue, parseFloatInput } from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
@@ -10,6 +10,22 @@ const props = defineProps<SvgConfigEditorProps>()
 const emit = defineEmits<{
   (e: 'change'): void
 }>()
+
+function handleStrokeWidthInput(raw: string | number) {
+  if (raw === '') return
+  const res = parseFloatInput(raw, 0.5, 8)
+  if (!Number.isFinite(Number(raw))) return
+  props.element.svgConfig.strokeWidth = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeStrokeWidth(event?: Event | string | number) {
+  const next = clampFloatValue(props.element.svgConfig.strokeWidth, 0.5, 8, 1.8, event)
+  if (props.element.svgConfig.strokeWidth !== next) {
+    props.element.svgConfig.strokeWidth = next
+    emit('change')
+  }
+}
 </script>
 
 <template>
@@ -38,10 +54,9 @@ const emit = defineEmits<{
           min="0.5"
           max="8"
           :model-value="props.element.svgConfig.strokeWidth ?? 1.8"
-          @update:model-value="
-            props.element.svgConfig.strokeWidth = clampNumber($event, 0.5, 8, 1.8);
-            emit('change')
-          "
+          @update:model-value="handleStrokeWidthInput"
+          @change="normalizeStrokeWidth"
+          @blur="normalizeStrokeWidth"
         />
       </div>
     </div>

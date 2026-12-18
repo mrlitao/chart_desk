@@ -1,5 +1,5 @@
 import { ref, getCurrentScope, onScopeDispose, type Ref } from 'vue'
-import type { WsSessionOptions, WsSession } from '@/types/comm'
+import type { WsSessionOptions, WsSession } from '../types/comm'
 
 export type { WsSessionOptions, WsSession }
 
@@ -24,6 +24,7 @@ export function createWsSession(options: WsSessionOptions): WsSession {
   }
 
   const stop = (): void => {
+    const wasActive = !stopped && (socket !== null || reconnectTimer !== null)
     stopped = true
     clearTimers()
     if (socket) {
@@ -39,7 +40,9 @@ export function createWsSession(options: WsSessionOptions): WsSession {
         // ignore close errors
       }
     }
-    options.onStatus?.('closed')
+    if (wasActive) {
+      options.onStatus?.('closed')
+    }
   }
 
   const send = (payload: string): boolean => {
@@ -73,9 +76,11 @@ export function createWsSession(options: WsSessionOptions): WsSession {
           : new WebSocket(options.url)
 
       socket = instance
+      let hadError = false
 
       instance.onopen = () => {
         if (stopped || socket !== instance) return
+        hadError = false
         options.onStatus?.('connected')
 
         if (options.sendMessage && options.sendMessage.trim()) {
@@ -109,6 +114,7 @@ export function createWsSession(options: WsSessionOptions): WsSession {
 
       instance.onerror = () => {
         if (stopped || socket !== instance) return
+        hadError = true
         options.onStatus?.('error', 'WebSocket 连接异常')
       }
 
@@ -119,13 +125,13 @@ export function createWsSession(options: WsSessionOptions): WsSession {
         if (stopped) return
 
         const retryMs = Number(options.retryDelay ?? 0)
-        if (Number.isFinite(retryMs) && retryMs >= 500) {
+        if (!hadError) {
           options.onStatus?.('closed')
+        }
+        if (Number.isFinite(retryMs) && retryMs >= 500) {
           reconnectTimer = setTimeout(() => {
             if (!stopped) connectOnce()
           }, Math.floor(retryMs))
-        } else {
-          options.onStatus?.('closed')
         }
       }
     } catch (err) {

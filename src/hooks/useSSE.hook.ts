@@ -3,7 +3,7 @@ import {
   fetchEventSource,
   EventStreamContentType,
 } from "@microsoft/fetch-event-source";
-import type { SseSessionOptions, SseSession } from "@/types/comm";
+import type { SseSessionOptions, SseSession } from "../types/comm";
 import { resolveAuthToken } from "./useHTTP.hook";
 
 export type { SseSessionOptions, SseSession };
@@ -60,7 +60,7 @@ export function createSseSession(options: SseSessionOptions): SseSession {
         );
       },
       onmessage(event) {
-        if (!event.data) return;
+        if (signal.aborted || !event.data) return;
         options.onMessage(event.data, event.event);
       },
       onclose() {

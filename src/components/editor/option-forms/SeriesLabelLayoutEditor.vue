@@ -235,9 +235,10 @@ function clearLabelLayout() {
             <Input
               type="number"
               min="0"
+              max="2000"
               :model-value="props.modelValue?.width ?? ''"
               placeholder="自动"
-              @update:model-value="updateField('width', $event === '' ? undefined : Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('width', $event === '' ? undefined : clampNumber($event, 0, 2000, 0))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -247,9 +248,10 @@ function clearLabelLayout() {
             <Input
               type="number"
               min="0"
+              max="2000"
               :model-value="props.modelValue?.height ?? ''"
               placeholder="自动"
-              @update:model-value="updateField('height', $event === '' ? undefined : Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('height', $event === '' ? undefined : clampNumber($event, 0, 2000, 0))"
             />
           </div>
         </div>

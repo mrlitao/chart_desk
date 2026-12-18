@@ -17,7 +17,10 @@ interface ElementFramePx {
 }
 
 export class AlignmentEngine {
-  private roundUnitValue(val: number): number {
+  private roundUnitValue(val: number, unit?: string): number {
+    if (!unit || unit === 'px') {
+      return Math.round(val)
+    }
     return Math.round(val * 100) / 100
   }
 
@@ -56,13 +59,15 @@ export class AlignmentEngine {
 
   private pxToElementX(px: number, el: AnyElementInstance, ctx: UnitResolveContext): number {
     return this.roundUnitValue(
-      pxDeltaToUnit(px, el.frame.xUnit, ctx.canvasWidthPx, ctx.viewportWidthPx, ctx.viewportHeightPx)
+      pxDeltaToUnit(px, el.frame.xUnit, ctx.canvasWidthPx, ctx.viewportWidthPx, ctx.viewportHeightPx),
+      el.frame.xUnit
     )
   }
 
   private pxToElementY(px: number, el: AnyElementInstance, ctx: UnitResolveContext): number {
     return this.roundUnitValue(
-      pxDeltaToUnit(px, el.frame.yUnit, ctx.canvasHeightPx, ctx.viewportWidthPx, ctx.viewportHeightPx)
+      pxDeltaToUnit(px, el.frame.yUnit, ctx.canvasHeightPx, ctx.viewportWidthPx, ctx.viewportHeightPx),
+      el.frame.yUnit
     )
   }
 
@@ -74,7 +79,8 @@ export class AlignmentEngine {
         ctx.canvasWidthPx,
         ctx.viewportWidthPx,
         ctx.viewportHeightPx
-      )
+      ),
+      el.frame.widthUnit
     )
   }
 
@@ -86,7 +92,8 @@ export class AlignmentEngine {
         ctx.canvasHeightPx,
         ctx.viewportWidthPx,
         ctx.viewportHeightPx
-      )
+      ),
+      el.frame.heightUnit
     )
   }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
-import { onClickOutside, onKeyStroke } from '@vueuse/core'
+import { onClickOutside } from '@vueuse/core'
 import { ChevronDown, Check, Lock, Globe } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import {
@@ -103,9 +103,12 @@ onClickOutside(
   { ignore: [triggerRef] }
 )
 
-onKeyStroke('Escape', () => {
-  if (open.value) close()
-})
+const handleCaptureKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && open.value) {
+    e.preventDefault()
+    close()
+  }
+}
 
 const handleScrollOrResize = () => {
   if (open.value) updatePosition()
@@ -115,6 +118,7 @@ function detachViewportListeners() {
   if (typeof window !== 'undefined') {
     window.removeEventListener('resize', handleScrollOrResize)
     window.removeEventListener('scroll', handleScrollOrResize, true)
+    window.removeEventListener('keydown', handleCaptureKeyDown, true)
   }
 }
 
@@ -123,6 +127,7 @@ watch(open, (isOpen) => {
   if (isOpen) {
     window.addEventListener('resize', handleScrollOrResize)
     window.addEventListener('scroll', handleScrollOrResize, true)
+    window.addEventListener('keydown', handleCaptureKeyDown, true)
   } else {
     detachViewportListeners()
   }
@@ -197,7 +202,7 @@ onBeforeUnmount(detachViewportListeners)
         <!-- Group 1: 组件变量 -->
         <div v-if="componentOptions.length > 0" class="space-y-0.5">
           <div
-            class="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"
+            class="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
           >
             <span class="inline-flex items-center gap-1">
               <Lock class="h-3 w-3" />
@@ -244,7 +249,7 @@ onBeforeUnmount(detachViewportListeners)
         <!-- Group 2: 全局变量 -->
         <div v-if="globalOptions.length > 0" class="space-y-0.5">
           <div
-            class="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400"
+            class="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-400"
           >
             <span class="inline-flex items-center gap-1">
               <Globe class="h-3 w-3" />

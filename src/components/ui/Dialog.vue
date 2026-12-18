@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, watch, onBeforeUnmount } from 'vue'
-import { onKeyStroke } from '@vueuse/core'
 import { X, Maximize2, Minimize2, GripHorizontal } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import SvgIcon from './SvgIcon.vue'
@@ -29,6 +28,12 @@ function clearDragListeners() {
   }
 }
 
+function handleEscapeKeyDown(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented || !props.open) return
+  e.preventDefault()
+  emit('update:open', false)
+}
+
 watch(
   () => props.open,
   (val) => {
@@ -36,13 +41,25 @@ watch(
       offsetX.value = 0
       offsetY.value = 0
       isScreenFull.value = false
+      if (typeof window !== 'undefined') {
+        window.addEventListener('keydown', handleEscapeKeyDown)
+      }
     } else {
       clearDragListeners()
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('keydown', handleEscapeKeyDown)
+      }
     }
-  }
+  },
+  { immediate: true }
 )
 
-onBeforeUnmount(clearDragListeners)
+onBeforeUnmount(() => {
+  clearDragListeners()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', handleEscapeKeyDown)
+  }
+})
 
 function toggleScreenFull() {
   isScreenFull.value = !isScreenFull.value
@@ -85,12 +102,6 @@ function startDrag(event: MouseEvent) {
   window.addEventListener('mousemove', onMouseMove)
   window.addEventListener('mouseup', onMouseUp)
 }
-onKeyStroke('Escape', (e) => {
-  if (props.open) {
-    e.preventDefault()
-    emit('update:open', false)
-  }
-})
 </script>
 
 <template>
@@ -142,7 +153,9 @@ onKeyStroke('Escape', (e) => {
           <div class="flex items-center gap-1.5 shrink-0 ml-3">
             <button
               type="button"
-              class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/60 text-muted-foreground transition-colors hover:border-[#22C55E] hover:text-[#22C55E] focus:outline-none"
+              :aria-pressed="isScreenFull"
+              :aria-label="isScreenFull ? '退出窗口全屏' : '窗口全屏'"
+              class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/60 text-muted-foreground transition-colors hover:border-[#22C55E] hover:text-[#22C55E] focus:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
               :title="isScreenFull ? '退出 100% 窗口全屏 (还原默认窗口)' : 'ScreenFull (100% 浏览器窗口展示)'"
               @click="toggleScreenFull"
             >
@@ -150,7 +163,8 @@ onKeyStroke('Escape', (e) => {
             </button>
             <button
               type="button"
-              class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/60 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive focus:outline-none"
+              aria-label="关闭窗口"
+              class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/60 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive focus:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
               title="关闭窗口"
               @click="emit('update:open', false)"
             >

@@ -87,7 +87,7 @@ function removeAxis(idx: number) {
 watch(
   () => axisArray.value?.length ?? 0,
   (len) => {
-    if (len > 0 && activeAxisIndex.value >= len) {
+    if (len === 0 || activeAxisIndex.value >= len) {
       activeAxisIndex.value = 0
     }
   }
@@ -163,11 +163,18 @@ const defaultAxisType = computed<string>(() => (props.axisType === 'xAxis' ? 'ca
 const categoryDataText = computed({
   get() {
     const data = getNested<unknown[] | null>(['data'], null)
-    return Array.isArray(data) ? data.join(', ') : ''
+    if (!Array.isArray(data)) return ''
+    return data
+      .map((item) =>
+        item && typeof item === 'object' && 'value' in item
+          ? String((item as { value?: unknown }).value ?? '')
+          : String(item ?? '')
+      )
+      .join(', ')
   },
   set(val: string) {
     const arr = val
-      .split(',')
+      .split(/[,，]/)
       .map((s) => s.trim())
       .filter(Boolean)
     setNested(['data'], arr)

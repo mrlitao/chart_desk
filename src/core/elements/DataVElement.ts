@@ -80,9 +80,12 @@ export class DataVElement extends BaseElement<DataVElementSchema> {
       }
     }
     if (res && typeof res === 'object' && !Array.isArray(res)) {
+      const next = res as Partial<DataVElementConfig>
       return {
         ...baseConfig,
-        ...(res as Partial<DataVElementConfig>)
+        ...next,
+        datavType: next.datavType || baseConfig.datavType,
+        variant: next.variant || baseConfig.variant
       }
     }
     return baseConfig

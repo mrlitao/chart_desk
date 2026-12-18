@@ -1,4 +1,5 @@
 import { BaseElement } from './BaseElement'
+import { clampFloatValue } from '../../utils/numericInput'
 import type { SvgElementConfig, SvgElementSchema } from '../types/schema'
 
 export class SvgElement extends BaseElement<SvgElementSchema> {
@@ -12,7 +13,10 @@ export class SvgElement extends BaseElement<SvgElementSchema> {
       ...cfg,
       svgContent: typeof cfg?.svgContent === 'string' ? cfg.svgContent : '',
       strokeColor: cfg?.strokeColor || '#38bdf8',
-      fillColor: cfg?.fillColor || 'none'
+      fillColor: cfg?.fillColor || 'none',
+      ...(cfg?.strokeWidth !== undefined
+        ? { strokeWidth: clampFloatValue(cfg.strokeWidth, 0.5, 8, 1.8) }
+        : {})
     }
   }
 

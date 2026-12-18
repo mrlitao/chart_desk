@@ -2,7 +2,12 @@
 import { computed } from 'vue'
 import { Check, X, Frame } from 'lucide-vue-next'
 import type { ContainerBorderConfig, DataVElementConfig } from '@/types/schema'
-import { clampNumber } from '@/utils/unit'
+import {
+  clampFloatValue,
+  clampIntegerValue,
+  parseFloatInput,
+  parseIntegerInput
+} from '@/utils/numericInput'
 import { isLightHexColor } from '@/utils/color'
 import { useThemeMode } from '@/composables/useThemeMode'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
@@ -249,6 +254,62 @@ function updateField<K extends keyof ContainerBorderConfig>(
   emit('update:modelValue', next)
   emit('change')
 }
+function updateAllPadding(val: number) {
+  if (!props.modelValue || !props.modelValue.variant) return
+  const next: ContainerBorderConfig = {
+    ...props.modelValue,
+    paddingTop: val,
+    paddingRight: val,
+    paddingBottom: val,
+    paddingLeft: val
+  }
+  emit('update:modelValue', next)
+  emit('change')
+}
+
+function handleIntInput(field: 'fontSize' | 'titleWidth', raw: string | number, min: number, max: number) {
+  if (!props.modelValue || raw === '') return
+  const res = parseIntegerInput(raw, min, max)
+  if (!Number.isFinite(Number(raw))) return
+  if (res.valid) updateField(field, res.value)
+}
+
+function normalizeIntField(
+  field: 'fontSize' | 'titleWidth',
+  min: number,
+  max: number,
+  fallback: number,
+  event?: Event | string | number
+) {
+  if (!props.modelValue) return
+  const rawVal =
+    event && typeof event === 'object' && 'target' in event && event.target instanceof HTMLInputElement
+      ? event.target.value
+      : props.modelValue[field]
+  const next = clampIntegerValue(rawVal === '' ? fallback : rawVal, min, max, fallback, event)
+  if (props.modelValue[field] !== next) {
+    updateField(field, next)
+  }
+}
+
+function handleDurationInput(raw: string | number) {
+  if (!props.modelValue || raw === '') return
+  const res = parseFloatInput(raw, 0.5, 60)
+  if (!Number.isFinite(Number(raw))) return
+  if (res.valid) updateField('duration', res.value)
+}
+
+function normalizeDuration(event?: Event | string | number) {
+  if (!props.modelValue) return
+  const rawVal =
+    event && typeof event === 'object' && 'target' in event && event.target instanceof HTMLInputElement
+      ? event.target.value
+      : props.modelValue.duration
+  const next = clampFloatValue(rawVal === '' ? 3 : rawVal, 0.5, 60, 3, event)
+  if (props.modelValue.duration !== next) {
+    updateField('duration', next)
+  }
+}
 </script>
 
 <template>
@@ -278,6 +339,7 @@ function updateField<K extends keyof ContainerBorderConfig>(
         v-for="preset in BORDER_PRESETS"
         :key="preset.variant"
         type="button"
+        :aria-pressed="activeVariant === preset.variant"
         class="group relative flex flex-col overflow-hidden rounded-md border text-left transition-all cursor-pointer"
         :class="
           activeVariant === preset.variant
@@ -329,6 +391,7 @@ function updateField<K extends keyof ContainerBorderConfig>(
         @update:right="updateField('paddingRight', $event)"
         @update:bottom="updateField('paddingBottom', $event)"
         @update:left="updateField('paddingLeft', $event)"
+        @update:all="updateAllPadding($event)"
       />
 
       <!-- 3-Column Visual Color Strip (主色 / 副色 / 底色) -->
@@ -381,7 +444,9 @@ function updateField<K extends keyof ContainerBorderConfig>(
               min="10"
               max="36"
               :model-value="props.modelValue.fontSize ?? 15"
-              @update:model-value="updateField('fontSize', clampNumber($event, 10, 36, 15))"
+              @update:model-value="handleIntInput('fontSize', $event, 10, 36)"
+              @change="normalizeIntField('fontSize', 10, 36, 15, $event)"
+              @blur="normalizeIntField('fontSize', 10, 36, 15, $event)"
             />
           </div>
           <div class="space-y-1">
@@ -391,7 +456,9 @@ function updateField<K extends keyof ContainerBorderConfig>(
               min="60"
               max="600"
               :model-value="props.modelValue.titleWidth ?? 200"
-              @update:model-value="updateField('titleWidth', clampNumber($event, 60, 600, 200))"
+              @update:model-value="handleIntInput('titleWidth', $event, 60, 600)"
+              @change="normalizeIntField('titleWidth', 60, 600, 200, $event)"
+              @blur="normalizeIntField('titleWidth', 60, 600, 200, $event)"
             />
           </div>
         </div>
@@ -410,7 +477,9 @@ function updateField<K extends keyof ContainerBorderConfig>(
             min="0.5"
             max="60"
             :model-value="props.modelValue.duration ?? 3"
-            @update:model-value="updateField('duration', clampNumber($event, 0.5, 60, 3))"
+            @update:model-value="handleDurationInput"
+            @change="normalizeDuration"
+            @blur="normalizeDuration"
           />
         </div>
         <div

@@ -4,13 +4,22 @@
  */
 export function readImageFileAsDataUrl(
   event: Event,
-  onLoaded: (dataUrl: string) => void
+  onLoaded: (dataUrl: string) => void,
+  maxSizeBytes = 10 * 1024 * 1024
 ): void {
   const input = event.target as HTMLInputElement | null
   const file = input?.files?.[0]
   if (!input || !file) return
 
   if (file.type && !file.type.startsWith('image/')) {
+    input.value = ''
+    return
+  }
+
+  if (maxSizeBytes > 0 && file.size > maxSizeBytes) {
+    console.warn(
+      `[ChartDesk] Image file "${file.name}" exceeds ${(maxSizeBytes / (1024 * 1024)).toFixed(1)}MB limit.`
+    )
     input.value = ''
     return
   }

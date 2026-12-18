@@ -26,7 +26,15 @@ function compileFormatterString(
     try {
       const scope = buildScopeEntries(varsObj, ['vars'])
       const fn = new Function('vars', ...scope.names, `return (${raw})`)(varsObj, ...scope.values)
-      if (typeof fn === 'function') return fn
+      if (typeof fn === 'function') {
+        return (...args: any[]) => {
+          try {
+            return fn(...args)
+          } catch {
+            return ''
+          }
+        }
+      }
     } catch (err) {
       console.warn(`[ChartDesk] formatter compile error:`, err)
     }
@@ -34,8 +42,13 @@ function compileFormatterString(
     try {
       const scope = buildScopeEntries(varsObj, ['params', 'ticket', 'callback', 'vars'])
       const inner = new Function('params', 'ticket', 'callback', 'vars', ...scope.names, raw)
-      return (params: any, ticket?: any, callback?: any) =>
-        inner(params, ticket, callback, varsObj, ...scope.values)
+      return (params: any, ticket?: any, callback?: any) => {
+        try {
+          return inner(params, ticket, callback, varsObj, ...scope.values)
+        } catch {
+          return ''
+        }
+      }
     } catch (err) {
       console.warn(`[ChartDesk] formatter body compile error:`, err)
     }
@@ -52,7 +65,11 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
 
   constructor(schema: ChartElementSchema) {
     super(schema)
-    this.option = defaultMerger.clone(schema.option)
+    const rawOpt =
+      schema.option && typeof schema.option === 'object' && !Array.isArray(schema.option)
+        ? schema.option
+        : {}
+    this.option = defaultMerger.clone(rawOpt)
     if (
       this.option.grid &&
       typeof this.option.grid === 'object' &&
@@ -61,7 +78,7 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       this.option.grid = [this.option.grid]
     }
     this.inheritGlobalOption = schema.inheritGlobalOption ?? true
-    this.renderer = schema.renderer || 'canvas'
+    this.renderer = schema.renderer === 'svg' ? 'svg' : 'canvas'
     this.setOptionOpts = schema.setOptionOpts
       ? defaultMerger.clone(schema.setOptionOpts)
       : { notMerge: false, lazyUpdate: false }
@@ -130,13 +147,15 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
         s.detail.formatter = compileFormatterString(s.detail.formatter, varsObj)
       }
       const customCode = s.itemStyle?.__customStyleCode
+      if (s.itemStyle && '__customStyleCode' in s.itemStyle) {
+        delete s.itemStyle.__customStyleCode
+      }
       if (typeof customCode === 'string' && customCode.trim()) {
         const code = customCode.trim()
         const fallbackColor =
           typeof s.itemStyle?.color === 'string' && s.itemStyle.color
             ? s.itemStyle.color
             : undefined
-        delete s.itemStyle.__customStyleCode
         try {
           const looksLikeFn =
             code.startsWith('(') ||
@@ -217,7 +236,7 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       // Support both function body (`return ...`) and full function expression
       const fn = new Function('data', 'option', 'vars', ...scope.names, code)
       const result = fn(payload, clonedOption, varsObj, ...scope.values)
-      if (result && typeof result === 'object') {
+      if (result && typeof result === 'object' && !Array.isArray(result)) {
         return result as EChartsOptionRecord
       }
       return clonedOption

@@ -1,6 +1,6 @@
 import { ref, getCurrentScope, onScopeDispose, type Ref } from 'vue'
-import type { HttpSessionOptions, HttpSession } from '@/types/comm'
-import { showGlobalLoading, hideGlobalLoading } from '@/composables/useGlobalLoading'
+import type { HttpSessionOptions, HttpSession } from '../types/comm'
+import { showGlobalLoading, hideGlobalLoading } from '../composables/useGlobalLoading'
 
 export type { HttpSessionOptions, HttpSession }
 

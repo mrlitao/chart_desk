@@ -4,6 +4,7 @@ import type { ElementStyle } from '@/core/types/schema'
 import { BG_SIZE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
 import { VISUAL_ELEMENT_LAYOUT_OPTIONS } from '@/libs/visualOptions'
 import { clampNumber } from '@/utils/unit'
+import { clampFloatValue, parseFloatInput } from '@/utils/numericInput'
 import { readImageFileAsDataUrl } from '@/utils/file'
 import Input from '@/components/ui/Input.vue'
 import UnitInput from '@/components/ui/UnitInput.vue'
@@ -27,6 +28,24 @@ function handleBgUpload(event: Event) {
   readImageFileAsDataUrl(event, (dataUrl) => {
     updateStyle('backgroundImage', dataUrl)
   })
+}
+
+function handleOpacityInput(raw: string | number) {
+  if (raw === '') return
+  const res = parseFloatInput(raw, 0, 1)
+  if (!Number.isFinite(Number(raw))) return
+  if (res.valid) updateStyle('opacity', res.value)
+}
+
+function normalizeOpacity(event?: Event | string | number) {
+  const rawVal =
+    event && typeof event === 'object' && 'target' in event && event.target instanceof HTMLInputElement
+      ? event.target.value
+      : props.modelValue.opacity
+  const next = clampFloatValue(rawVal === '' ? 1 : rawVal, 0, 1, 1, event)
+  if (props.modelValue.opacity !== next) {
+    updateStyle('opacity', next)
+  }
 }
 </script>
 
@@ -68,7 +87,9 @@ function handleBgUpload(event: Event) {
           min="0"
           max="1"
           :model-value="props.modelValue.opacity ?? 1"
-          @update:model-value="updateStyle('opacity', clampNumber($event, 0, 1, 1))"
+          @update:model-value="handleOpacityInput"
+          @change="normalizeOpacity"
+          @blur="normalizeOpacity"
         />
       </div>
     </div>
@@ -82,6 +103,7 @@ function handleBgUpload(event: Event) {
           unit="px"
           :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
+          :max="200"
           @update:model-value="updateStyle('padding', clampNumber($event, 0, 200, 0))"
         />
       </div>
@@ -92,6 +114,7 @@ function handleBgUpload(event: Event) {
           unit="px"
           :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
+          :max="200"
           @update:model-value="updateStyle('borderRadius', clampNumber($event, 0, 200, 0))"
         />
       </div>
@@ -102,6 +125,7 @@ function handleBgUpload(event: Event) {
           unit="px"
           :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
+          :max="50"
           @update:model-value="updateStyle('borderWidth', clampNumber($event, 0, 50, 0))"
         />
       </div>

@@ -51,7 +51,7 @@ function handleSmoothChange(val: string) {
   } else if (val === 'false') {
     updateField('smooth', false)
   } else {
-    updateField('smooth', Number(val) || 0)
+    updateField('smooth', clampNumber(val, 0, 1, 0))
   }
 }
 

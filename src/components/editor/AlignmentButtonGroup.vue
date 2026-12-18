@@ -65,7 +65,7 @@ const alignButtons = computed<
       >
         <button
           type="button"
-          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
           :aria-label="btn.title"
           @click="emit('align', btn.direction)"
         >
@@ -83,7 +83,7 @@ const alignButtons = computed<
         <button
           type="button"
           :disabled="!props.canDistribute"
-          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
           aria-label="水平等间距分布"
           @click="emit('distribute', 'horizontal')"
         >
@@ -94,7 +94,7 @@ const alignButtons = computed<
         <button
           type="button"
           :disabled="!props.canDistribute"
-          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
           aria-label="垂直等间距分布"
           @click="emit('distribute', 'vertical')"
         >
@@ -111,7 +111,7 @@ const alignButtons = computed<
       <Tooltip content="等宽同步" :placement="props.tooltipPlacement">
         <button
           type="button"
-          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
           aria-label="等宽同步"
           @click="emit('matchSize', 'width')"
         >
@@ -121,7 +121,7 @@ const alignButtons = computed<
       <Tooltip content="等高同步" :placement="props.tooltipPlacement">
         <button
           type="button"
-          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+          class="inline-flex h-7 w-7 items-center justify-center text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
           aria-label="等高同步"
           @click="emit('matchSize', 'height')"
         >

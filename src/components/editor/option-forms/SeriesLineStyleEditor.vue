@@ -175,7 +175,9 @@ function clearLineStyle() {
               :model-value="props.modelValue?.dashOffset ?? 0"
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
-              @update:model-value="updateField('dashOffset', Number($event) || 0)"
+              :min="-200"
+              :max="200"
+              @update:model-value="updateField('dashOffset', clampNumber($event, -200, 200, 0))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -185,6 +187,7 @@ function clearLineStyle() {
             <Input
               type="number"
               min="1"
+              max="100"
               step="1"
               :model-value="props.modelValue?.miterLimit ?? 10"
               @update:model-value="updateField('miterLimit', clampNumber($event, 1, 100, 10))"
@@ -210,6 +213,7 @@ function clearLineStyle() {
             <Input
               type="number"
               min="0"
+              max="100"
               :model-value="props.modelValue?.shadowBlur ?? 0"
               @update:model-value="updateField('shadowBlur', clampNumber($event, 0, 100, 0))"
             />
@@ -226,7 +230,9 @@ function clearLineStyle() {
               :model-value="props.modelValue?.shadowOffsetX ?? 0"
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
-              @update:model-value="updateField('shadowOffsetX', Number($event) || 0)"
+              :min="-200"
+              :max="200"
+              @update:model-value="updateField('shadowOffsetX', clampNumber($event, -200, 200, 0))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -237,7 +243,9 @@ function clearLineStyle() {
               :model-value="props.modelValue?.shadowOffsetY ?? 0"
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
-              @update:model-value="updateField('shadowOffsetY', Number($event) || 0)"
+              :min="-200"
+              :max="200"
+              @update:model-value="updateField('shadowOffsetY', clampNumber($event, -200, 200, 0))"
             />
           </div>
         </div>

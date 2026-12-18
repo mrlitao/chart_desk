@@ -33,6 +33,7 @@ import Badge from '@/components/ui/Badge.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import SvgIcon from '@/components/ui/SvgIcon.vue'
 import FullscreenLoading from '@/components/ui/FullscreenLoading.vue'
+import { copyTextToClipboard } from '@/utils/clipboard'
 import type { ChartEditorProps } from './types'
 
 const props = withDefaults(defineProps<ChartEditorProps>(), {
@@ -201,16 +202,14 @@ function applyJsonFromModal() {
 }
 
 async function copyJsonToClipboard() {
-  try {
-    await navigator.clipboard.writeText(jsonEditorContent.value)
+  const ok = await copyTextToClipboard(jsonEditorContent.value)
+  if (ok) {
     copied.value = true
     if (copiedTimer) clearTimeout(copiedTimer)
     copiedTimer = setTimeout(() => {
       copied.value = false
       copiedTimer = null
     }, 1800)
-  } catch {
-    // ignore
   }
 }
 
@@ -218,9 +217,12 @@ function downloadJsonFile() {
   const content = jsonEditorContent.value || engineInstance.exportJSONString(true)
   const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
   const url = URL.createObjectURL(blob)
+  const safeName = (engineInstance.canvas.name || 'chart-desk-schema')
+    .trim()
+    .replace(/[\\/:*?"<>|]/g, '_') || 'chart-desk-schema'
   const a = document.createElement('a')
   a.href = url
-  a.download = `${engineInstance.canvas.name || 'chart-desk-schema'}.json`
+  a.download = `${safeName}.json`
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -250,9 +252,7 @@ function handleJsonFileUpload(event: Event) {
 }
 
 function resetDemoScene() {
-  const fresh = new ChartDeskEngine()
-  engineInstance.loadJSON(fresh.exportJSON())
-  fresh.dispose()
+  engineInstance.resetToDefault()
   notifyChange()
 }
 
@@ -315,15 +315,23 @@ defineExpose({
         </div>
         <Badge variant="secondary" class="font-mono">v1.0</Badge>
         <span class="text-muted-foreground">|</span>
-        <span class="text-sm font-medium text-muted-foreground">
+        <span
+          class="max-w-[260px] truncate text-sm font-medium text-muted-foreground"
+          :title="engineInstance.canvas.name"
+        >
           {{ engineInstance.canvas.name }}
         </span>
       </div>
 
       <!-- Center: Mode Switcher (Editor vs Preview Component) -->
-      <div class="flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1">
+      <div
+        role="group"
+        aria-label="编辑与预览模式"
+        class="flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1"
+      >
         <button
           type="button"
+          :aria-pressed="!isPreviewMode"
           class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-all active:scale-95 cursor-pointer"
           :class="
             !isPreviewMode
@@ -337,6 +345,7 @@ defineExpose({
         </button>
         <button
           type="button"
+          :aria-pressed="isPreviewMode"
           class="inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-all active:scale-95 cursor-pointer"
           :class="
             isPreviewMode
@@ -353,15 +362,21 @@ defineExpose({
       <!-- Right: Theme + Save split button -->
       <div class="flex items-center gap-2">
         <!-- Theme: dark / light / follow system (persisted via VueUse useStorage) -->
-        <div class="inline-flex items-center rounded-md border border-border bg-muted/50 p-0.5">
+        <div
+          role="group"
+          aria-label="界面主题切换"
+          class="inline-flex items-center rounded-md border border-border bg-muted/50 p-0.5"
+        >
           <button
             v-for="opt in themeOptions"
             :key="opt.key"
             type="button"
-            class="inline-flex h-7 w-7 items-center justify-center rounded transition-colors"
+            :aria-label="opt.label"
+            :aria-pressed="themeMode === opt.key"
+            class="inline-flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer"
             :class="
               themeMode === opt.key
-                ? 'bg-[#22C55E]/20 text-[#22C55E]'
+                ? 'bg-[#22C55E]/20 text-emerald-700 dark:text-[#22C55E]'
                 : 'text-muted-foreground hover:text-foreground'
             "
             :title="opt.label"
@@ -406,8 +421,10 @@ defineExpose({
       <div class="relative w-0 shrink-0 z-30">
         <button
           type="button"
+          :aria-expanded="!leftCollapsed"
+          :aria-label="leftCollapsed ? '展开左侧组件栏' : '收起左侧组件栏'"
           :title="leftCollapsed ? '展开左侧组件栏' : '收起左侧组件栏'"
-          class="absolute left-0 top-1/2 -translate-y-1/2 flex w-[18px] h-[80px] text-[20px] items-center justify-center rounded-r-md border border-l-0 border-border bg-card/90 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-accent hover:text-[#22C55E] active:scale-95"
+          class="absolute left-0 top-1/2 -translate-y-1/2 flex w-[18px] h-[80px] text-[20px] items-center justify-center rounded-r-md border border-l-0 border-border bg-card/90 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-accent hover:text-[#22C55E] active:scale-95 cursor-pointer"
           @click="leftCollapsed = !leftCollapsed"
         >
           <SvgIcon :icon="leftCollapsed ? ChevronRight : ChevronLeft" />
@@ -417,6 +434,9 @@ defineExpose({
       <!-- Left Resize Splitter Handle -->
       <div
         v-show="!leftCollapsed"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="调节左侧面板宽度"
         class="group relative z-50 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingLeft ? 'bg-primary/60' : ''"
         title="左右拖拽调节左侧面板宽度 (240px ~ 480px)"
@@ -429,6 +449,9 @@ defineExpose({
       <!-- Right Resize Splitter Handle -->
       <div
         v-show="!rightCollapsed"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="调节右侧面板宽度"
         class="group relative z-50 w-1.5 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/40 transition-colors"
         :class="isResizingRight ? 'bg-primary/60' : ''"
         title="左右拖拽调节右侧面板宽度 (400px ~ 720px)"
@@ -439,8 +462,10 @@ defineExpose({
       <div class="relative w-0 shrink-0 z-30">
         <button
           type="button"
+          :aria-expanded="!rightCollapsed"
+          :aria-label="rightCollapsed ? '展开右侧属性栏' : '收起右侧属性栏'"
           :title="rightCollapsed ? '展开右侧属性栏' : '收起右侧属性栏'"
-          class="absolute right-0 top-1/2 -translate-y-1/2 flex w-[18px] h-[80px] text-[20px] items-center justify-center rounded-l-md border border-r-0 border-border bg-card/90 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-accent hover:text-[#22C55E] active:scale-95"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex w-[18px] h-[80px] text-[20px] items-center justify-center rounded-l-md border border-r-0 border-border bg-card/90 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-accent hover:text-[#22C55E] active:scale-95 cursor-pointer"
           @click="rightCollapsed = !rightCollapsed"
         >
           <SvgIcon :icon="rightCollapsed ? ChevronLeft : ChevronRight" />

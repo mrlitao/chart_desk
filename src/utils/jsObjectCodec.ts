@@ -23,7 +23,8 @@ export function isUnquotedKeyAllowed(key: string): boolean {
  * 将 JS 对象或数组格式化为“单单词 Key 默认不加引号、字符串 Value 使用双引号”的清晰代码格式
  */
 export function stringifyJsObject(value: unknown, indent = 2): string {
-  const space = ' '.repeat(Math.max(0, indent))
+  const safeIndent = Math.min(16, Math.max(0, Math.floor(Number.isFinite(indent) ? indent : 2)))
+  const space = ' '.repeat(safeIndent)
   const seen = new WeakSet<object>()
 
   function formatNode(node: unknown, depth: number): string {
@@ -35,6 +36,7 @@ export function stringifyJsObject(value: unknown, indent = 2): string {
     if (typeof node === 'boolean') return String(node)
     if (typeof node === 'string') return JSON.stringify(node)
     if (typeof node === 'function') return node.toString()
+    if (node instanceof Date) return JSON.stringify(node.toISOString())
 
     if (typeof node === 'object') {
       if (seen.has(node)) return '"[Circular]"'

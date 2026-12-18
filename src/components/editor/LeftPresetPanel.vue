@@ -363,9 +363,7 @@ const sortedLayers = computed(() => {
 })
 
 function removeLayer(id: string) {
-  props.engine.dataSources.unbindCustomElement(id)
-  props.engine.canvas.removeElements([id])
-  props.engine.selection.removeId(id)
+  props.engine.removeElementById(id)
   emit('change')
 }
 </script>
@@ -410,7 +408,8 @@ function removeLayer(id: string) {
       >
         <button
           type="button"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-[#22C55E] hover:border-[#22C55E]"
+          aria-label="查看组件目录说明"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-emerald-700 dark:text-[#22C55E] hover:border-[#22C55E]"
         >
           <FolderTree class="h-4 w-4" />
         </button>
@@ -428,7 +427,7 @@ function removeLayer(id: string) {
           <!-- High-Recognition Tech Group Header -->
           <div class="tech-group-header">
             <span>{{ groupName }}</span>
-            <span class="rounded bg-[#22C55E]/20 px-1.5 py-0 text-[11px] font-mono text-[#22C55E]">
+            <span class="rounded bg-[#22C55E]/20 px-1.5 py-0 text-[11px] font-mono text-emerald-700 dark:text-[#22C55E]">
               {{ items.length }}
             </span>
           </div>
@@ -444,7 +443,7 @@ function removeLayer(id: string) {
             >
               <template #content>
                 <div class="space-y-1">
-                  <div class="font-semibold text-[#22C55E]">{{ item.name }}</div>
+                  <div class="font-semibold text-emerald-700 dark:text-[#22C55E]">{{ item.name }}</div>
                   <p class="text-xs text-muted-foreground leading-relaxed">{{ item.description }}</p>
                   <div class="flex items-center justify-between pt-1 border-t border-border/60 font-mono text-[11px] text-muted-foreground">
                     <span>{{ item.category }}/{{ item.key }}</span>
@@ -730,6 +729,7 @@ function removeLayer(id: string) {
       >
         <button
           type="button"
+          :aria-pressed="selectedSubCategory === 'all'"
           class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-all active:scale-95 cursor-pointer"
           :class="
             selectedSubCategory === 'all'
@@ -745,6 +745,7 @@ function removeLayer(id: string) {
           v-for="sub in availableSubCategories"
           :key="sub"
           type="button"
+          :aria-pressed="selectedSubCategory === sub"
           class="w-full shrink-0 rounded px-1 py-1 text-center text-[11px] font-medium leading-tight transition-all active:scale-95 cursor-pointer"
           :class="
             selectedSubCategory === sub
@@ -786,7 +787,9 @@ function removeLayer(id: string) {
         <div class="flex items-center gap-1 shrink-0" @click.stop>
           <button
             type="button"
-            class="p-1 rounded hover:bg-accent"
+            class="p-1 rounded hover:bg-accent cursor-pointer"
+            :aria-pressed="el.frame.locked"
+            :aria-label="el.frame.locked ? '解锁组件' : '锁定组件'"
             :title="el.frame.locked ? '解锁' : '锁定'"
             @click="toggleLock(el.id)"
           >
@@ -795,7 +798,9 @@ function removeLayer(id: string) {
           </button>
           <button
             type="button"
-            class="p-1 rounded hover:bg-accent"
+            class="p-1 rounded hover:bg-accent cursor-pointer"
+            :aria-pressed="!el.frame.visible"
+            :aria-label="el.frame.visible ? '隐藏组件' : '显示组件'"
             :title="el.frame.visible ? '隐藏' : '显示'"
             @click="toggleVisible(el.id)"
           >
@@ -804,13 +809,21 @@ function removeLayer(id: string) {
           </button>
           <button
             type="button"
-            class="p-1 rounded hover:bg-destructive/20 hover:text-destructive"
+            class="p-1 rounded hover:bg-destructive/20 hover:text-destructive cursor-pointer"
+            aria-label="删除组件"
             title="删除组件"
             @click="removeLayer(el.id)"
           >
             <Trash2 class="h-3.5 w-3.5 opacity-60" />
           </button>
         </div>
+      </div>
+
+      <div
+        v-if="sortedLayers.length === 0"
+        class="py-12 text-center text-sm text-muted-foreground"
+      >
+        画布暂无组件，可从左侧拖拽或点击 + 添加
       </div>
     </div>
   </aside>

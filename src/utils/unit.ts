@@ -6,6 +6,7 @@
  * 将数值限制在 [min, max] 区间内，并处理 NaN 边界
  */
 export function clampNumber(value: unknown, min: number, max: number, fallback = min): number {
+  if (value === '' || value === null || value === undefined) return fallback
   const num = Number(value)
   if (!Number.isFinite(num)) return fallback
   return Math.min(max, Math.max(min, num))

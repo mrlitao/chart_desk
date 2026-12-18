@@ -1,5 +1,5 @@
 import { BaseDataConnector } from './BaseDataConnector'
-import { createMqttSession, type MqttSession } from '@/hooks/useMQTT.hook'
+import { createMqttSession, type MqttSession } from '../../hooks/useMQTT.hook'
 import type { DataSourceConfig } from '../types/schema'
 import { resolveProtocolParams, interpolateMqttTopic } from './paramResolver'
 
@@ -22,6 +22,8 @@ export class MqttConnector extends BaseDataConnector {
       return
     }
 
+    this.beginLoading('正在连接 MQTT Broker...')
+
     const vars = this.getGlobalVars?.() ?? {}
     const resolved = resolveProtocolParams(this.config.params, vars, 'mqtt')
     const finalTopic = interpolateMqttTopic(mqttCfg.topic, resolved.topic)
@@ -37,6 +39,9 @@ export class MqttConnector extends BaseDataConnector {
         this.emitRawText(rawText)
       },
       onStatus: (next, message) => {
+        if (next === 'connected' || next === 'error' || next === 'closed') {
+          this.releaseLoading()
+        }
         this.updateStatus(next, message)
         if (next === 'error' && this.config.mockDataJson) {
           this.triggerMockData()
@@ -47,6 +52,7 @@ export class MqttConnector extends BaseDataConnector {
   }
 
   public disconnect(): void {
+    this.releaseLoading()
     if (this.session) {
       this.session.stop()
       this.session = null

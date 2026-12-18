@@ -1,6 +1,6 @@
 import { BaseDataConnector } from './BaseDataConnector'
-import { createHttpSession, type HttpSession } from '@/hooks/useHTTP.hook'
-import { clampZeroOrMinInteger } from '@/utils/numericInput'
+import { createHttpSession, type HttpSession } from '../../hooks/useHTTP.hook'
+import { clampZeroOrMinInteger, MAX_TIMER_INTERVAL_MS } from '../../utils/numericInput'
 import type { DataSourceConfig } from '../types/schema'
 import {
   resolveProtocolParams,
@@ -37,7 +37,12 @@ export class HttpConnector extends BaseDataConnector {
       resolved.body
     )
 
-    const normalizedInterval = clampZeroOrMinInteger(httpCfg.interval, 500)
+    const normalizedInterval = clampZeroOrMinInteger(
+      httpCfg.interval,
+      500,
+      undefined,
+      MAX_TIMER_INTERVAL_MS
+    )
 
     this.session = createHttpSession({
       url: finalUrl,

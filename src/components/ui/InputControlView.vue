@@ -118,6 +118,7 @@ const hasClearableText = computed(() => {
       type="button"
       tabindex="-1"
       title="清空"
+      aria-label="清空"
       class="absolute right-2 inline-flex h-4 w-4 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/ctrl:opacity-75 hover:!opacity-100 cursor-pointer"
       :style="{ color: theme.mutedTextColor }"
       @mousedown.prevent.stop

@@ -19,7 +19,7 @@ const emit = defineEmits<{
         :aria-selected="props.modelValue === tab.key"
         :class="
           cn(
-            'inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none cursor-pointer',
+            'inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
             props.modelValue === tab.key
               ? 'bg-background text-foreground shadow-sm'
               : 'hover:text-foreground/80'

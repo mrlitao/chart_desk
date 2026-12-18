@@ -13,7 +13,12 @@ import type {
 import { protocolSupportsBody } from '@/core/datasource/paramResolver'
 import { evaluateVariableCode } from '@/core/engine/GlobalVariableRuntime'
 import { parseRelaxedObject, stringifyJsObject } from '@/utils/jsObjectCodec'
-import { clampIntegerValue, clampZeroOrMinInteger, parseIntegerInput } from '@/utils/numericInput'
+import {
+  clampIntegerValue,
+  clampZeroOrMinInteger,
+  MAX_TIMER_INTERVAL_MS,
+  parseIntegerInput
+} from '@/utils/numericInput'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -74,7 +79,7 @@ const variableSelectOptions = computed<VariableSelectOption[]>(() =>
       value: v.name,
       name: v.name,
       locked: Boolean(v.locked),
-      boundElementName: v.boundElementName || '日期',
+      boundElementName: v.boundElementName || '组件绑定',
       typeLabel: evaluateVariableCode(v.valueCode).typeLabel
     }))
 )
@@ -122,7 +127,7 @@ function handleDraftEnter(
 
 function handleSseRetryInput(raw: string | number) {
   if (!props.source.sse || raw === '') return
-  const res = parseIntegerInput(raw, 500)
+  const res = parseIntegerInput(raw, 500, MAX_TIMER_INTERVAL_MS)
   if (!Number.isFinite(Number(raw))) return
   props.source.sse.retryInterval = res.value
   if (res.valid) emit('change')
@@ -130,7 +135,13 @@ function handleSseRetryInput(raw: string | number) {
 
 function normalizeSseRetry(event?: Event | string | number) {
   if (!props.source.sse) return
-  const next = clampIntegerValue(props.source.sse.retryInterval, 500, undefined, 5000, event)
+  const next = clampIntegerValue(
+    props.source.sse.retryInterval,
+    500,
+    MAX_TIMER_INTERVAL_MS,
+    5000,
+    event
+  )
   if (props.source.sse.retryInterval !== next) {
     props.source.sse.retryInterval = next
     emit('change')
@@ -155,9 +166,14 @@ function addParam() {
         ? activeParamTab.value
         : 'query'
   const firstVar = props.globalVariables?.[0]
+  const existingKeys = new Set(props.source.params.map((p) => p.key))
+  let nextIdx = props.source.params.length + 1
+  while (existingKeys.has(`param${nextIdx}`)) {
+    nextIdx += 1
+  }
   const item: DataSourceParamItem = {
     id: `param_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
-    key: `param${props.source.params.length + 1}`,
+    key: `param${nextIdx}`,
     source: firstVar ? 'variable' : 'static',
     location: defaultLocation,
     staticType: 'string',
@@ -227,7 +243,7 @@ function handleZeroOrMinInput(
   if (raw === '') return
   const num = Number(raw)
   if (!Number.isFinite(num)) return
-  const next = num <= 0 ? 0 : Math.floor(num)
+  const next = num <= 0 ? 0 : Math.min(MAX_TIMER_INTERVAL_MS, Math.floor(num))
   apply(next)
   if (next === 0 || next >= minPositive) {
     emit('change')
@@ -240,7 +256,7 @@ function normalizeZeroOrMin(
   apply: (next: number) => void,
   event?: Event | string | number
 ) {
-  const next = clampZeroOrMinInteger(currentVal, minPositive, event)
+  const next = clampZeroOrMinInteger(currentVal, minPositive, event, MAX_TIMER_INTERVAL_MS)
   if (currentVal !== next) {
     apply(next)
     emit('change')
@@ -335,6 +351,7 @@ function setProtocol(nextProto: DataProtocol) {
       }
     }
   }
+  fieldDrafts.value = {}
   normalizeParamLocations()
   emit('change')
 }
@@ -351,12 +368,18 @@ const headersText = computed({
   },
   set(val: string) {
     try {
-      const parsed = parseRelaxedObject<Record<string, string>>(val)
+      const parsed = parseRelaxedObject<Record<string, unknown>>(val)
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const normalized: Record<string, string> = {}
+        for (const [k, v] of Object.entries(parsed)) {
+          if (v !== undefined && v !== null) {
+            normalized[k] = String(v)
+          }
+        }
         if (props.source.protocol === 'http' && props.source.http) {
-          props.source.http.headers = parsed
+          props.source.http.headers = normalized
         } else if (props.source.protocol === 'sse' && props.source.sse) {
-          props.source.sse.headers = parsed
+          props.source.sse.headers = normalized
         }
         emit('change')
       }
@@ -373,9 +396,12 @@ const headersText = computed({
       <div class="col-span-2 space-y-1.5">
         <label class="text-sm font-medium inspector-label">数据源名称</label>
         <Input
-          :model-value="props.source.name"
+          :model-value="getDraft('source:name', props.source.name)"
           placeholder="例如：核心业务营收接口"
-          @update:model-value="props.source.name = String($event); emit('change')"
+          @update:model-value="setDraft('source:name', $event)"
+          @change="commitDraft('source:name', props.source.name, (v) => (props.source.name = v), $event)"
+          @blur="commitDraft('source:name', props.source.name, (v) => (props.source.name = v))"
+          @keydown.enter="handleDraftEnter('source:name', props.source.name, (v) => (props.source.name = v), $event)"
         />
       </div>
       <div class="space-y-1 flex flex-col items-end justify-end pt-5">
@@ -440,6 +466,7 @@ const headersText = computed({
           <Input
             type="number"
             min="0"
+            :max="MAX_TIMER_INTERVAL_MS"
             step="500"
             :model-value="props.source.http.interval ?? 0"
             @update:model-value="handleIntervalInput"
@@ -491,6 +518,7 @@ const headersText = computed({
           <Input
             type="number"
             min="500"
+            :max="MAX_TIMER_INTERVAL_MS"
             step="500"
             :model-value="props.source.sse.retryInterval ?? 5000"
             @update:model-value="handleSseRetryInput"
@@ -536,6 +564,7 @@ const headersText = computed({
           <Input
             type="number"
             min="0"
+            :max="MAX_TIMER_INTERVAL_MS"
             step="500"
             :model-value="props.source.ws.retryInterval ?? 5000"
             @update:model-value="handleWsRetryInput"
@@ -553,6 +582,7 @@ const headersText = computed({
           <Input
             type="number"
             min="0"
+            :max="MAX_TIMER_INTERVAL_MS"
             step="1000"
             :model-value="props.source.ws.heartbeatInterval ?? 0"
             @update:model-value="handleWsHeartbeatInput"
@@ -609,7 +639,16 @@ const headersText = computed({
     <!-- MQTT Protocol Fields -->
     <template v-else-if="props.source.protocol === 'mqtt' && props.source.mqtt">
       <div class="space-y-1">
-        <label class="text-sm font-medium inspector-label">Broker 地址 (ws/wss)</label>
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-medium inspector-label">Broker 地址 (ws/wss)</label>
+          <div class="flex items-center gap-1.5" title="连接时显示全屏 Loading 遮罩">
+            <span class="text-xs text-muted-foreground">全屏遮罩</span>
+            <Switch
+              :model-value="Boolean(props.source.loading)"
+              @update:model-value="props.source.loading = $event; emit('change')"
+            />
+          </div>
+        </div>
         <Input
           :model-value="getDraft('mqtt:brokerUrl', props.source.mqtt.brokerUrl)"
           placeholder="wss://broker.emqx.io:8084/mqtt"
@@ -738,6 +777,7 @@ const headersText = computed({
               size="icon"
               class="h-7 w-7 shrink-0"
               title="删除参数"
+              aria-label="删除参数"
               @click="removeParamById(param.id)"
             >
               <Trash2 class="h-3.5 w-3.5 text-destructive" />

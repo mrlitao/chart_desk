@@ -5,7 +5,8 @@ import type {
   DataSourceConfig,
   DataSourceRuntimeStatus
 } from '../types/schema'
-import { parseRelaxedObject } from '@/utils/jsObjectCodec'
+import { parseRelaxedObject } from '../../utils/jsObjectCodec'
+import { showGlobalLoading, hideGlobalLoading } from '../../composables/useGlobalLoading'
 
 export type { ConnectorStatus, DataListener }
 
@@ -23,6 +24,22 @@ export abstract class BaseDataConnector {
   protected listeners = new Set<DataListener>()
   protected onStatusChange?: () => void
   protected getGlobalVars?: () => Record<string, unknown>
+  private loadingActive = false
+
+  protected beginLoading(message: string): void {
+    this.releaseLoading()
+    if (this.config.loading) {
+      this.loadingActive = true
+      showGlobalLoading(message)
+    }
+  }
+
+  protected releaseLoading(): void {
+    if (this.loadingActive) {
+      this.loadingActive = false
+      hideGlobalLoading()
+    }
+  }
 
   constructor(config: DataSourceConfig, onStatusChange?: () => void) {
     this.id = config.id
@@ -90,7 +107,11 @@ export abstract class BaseDataConnector {
   public subscribe(listener: DataListener): () => void {
     this.listeners.add(listener)
     if (this.lastPayload !== undefined) {
-      listener(this.lastPayload, this.id)
+      try {
+        listener(this.lastPayload, this.id)
+      } catch (err) {
+        console.warn(`[ChartDesk] Data listener replay error on source ${this.id}:`, err)
+      }
     }
     if ((this.status === 'idle' || this.status === 'closed') && this.config.enabled) {
       this.connect()
@@ -122,7 +143,7 @@ export abstract class BaseDataConnector {
     this.successCount += 1
     this.lastRequestAt = this.lastRequestAt || new Date().toISOString()
     this.onStatusChange?.()
-    for (const listener of this.listeners) {
+    for (const listener of Array.from(this.listeners)) {
       try {
         listener(payload, this.id)
       } catch (err) {

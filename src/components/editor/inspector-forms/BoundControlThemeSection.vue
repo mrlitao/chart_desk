@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { BaseBoundControlConfig, ElementStyle } from '@/types/schema'
 import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
-import { clampNumber } from '@/utils/unit'
 import Input from '@/components/ui/Input.vue'
 import Switch from '@/components/ui/Switch.vue'
 import ColorPicker from '@/components/ui/ColorPicker.vue'
@@ -39,8 +38,8 @@ function handleInheritThemeToggle(inherit: boolean) {
 }
 
 function handleFontSizeInput(raw: string | number) {
+  if (raw === '' || !Number.isFinite(Number(raw))) return
   const res = parseIntegerInput(raw, 10, 36)
-  if (raw === '') return
   props.config.fontSize = res.value
   if (res.valid) emit('change')
 }
@@ -49,6 +48,32 @@ function normalizeFontSize(event?: Event | string | number) {
   const next = clampIntegerValue(props.config.fontSize, 10, 36, 13, event)
   if (props.config.fontSize !== next) {
     props.config.fontSize = next
+    emit('change')
+  }
+}
+
+function handleStyleIntInput(
+  field: 'borderWidth' | 'borderRadius',
+  raw: string | number,
+  min: number,
+  max: number
+) {
+  if (raw === '' || !Number.isFinite(Number(raw))) return
+  const res = parseIntegerInput(raw, min, max)
+  props.elementStyle[field] = res.value
+  if (res.valid) emit('change')
+}
+
+function normalizeStyleIntField(
+  field: 'borderWidth' | 'borderRadius',
+  min: number,
+  max: number,
+  fallback: number,
+  event?: Event | string | number
+) {
+  const next = clampIntegerValue(props.elementStyle[field], min, max, fallback, event)
+  if (props.elementStyle[field] !== next) {
+    props.elementStyle[field] = next
     emit('change')
   }
 }
@@ -106,10 +131,9 @@ function normalizeFontSize(event?: Event | string | number) {
         min="0"
         max="20"
         :model-value="props.elementStyle.borderWidth ?? 0"
-        @update:model-value="
-          props.elementStyle.borderWidth = clampNumber($event, 0, 20, 0);
-          emit('change')
-        "
+        @update:model-value="handleStyleIntInput('borderWidth', $event, 0, 20)"
+        @change="normalizeStyleIntField('borderWidth', 0, 20, 0)"
+        @blur="normalizeStyleIntField('borderWidth', 0, 20, 0, $event)"
       />
     </div>
     <div class="space-y-1">
@@ -119,10 +143,9 @@ function normalizeFontSize(event?: Event | string | number) {
         min="0"
         max="48"
         :model-value="props.elementStyle.borderRadius ?? 6"
-        @update:model-value="
-          props.elementStyle.borderRadius = clampNumber($event, 0, 48, 6);
-          emit('change')
-        "
+        @update:model-value="handleStyleIntInput('borderRadius', $event, 0, 48)"
+        @change="normalizeStyleIntField('borderRadius', 0, 48, 6)"
+        @blur="normalizeStyleIntField('borderRadius', 0, 48, 6, $event)"
       />
     </div>
   </div>

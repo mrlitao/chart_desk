@@ -47,7 +47,7 @@ const triggerRef = ref<HTMLElement | null>(null)
 const open = ref(false)
 const popoverPos = ref({ top: 0, left: 0 })
 
-const todayIso = getTodayIso()
+const todayIso = ref(getTodayIso())
 const nowDate = new Date()
 const viewYear = ref(nowDate.getFullYear())
 const viewMonth = ref(nowDate.getMonth()) // 0..11
@@ -130,11 +130,8 @@ function updatePopoverPosition() {
   const rect = triggerRef.value.getBoundingClientRect()
   const popW = props.config.showPresets ? 388 : 280
   const popH = 316
-  let left = rect.left
+  let left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12))
   let top = rect.bottom + 6
-  if (left + popW > window.innerWidth - 12) {
-    left = Math.max(12, window.innerWidth - popW - 12)
-  }
   if (top + popH > window.innerHeight - 12) {
     top = Math.max(12, rect.top - popH - 6)
   }
@@ -147,6 +144,7 @@ function togglePopover() {
     closePopover()
     return
   }
+  todayIso.value = getTodayIso()
   syncViewToValue()
   pendingRangeStart.value = null
   hoverIso.value = null
@@ -154,6 +152,7 @@ function togglePopover() {
   open.value = true
   window.addEventListener('keydown', handleEscKey)
   window.addEventListener('resize', updatePopoverPosition)
+  window.addEventListener('scroll', updatePopoverPosition, true)
 }
 
 function closePopover() {
@@ -162,15 +161,20 @@ function closePopover() {
   hoverIso.value = null
   window.removeEventListener('keydown', handleEscKey)
   window.removeEventListener('resize', updatePopoverPosition)
+  window.removeEventListener('scroll', updatePopoverPosition, true)
 }
 
 function handleEscKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') closePopover()
+  if (e.key === 'Escape' && open.value) {
+    e.preventDefault()
+    closePopover()
+  }
 }
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleEscKey)
   window.removeEventListener('resize', updatePopoverPosition)
+  window.removeEventListener('scroll', updatePopoverPosition, true)
 })
 
 function prevMonth() {
@@ -256,7 +260,7 @@ function getEffectiveRange(): [string, string] | null {
 
 function getCellStyle(cell: CalendarCell): Record<string, string> {
   const t = resolvedTheme.value
-  const isToday = cell.iso === todayIso
+  const isToday = cell.iso === todayIso.value
   if (props.config.mode === 'single') {
     const selected = typeof props.config.value === 'string' && props.config.value === cell.iso
     if (selected) {
@@ -311,7 +315,10 @@ function handleTriggerClick(e: MouseEvent) {
     <button
       ref="triggerRef"
       type="button"
-      class="group/dp flex h-full w-full items-center justify-between gap-2 border-0 bg-transparent px-3 py-1.5 text-left transition-colors focus:outline-none"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      :tabindex="props.interactive ? 0 : -1"
+      class="group/dp flex h-full w-full items-center justify-between gap-2 border-0 bg-transparent px-3 py-1.5 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       :class="props.interactive ? 'cursor-pointer' : 'pointer-events-none select-none'"
       :style="{
         color: resolvedTheme.textColor,
@@ -400,6 +407,8 @@ function handleTriggerClick(e: MouseEvent) {
             <div class="mb-2.5 flex items-center justify-between">
               <button
                 type="button"
+                title="上个月"
+                aria-label="上个月"
                 class="dp-btn inline-flex h-7 w-7 items-center justify-center rounded-md border cursor-pointer"
                 :style="{ borderColor: resolvedTheme.borderColor }"
                 @click="prevMonth"
@@ -411,6 +420,8 @@ function handleTriggerClick(e: MouseEvent) {
               </span>
               <button
                 type="button"
+                title="下个月"
+                aria-label="下个月"
                 class="dp-btn inline-flex h-7 w-7 items-center justify-center rounded-md border cursor-pointer"
                 :style="{ borderColor: resolvedTheme.borderColor }"
                 @click="nextMonth"

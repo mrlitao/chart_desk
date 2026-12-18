@@ -37,15 +37,24 @@ function stepNumber(direction: 1 | -1) {
   emit('change', next)
 }
 
+function parseInputValue(raw: string): string | number | null {
+  if (props.type !== 'number') return raw
+  if (raw === '') return ''
+  const num = Number(raw)
+  return Number.isFinite(num) ? num : null
+}
+
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
-  const val = props.type === 'number' ? (target.value === '' ? '' : Number(target.value)) : target.value
+  const val = parseInputValue(target.value)
+  if (val === null) return
   emit('update:modelValue', val)
 }
 
 function onChange(event: Event) {
   const target = event.target as HTMLInputElement
-  const val = props.type === 'number' ? (target.value === '' ? '' : Number(target.value)) : target.value
+  const val = parseInputValue(target.value)
+  if (val === null) return
   emit('change', val)
 }
 
@@ -134,7 +143,8 @@ function onClear() {
       type="button"
       tabindex="-1"
       title="清除内容"
-      class="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/input:opacity-100 focus:opacity-100"
+      aria-label="清除内容"
+      class="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/input:opacity-100 focus:opacity-100 cursor-pointer"
       @click.stop="onClear"
     >
       <X class="h-3 w-3" />

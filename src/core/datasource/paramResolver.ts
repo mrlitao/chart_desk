@@ -3,7 +3,7 @@ import type {
   DataSourceBodyType,
   DataSourceParamItem,
   DataSourceStaticValueType
-} from '@/types/comm'
+} from '../../types/comm'
 
 export function protocolSupportsBody(protocol: DataProtocol, method?: string): boolean {
   const upper = (method || 'GET').toUpperCase()
@@ -101,19 +101,23 @@ export function appendQueryParams(
   const entries = Object.entries(query)
   if (entries.length === 0) return rawUrl
 
-  const search = new URLSearchParams()
+  const hashIdx = rawUrl.indexOf('#')
+  const beforeHash = hashIdx >= 0 ? rawUrl.slice(0, hashIdx) : rawUrl
+  const hashPart = hashIdx >= 0 ? rawUrl.slice(hashIdx) : ''
+  const qIdx = beforeHash.indexOf('?')
+  const basePath = qIdx >= 0 ? beforeHash.slice(0, qIdx) : beforeHash
+  const existingQuery = qIdx >= 0 ? beforeHash.slice(qIdx + 1) : ''
+
+  const search = new URLSearchParams(existingQuery)
+  let changed = false
   for (const [k, v] of entries) {
     if (v === null || v === undefined) continue
     search.set(k, serializeScalarOrJson(v))
+    changed = true
   }
+  if (!changed) return rawUrl
   const qs = search.toString()
-  if (!qs) return rawUrl
-
-  const hashIdx = rawUrl.indexOf('#')
-  const baseUrl = hashIdx >= 0 ? rawUrl.slice(0, hashIdx) : rawUrl
-  const hashPart = hashIdx >= 0 ? rawUrl.slice(hashIdx) : ''
-  const sep = !baseUrl.includes('?') ? '?' : baseUrl.endsWith('?') || baseUrl.endsWith('&') ? '' : '&'
-  return `${baseUrl}${sep}${qs}${hashPart}`
+  return qs ? `${basePath}?${qs}${hashPart}` : `${basePath}${hashPart}`
 }
 
 export function mergeJsonBody(
@@ -145,7 +149,11 @@ export interface BuiltProtocolBody {
 function serializeScalarOrJson(v: unknown): string {
   if (v === null || v === undefined) return ''
   if (Array.isArray(v) || typeof v === 'object') {
-    return JSON.stringify(v)
+    try {
+      return JSON.stringify(v)
+    } catch {
+      return String(v)
+    }
   }
   return String(v)
 }

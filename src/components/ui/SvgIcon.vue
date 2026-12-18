@@ -38,6 +38,12 @@ const rawSvgVars = computed<Record<string, string>>(() => {
   return vars
 })
 
+const rawSvgOverrideClasses = computed(() => ({
+  'has-fill-override': Boolean(props.fill),
+  'has-stroke-override': Boolean(props.stroke),
+  'has-stroke-width-override': props.strokeWidth !== undefined
+}))
+
 const sanitizedSvg = computed(() => sanitizeSvgMarkup(props.svg))
 </script>
 
@@ -69,11 +75,7 @@ const sanitizedSvg = computed(() => sanitizeSvgMarkup(props.svg))
     <span
       v-else-if="props.svg"
       class="svg-icon-raw inline-flex h-[1em] w-[1em] items-center justify-center"
-      :class="{
-        'has-fill-override': Boolean(props.fill),
-        'has-stroke-override': Boolean(props.stroke),
-        'has-stroke-width-override': props.strokeWidth !== undefined
-      }"
+      :class="rawSvgOverrideClasses"
       :style="rawSvgVars"
       v-html="sanitizedSvg"
     />
@@ -89,6 +91,7 @@ const sanitizedSvg = computed(() => sanitizeSvgMarkup(props.svg))
     <span
       v-else
       class="svg-icon-raw inline-flex h-[1em] w-[1em] items-center justify-center"
+      :class="rawSvgOverrideClasses"
       :style="rawSvgVars"
     >
       <slot />
@@ -106,6 +109,7 @@ const sanitizedSvg = computed(() => sanitizeSvgMarkup(props.svg))
 .svg-icon-raw.has-fill-override :deep(svg),
 .svg-icon-raw.has-fill-override :deep(path),
 .svg-icon-raw.has-fill-override :deep(circle),
+.svg-icon-raw.has-fill-override :deep(ellipse),
 .svg-icon-raw.has-fill-override :deep(rect),
 .svg-icon-raw.has-fill-override :deep(polygon) {
   fill: var(--svg-icon-fill);
@@ -114,6 +118,7 @@ const sanitizedSvg = computed(() => sanitizeSvgMarkup(props.svg))
 .svg-icon-raw.has-stroke-override :deep(svg),
 .svg-icon-raw.has-stroke-override :deep(path),
 .svg-icon-raw.has-stroke-override :deep(circle),
+.svg-icon-raw.has-stroke-override :deep(ellipse),
 .svg-icon-raw.has-stroke-override :deep(rect),
 .svg-icon-raw.has-stroke-override :deep(line),
 .svg-icon-raw.has-stroke-override :deep(polyline),
@@ -124,6 +129,7 @@ const sanitizedSvg = computed(() => sanitizeSvgMarkup(props.svg))
 .svg-icon-raw.has-stroke-width-override :deep(svg),
 .svg-icon-raw.has-stroke-width-override :deep(path),
 .svg-icon-raw.has-stroke-width-override :deep(circle),
+.svg-icon-raw.has-stroke-width-override :deep(ellipse),
 .svg-icon-raw.has-stroke-width-override :deep(rect),
 .svg-icon-raw.has-stroke-width-override :deep(line),
 .svg-icon-raw.has-stroke-width-override :deep(polyline),

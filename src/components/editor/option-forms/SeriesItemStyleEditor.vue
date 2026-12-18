@@ -158,6 +158,7 @@ const customItemStyleCode = computed({
           unit="px"
           :unit-options="PX_ONLY_UNIT_OPTIONS"
           :min="0"
+          :max="200"
           @update:model-value="updateField('borderRadius', clampNumber($event, 0, 200, 0))"
         />
       </div>
@@ -194,6 +195,7 @@ const customItemStyleCode = computed({
         <Input
           type="number"
           min="0"
+          max="100"
           :model-value="props.modelValue?.shadowBlur ?? 0"
           @update:model-value="updateField('shadowBlur', clampNumber($event, 0, 100, 0))"
         />
@@ -210,7 +212,9 @@ const customItemStyleCode = computed({
           :model-value="props.modelValue?.shadowOffsetX ?? 0"
           unit="px"
           :unit-options="PX_ONLY_UNIT_OPTIONS"
-          @update:model-value="updateField('shadowOffsetX', Number($event) || 0)"
+          :min="-200"
+          :max="200"
+          @update:model-value="updateField('shadowOffsetX', clampNumber($event, -200, 200, 0))"
         />
       </div>
       <div class="space-y-1 min-w-0">
@@ -221,7 +225,9 @@ const customItemStyleCode = computed({
           :model-value="props.modelValue?.shadowOffsetY ?? 0"
           unit="px"
           :unit-options="PX_ONLY_UNIT_OPTIONS"
-          @update:model-value="updateField('shadowOffsetY', Number($event) || 0)"
+          :min="-200"
+          :max="200"
+          @update:model-value="updateField('shadowOffsetY', clampNumber($event, -200, 200, 0))"
         />
       </div>
     </div>

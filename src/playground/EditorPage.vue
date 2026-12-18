@@ -16,12 +16,21 @@ const initialSchema = (() => {
   if (!cachedSchemaJson.value) return undefined
   try {
     const parsed = parseRelaxedObject<ChartDeskSchema>(cachedSchemaJson.value)
-    if (parsed?.version !== SchemaSerializer.CURRENT_VERSION) {
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      parsed.version !== SchemaSerializer.CURRENT_VERSION ||
+      !parsed.canvas ||
+      typeof parsed.canvas !== 'object' ||
+      Array.isArray(parsed.canvas)
+    ) {
       cachedSchemaJson.value = ''
       return undefined
     }
     return parsed
   } catch {
+    cachedSchemaJson.value = ''
     return undefined
   }
 })()

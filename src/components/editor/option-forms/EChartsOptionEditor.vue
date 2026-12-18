@@ -99,7 +99,7 @@ function updateSetOptionOpts(patch: Partial<EChartsSetOptionOpts>) {
 
 function handleReplaceMergeInput(raw: string | number) {
   const parts = String(raw)
-    .split(',')
+    .split(/[,，]/)
     .map((s) => s.trim())
     .filter(Boolean)
   if (parts.length === 0) {
@@ -209,7 +209,7 @@ function handleCodeChange(val: string) {
   jsonText.value = val
   try {
     const parsed = parseRelaxedObject<Record<string, any>>(val)
-    if (parsed && typeof parsed === 'object') {
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       jsonError.value = null
       for (const k of Object.keys(props.option)) {
         delete props.option[k]
@@ -217,6 +217,8 @@ function handleCodeChange(val: string) {
       Object.assign(props.option, parsed)
       emit('update:option', props.option)
       emit('change')
+    } else {
+      jsonError.value = 'ECharts Option 必须是对象（如 { ... }）'
     }
   } catch (err) {
     jsonError.value = err instanceof Error ? err.message : 'Object / JSON 语法错误'
@@ -297,7 +299,7 @@ const hasPolarCoord = computed(() => Boolean(props.option.polar || props.option.
 
 function updateCalendarCellSize(raw: string | number) {
   const str = String(raw)
-  const parts = str.split(',').map((s) => s.trim()).filter(Boolean)
+  const parts = str.split(/[,，]/).map((s) => s.trim()).filter(Boolean)
   if (parts.length > 1) {
     setNested(
       ['calendar', 'cellSize'],
@@ -324,7 +326,7 @@ const gridCount = computed(() => (gridArray.value ? gridArray.value.length : 1))
 watch(
   () => gridArray.value?.length ?? 0,
   (len) => {
-    if (len > 0 && activeGridIndex.value >= len) {
+    if (len === 0 || activeGridIndex.value >= len) {
       activeGridIndex.value = 0
     }
   }
@@ -431,7 +433,7 @@ function applyThemePreset(theme: EChartsThemeStylePreset) {
   selectedThemeKey.value = theme.key
   props.option.color = [...theme.colors]
   props.option.backgroundColor = theme.backgroundColor
-  setNested(['textStyle', 'color'], theme.textColor)
+  setNestedValue(props.option, ['textStyle', 'color'], theme.textColor)
   if (props.option.title) {
     const titleList = Array.isArray(props.option.title) ? props.option.title : [props.option.title]
     for (const t of titleList) {
@@ -942,8 +944,10 @@ async function scrollToOptionGroup(key: string) {
               <label class="text-sm font-medium inspector-label">动画时长 (ms)</label>
               <Input
                 type="number"
+                min="0"
+                max="30000"
                 :model-value="getNested(['animationDuration'], 600)"
-                @update:model-value="setNested(['animationDuration'], Number($event))"
+                @update:model-value="setNested(['animationDuration'], Math.floor(clampNumber($event, 0, 30000, 600)))"
               />
             </div>
             <div class="space-y-1">
@@ -990,7 +994,7 @@ async function scrollToOptionGroup(key: string) {
               min="10"
               max="48"
               :model-value="getNested(['textStyle', 'fontSize'], 12)"
-              @update:model-value="setNested(['textStyle', 'fontSize'], Number($event))"
+              @update:model-value="setNested(['textStyle', 'fontSize'], clampNumber($event, 10, 48, 12))"
             />
           </div>
         </div>
@@ -1097,24 +1101,30 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">主字号</label>
             <Input
               type="number"
+              min="8"
+              max="72"
               :model-value="getNested(['title', 'textStyle', 'fontSize'], 14)"
-              @update:model-value="setNested(['title', 'textStyle', 'fontSize'], Number($event))"
+              @update:model-value="setNested(['title', 'textStyle', 'fontSize'], clampNumber($event, 8, 72, 14))"
             />
           </div>
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">副字号</label>
             <Input
               type="number"
+              min="8"
+              max="72"
               :model-value="getNested(['title', 'subtextStyle', 'fontSize'], 11)"
-              @update:model-value="setNested(['title', 'subtextStyle', 'fontSize'], Number($event))"
+              @update:model-value="setNested(['title', 'subtextStyle', 'fontSize'], clampNumber($event, 8, 72, 11))"
             />
           </div>
           <div class="space-y-1">
             <label class="text-sm font-medium inspector-label">主副距</label>
             <Input
               type="number"
+              min="0"
+              max="100"
               :model-value="getNested(['title', 'itemGap'], 6)"
-              @update:model-value="setNested(['title', 'itemGap'], Number($event))"
+              @update:model-value="setNested(['title', 'itemGap'], clampNumber($event, 0, 100, 6))"
             />
           </div>
         </div>
@@ -1207,7 +1217,7 @@ async function scrollToOptionGroup(key: string) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="0"
-              @update:model-value="setNested(['legend', 'itemGap'], Math.max(0, Number($event) || 0))"
+              @update:model-value="setNested(['legend', 'itemGap'], clampNumber($event, 0, 200, 10))"
             />
           </div>
           <div class="space-y-1">
@@ -1217,7 +1227,7 @@ async function scrollToOptionGroup(key: string) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="0"
-              @update:model-value="setNested(['legend', 'padding'], Math.max(0, Number($event) || 0))"
+              @update:model-value="setNested(['legend', 'padding'], clampNumber($event, 0, 200, 5))"
             />
           </div>
           <div class="space-y-1">
@@ -1227,7 +1237,7 @@ async function scrollToOptionGroup(key: string) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="4"
-              @update:model-value="setNested(['legend', 'itemWidth'], Math.max(4, Number($event) || 25))"
+              @update:model-value="setNested(['legend', 'itemWidth'], clampNumber($event, 4, 200, 25))"
             />
           </div>
           <div class="space-y-1">
@@ -1237,7 +1247,7 @@ async function scrollToOptionGroup(key: string) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="4"
-              @update:model-value="setNested(['legend', 'itemHeight'], Math.max(4, Number($event) || 14))"
+              @update:model-value="setNested(['legend', 'itemHeight'], clampNumber($event, 4, 200, 14))"
             />
           </div>
           <div class="space-y-1">
@@ -1343,8 +1353,9 @@ async function scrollToOptionGroup(key: string) {
             <Input
               type="number"
               min="0"
+              max="20"
               :model-value="getNested(['tooltip', 'borderWidth'], 1)"
-              @update:model-value="setNested(['tooltip', 'borderWidth'], Number($event))"
+              @update:model-value="setNested(['tooltip', 'borderWidth'], clampNumber($event, 0, 20, 1))"
             />
           </div>
         </div>
@@ -1578,7 +1589,7 @@ async function scrollToOptionGroup(key: string) {
               <Input
                 type="number"
                 :model-value="getNested(['visualMap', 'min'], 0)"
-                @update:model-value="setNested(['visualMap', 'min'], Number($event))"
+                @update:model-value="$event !== '' && Number.isFinite(Number($event)) && setNested(['visualMap', 'min'], Number($event))"
               />
             </div>
             <div class="space-y-1">
@@ -1586,7 +1597,7 @@ async function scrollToOptionGroup(key: string) {
               <Input
                 type="number"
                 :model-value="getNested(['visualMap', 'max'], 100)"
-                @update:model-value="setNested(['visualMap', 'max'], Number($event))"
+                @update:model-value="$event !== '' && Number.isFinite(Number($event)) && setNested(['visualMap', 'max'], Number($event))"
               />
             </div>
           </div>
@@ -1653,7 +1664,7 @@ async function scrollToOptionGroup(key: string) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="8"
-              @update:model-value="setNested(['toolbox', 'itemSize'], Math.max(8, Number($event) || 15))"
+              @update:model-value="setNested(['toolbox', 'itemSize'], clampNumber($event, 8, 64, 15))"
             />
           </div>
           <div class="space-y-1">
@@ -1663,7 +1674,7 @@ async function scrollToOptionGroup(key: string) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="0"
-              @update:model-value="setNested(['toolbox', 'itemGap'], Math.max(0, Number($event) || 0))"
+              @update:model-value="setNested(['toolbox', 'itemGap'], clampNumber($event, 0, 100, 8))"
             />
           </div>
         </div>
@@ -1802,7 +1813,7 @@ async function scrollToOptionGroup(key: string) {
                 max="5"
                 step="0.5"
                 :model-value="Number(getNested(['toolbox', 'feature', 'saveAsImage', 'pixelRatio'], 1))"
-                @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage', 'pixelRatio'], Math.max(1, Number($event) || 1))"
+                @update:model-value="setNested(['toolbox', 'feature', 'saveAsImage', 'pixelRatio'], clampNumber($event, 1, 5, 1))"
               />
             </div>
           </div>
@@ -1975,7 +1986,8 @@ async function scrollToOptionGroup(key: string) {
                 unit="px"
                 :unit-options="PX_ONLY_UNIT_OPTIONS"
                 :min="12"
-                @update:model-value="updateTypedDataZoomField('slider', 'height', Math.max(12, Number($event) || 24))"
+                :max="120"
+                @update:model-value="updateTypedDataZoomField('slider', 'height', clampNumber($event, 12, 120, 24))"
               />
             </div>
             <div class="space-y-1">
@@ -2034,7 +2046,7 @@ async function scrollToOptionGroup(key: string) {
               type="number"
               min="1"
               :model-value="getNested(['radar', 'splitNumber'], 5)"
-              @update:model-value="setNested(['radar', 'splitNumber'], Math.max(1, Number($event) || 5))"
+              @update:model-value="setNested(['radar', 'splitNumber'], Math.floor(clampNumber($event, 1, 30, 5)))"
             />
           </div>
         </div>
@@ -2075,7 +2087,7 @@ async function scrollToOptionGroup(key: string) {
                 type="number"
                 min="20"
                 :model-value="getNested(['grid3D', 'boxWidth'], 100)"
-                @update:model-value="setNested(['grid3D', 'boxWidth'], Math.max(20, Number($event) || 100))"
+                @update:model-value="setNested(['grid3D', 'boxWidth'], clampNumber($event, 20, 1000, 100))"
               />
             </div>
             <div class="space-y-1">
@@ -2084,7 +2096,7 @@ async function scrollToOptionGroup(key: string) {
                 type="number"
                 min="20"
                 :model-value="getNested(['grid3D', 'boxDepth'], 80)"
-                @update:model-value="setNested(['grid3D', 'boxDepth'], Math.max(20, Number($event) || 80))"
+                @update:model-value="setNested(['grid3D', 'boxDepth'], clampNumber($event, 20, 1000, 80))"
               />
             </div>
             <div class="space-y-1">
@@ -2093,7 +2105,7 @@ async function scrollToOptionGroup(key: string) {
                 type="number"
                 min="20"
                 :model-value="getNested(['grid3D', 'boxHeight'], 80)"
-                @update:model-value="setNested(['grid3D', 'boxHeight'], Math.max(20, Number($event) || 80))"
+                @update:model-value="setNested(['grid3D', 'boxHeight'], clampNumber($event, 20, 1000, 80))"
               />
             </div>
           </div>
@@ -2104,7 +2116,7 @@ async function scrollToOptionGroup(key: string) {
                 type="number"
                 min="40"
                 :model-value="getNested(['grid3D', 'viewControl', 'distance'], 200)"
-                @update:model-value="setNested(['grid3D', 'viewControl', 'distance'], Math.max(40, Number($event) || 200))"
+                @update:model-value="setNested(['grid3D', 'viewControl', 'distance'], clampNumber($event, 40, 2000, 200))"
               />
             </div>
             <div class="flex items-center justify-between pt-4">
@@ -2124,7 +2136,7 @@ async function scrollToOptionGroup(key: string) {
                 type="number"
                 min="20"
                 :model-value="getNested(['globe', 'globeRadius'], 80)"
-                @update:model-value="setNested(['globe', 'globeRadius'], Math.max(20, Number($event) || 80))"
+                @update:model-value="setNested(['globe', 'globeRadius'], clampNumber($event, 20, 500, 80))"
               />
             </div>
             <div class="flex items-center justify-between pt-4">
@@ -2142,7 +2154,7 @@ async function scrollToOptionGroup(key: string) {
                 type="number"
                 min="1"
                 :model-value="getNested(['globe', 'viewControl', 'autoRotateSpeed'], 10)"
-                @update:model-value="setNested(['globe', 'viewControl', 'autoRotateSpeed'], Math.max(1, Number($event) || 10))"
+                @update:model-value="setNested(['globe', 'viewControl', 'autoRotateSpeed'], clampNumber($event, 1, 180, 10))"
               />
             </div>
             <div class="space-y-1">
@@ -2151,7 +2163,7 @@ async function scrollToOptionGroup(key: string) {
                 type="number"
                 min="50"
                 :model-value="getNested(['globe', 'viewControl', 'distance'], 150)"
-                @update:model-value="setNested(['globe', 'viewControl', 'distance'], Math.max(50, Number($event) || 150))"
+                @update:model-value="setNested(['globe', 'viewControl', 'distance'], clampNumber($event, 50, 2000, 150))"
               />
             </div>
           </div>
@@ -2322,8 +2334,10 @@ async function scrollToOptionGroup(key: string) {
             <label class="text-sm font-medium inspector-label">起始角度 (angleAxis.startAngle)</label>
             <Input
               type="number"
+              min="-360"
+              max="360"
               :model-value="getNested(['angleAxis', 'startAngle'], 90)"
-              @update:model-value="setNested(['angleAxis', 'startAngle'], Number($event))"
+              @update:model-value="setNested(['angleAxis', 'startAngle'], clampNumber($event, -360, 360, 90))"
             />
           </div>
         </div>

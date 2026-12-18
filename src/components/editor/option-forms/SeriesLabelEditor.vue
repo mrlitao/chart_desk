@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { SeriesLabelConfig } from '@/types/schema'
 import { LABEL_ROTATE_OPTIONS, PX_ONLY_UNIT_OPTIONS } from '@/libs/options'
+import { clampNumber } from '@/utils/unit'
 import {
   VISUAL_FONT_WEIGHT_OPTIONS,
   VISUAL_FONT_STYLE_OPTIONS
@@ -69,12 +70,12 @@ function clearLabel() {
   emit('change')
 }
 
-function updateOffset(idx: 0 | 1, val: number) {
+function updateOffset(idx: 0 | 1, val: unknown) {
   const cur = Array.isArray(props.modelValue?.offset)
     ? [...props.modelValue.offset]
     : [0, 0]
-  cur[idx] = Number.isFinite(val) ? val : 0
-  updateField('offset', [Number(cur[0]) || 0, Number(cur[1]) || 0])
+  cur[idx] = clampNumber(val, -500, 500, 0)
+  updateField('offset', [clampNumber(cur[0], -500, 500, 0), clampNumber(cur[1], -500, 500, 0)])
 }
 </script>
 
@@ -175,7 +176,7 @@ function updateOffset(idx: 0 | 1, val: number) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="0"
-              @update:model-value="updateField('distance', Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('distance', clampNumber($event, 0, 200, 5))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -187,7 +188,7 @@ function updateOffset(idx: 0 | 1, val: number) {
               unit="px"
               :unit-options="PX_ONLY_UNIT_OPTIONS"
               :min="8"
-              @update:model-value="updateField('fontSize', Math.max(8, Number($event) || 12))"
+              @update:model-value="updateField('fontSize', clampNumber($event, 8, 72, 12))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -257,18 +258,22 @@ function updateOffset(idx: 0 | 1, val: number) {
             <label class="block truncate text-sm font-medium inspector-label" title="水平偏移 (offset[0])">偏移 X</label>
             <Input
               type="number"
+              min="-500"
+              max="500"
               placeholder="0"
               :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[0] ?? 0 : 0"
-              @update:model-value="updateOffset(0, Number($event))"
+              @update:model-value="updateOffset(0, $event)"
             />
           </div>
           <div class="space-y-1 min-w-0">
             <label class="block truncate text-sm font-medium inspector-label" title="垂直偏移 (offset[1])">偏移 Y</label>
             <Input
               type="number"
+              min="-500"
+              max="500"
               placeholder="0"
               :model-value="Array.isArray(props.modelValue?.offset) ? props.modelValue.offset[1] ?? 0 : 0"
-              @update:model-value="updateOffset(1, Number($event))"
+              @update:model-value="updateOffset(1, $event)"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -276,8 +281,9 @@ function updateOffset(idx: 0 | 1, val: number) {
             <Input
               type="number"
               min="0"
+              max="50"
               :model-value="props.modelValue?.borderWidth ?? 0"
-              @update:model-value="updateField('borderWidth', Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('borderWidth', clampNumber($event, 0, 50, 0))"
             />
           </div>
           <div class="space-y-1 min-w-0">
@@ -286,7 +292,7 @@ function updateOffset(idx: 0 | 1, val: number) {
               type="number"
               min="0"
               :model-value="props.modelValue?.borderRadius ?? 0"
-              @update:model-value="updateField('borderRadius', Math.max(0, Number($event) || 0))"
+              @update:model-value="updateField('borderRadius', clampNumber($event, 0, 200, 0))"
             />
           </div>
         </div>

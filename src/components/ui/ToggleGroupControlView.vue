@@ -49,12 +49,19 @@ function toggleValue(val: ControlOptionValue) {
       fontSize: `${props.config.fontSize ?? 13}px`
     }"
   >
+    <span
+      v-if="props.config.options.length === 0"
+      class="mx-auto text-xs opacity-60"
+    >
+      暂无选项
+    </span>
     <button
-      v-for="opt in props.config.options"
-      :key="`${typeof opt.value}:${String(opt.value)}`"
+      v-for="(opt, idx) in props.config.options"
+      :key="`${idx}:${typeof opt.value}:${String(opt.value)}`"
       type="button"
       :aria-pressed="selectedSet.has(opt.value)"
-      class="inline-flex h-full flex-1 items-center justify-center whitespace-nowrap rounded-md px-2.5 font-medium transition-all"
+      :tabindex="props.interactive ? 0 : -1"
+      class="inline-flex h-full flex-1 items-center justify-center whitespace-nowrap rounded-md px-2.5 font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       :class="props.interactive ? 'cursor-pointer' : ''"
       :style="
         selectedSet.has(opt.value)

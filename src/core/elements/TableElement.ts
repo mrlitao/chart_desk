@@ -33,14 +33,25 @@ function normalizeColumns(raw: unknown): TableColumnItem[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     return DEFAULT_TABLE_COLUMNS.map((c) => ({ ...c }))
   }
-  return raw
-    .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+  const normalized: TableColumnItem[] = raw
+    .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object' && !Array.isArray(c)))
     .map((c, idx) => ({
       key: String(c.key || `col_${idx + 1}`),
       title: String(c.title || c.key || `列 ${idx + 1}`),
       ...(c.width ? { width: String(c.width) } : {}),
       align: c.align === 'center' || c.align === 'right' ? c.align : 'left'
     }))
+  return normalized.length > 0 ? normalized : DEFAULT_TABLE_COLUMNS.map((c) => ({ ...c }))
+}
+
+function normalizeRows(raw: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(raw)) {
+    return DEFAULT_TABLE_ROWS.map((r) => ({ ...r }))
+  }
+  const filtered = raw.filter(
+    (r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && !Array.isArray(r))
+  )
+  return JSON.parse(JSON.stringify(filtered)) as Record<string, unknown>[]
 }
 
 export class TableElement extends BaseElement<TableElementSchema> {
@@ -52,9 +63,7 @@ export class TableElement extends BaseElement<TableElementSchema> {
     const cfg = schema.tableConfig
     this.tableConfig = {
       columns: normalizeColumns(cfg?.columns),
-      rows: Array.isArray(cfg?.rows)
-        ? JSON.parse(JSON.stringify(cfg.rows))
-        : DEFAULT_TABLE_ROWS.map((r) => ({ ...r })),
+      rows: normalizeRows(cfg?.rows),
       fixedHeader: cfg?.fixedHeader ?? true,
       striped: cfg?.striped ?? true,
       stripeColor: cfg?.stripeColor,

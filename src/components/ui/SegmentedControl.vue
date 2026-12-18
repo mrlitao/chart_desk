@@ -23,6 +23,7 @@ function selectOption(val: string | number) {
 
 <template>
   <div
+    role="radiogroup"
     :class="
       cn(
         'inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded-md border border-border bg-muted/40 p-0.5',
@@ -35,8 +36,10 @@ function selectOption(val: string | number) {
       v-for="opt in props.options"
       :key="String(opt.value)"
       type="button"
+      role="radio"
+      :aria-checked="String(props.modelValue) === String(opt.value)"
       :title="opt.title || opt.label || String(opt.value)"
-      class="inline-flex min-w-0 items-center justify-center gap-0.5 rounded transition-all cursor-pointer"
+      class="inline-flex min-w-0 items-center justify-center gap-0.5 rounded transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
       :class="[
         props.block ? 'flex-1 px-0.5' : 'px-2',
         props.size === 'xs' ? 'h-6 text-[11px]' : 'h-7 text-xs',

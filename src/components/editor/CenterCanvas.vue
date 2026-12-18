@@ -121,7 +121,7 @@ const canvasBackgroundStyle = computed(() => {
     transform: `translate(${panX.value}px, ${panY.value}px) scale(${scale.value})`,
     transformOrigin: '0 0',
     backgroundColor: c.backgroundColor || '#09090b',
-    backgroundImage: c.backgroundImage ? `url(${c.backgroundImage})` : undefined,
+    backgroundImage: c.backgroundImage ? `url(${JSON.stringify(c.backgroundImage)})` : undefined,
     backgroundSize: c.backgroundSize || 'cover',
     backgroundPosition: 'center'
   }
@@ -629,38 +629,42 @@ function handleResizeMouseDown(event: MouseEvent, elementId: string, dir: Resize
     let nh = orig.height
 
     if (dir.includes('e')) {
-      nw = isWPx ? snapValue(orig.width + dw) : Math.round((orig.width + dw) * 100) / 100
+      const rawW = isWPx ? snapValue(orig.width + dw) : Math.round((orig.width + dw) * 100) / 100
+      nw = Math.max(minW, rawW)
     }
     if (dir.includes('s')) {
-      nh = isHPx ? snapValue(orig.height + dh) : Math.round((orig.height + dh) * 100) / 100
+      const rawH = isHPx ? snapValue(orig.height + dh) : Math.round((orig.height + dh) * 100) / 100
+      nh = Math.max(minH, rawH)
     }
     if (dir.includes('w')) {
-      const possibleW = isWPx ? snapValue(orig.width - dw) : Math.round((orig.width - dw) * 100) / 100
-      if (possibleW >= minW) {
-        const appliedDxPx = resolveElementUnitPx(
-          orig.width - possibleW,
-          orig.widthUnit,
-          canvasPx.width,
-          window.innerWidth,
-          window.innerHeight
-        )
-        nx = orig.x + pxDeltaToUnit(appliedDxPx, orig.xUnit, canvasPx.width, window.innerWidth, window.innerHeight)
-        nw = possibleW
-      }
+      const rawW = isWPx ? snapValue(orig.width - dw) : Math.round((orig.width - dw) * 100) / 100
+      const clampedW = Math.max(minW, rawW)
+      const appliedDxPx = resolveElementUnitPx(
+        orig.width - clampedW,
+        orig.widthUnit,
+        canvasPx.width,
+        window.innerWidth,
+        window.innerHeight
+      )
+      const isXPx = !orig.xUnit || orig.xUnit === 'px'
+      const rawX = orig.x + pxDeltaToUnit(appliedDxPx, orig.xUnit, canvasPx.width, window.innerWidth, window.innerHeight)
+      nx = isXPx ? Math.round(rawX) : Math.round(rawX * 100) / 100
+      nw = clampedW
     }
     if (dir.includes('n')) {
-      const possibleH = isHPx ? snapValue(orig.height - dh) : Math.round((orig.height - dh) * 100) / 100
-      if (possibleH >= minH) {
-        const appliedDyPx = resolveElementUnitPx(
-          orig.height - possibleH,
-          orig.heightUnit,
-          canvasPx.height,
-          window.innerWidth,
-          window.innerHeight
-        )
-        ny = orig.y + pxDeltaToUnit(appliedDyPx, orig.yUnit, canvasPx.height, window.innerWidth, window.innerHeight)
-        nh = possibleH
-      }
+      const rawH = isHPx ? snapValue(orig.height - dh) : Math.round((orig.height - dh) * 100) / 100
+      const clampedH = Math.max(minH, rawH)
+      const appliedDyPx = resolveElementUnitPx(
+        orig.height - clampedH,
+        orig.heightUnit,
+        canvasPx.height,
+        window.innerWidth,
+        window.innerHeight
+      )
+      const isYPx = !orig.yUnit || orig.yUnit === 'px'
+      const rawY = orig.y + pxDeltaToUnit(appliedDyPx, orig.yUnit, canvasPx.height, window.innerWidth, window.innerHeight)
+      ny = isYPx ? Math.round(rawY) : Math.round(rawY * 100) / 100
+      nh = clampedH
     }
 
     el.setPosition(nx, ny)
@@ -701,8 +705,8 @@ function handleElementContextMenu(event: MouseEvent, elementId: string) {
   const pt = clientToCanvasCoords(event.clientX, event.clientY)
   contextMenu.value = {
     visible: true,
-    x: Math.min(event.clientX, window.innerWidth - 220),
-    y: Math.min(event.clientY, window.innerHeight - 360),
+    x: Math.max(8, Math.min(event.clientX, window.innerWidth - 220)),
+    y: Math.max(8, Math.min(event.clientY, window.innerHeight - 360)),
     canvasX: pt.x,
     canvasY: pt.y,
     targetType: 'element'
@@ -714,8 +718,8 @@ function handleCanvasContextMenu(event: MouseEvent) {
   const pt = clientToCanvasCoords(event.clientX, event.clientY)
   contextMenu.value = {
     visible: true,
-    x: Math.min(event.clientX, window.innerWidth - 220),
-    y: Math.min(event.clientY, window.innerHeight - 280),
+    x: Math.max(8, Math.min(event.clientX, window.innerWidth - 220)),
+    y: Math.max(8, Math.min(event.clientY, window.innerHeight - 280)),
     canvasX: pt.x,
     canvasY: pt.y,
     targetType: props.engine.selection.selectedIds.length > 0 ? 'element' : 'canvas'
@@ -764,6 +768,7 @@ async function captureThumbnail(maxWidth = 640): Promise<string> {
   await new Promise((r) => requestAnimationFrame(() => r(null)))
   try {
     const { width: w, height: h } = getCanvasPixelSize()
+    if (w <= 0 || h <= 0) return ''
     return await toPng(node, {
       width: w,
       height: h,
@@ -853,8 +858,9 @@ function hasSelectedPageText(): boolean {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
   // Always let Monaco code editor or open modal dialogs handle their own keyboard events
-  if (isInsideModalOrCodeEditor(event.target)) return
+  if (isInsideModalOrCodeEditor(event.target) || document.querySelector('[role="dialog"]')) return
 
   // Global Undo / Redo (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y): works globally even right after clicking buttons/controls in right/left panels
   if (event.ctrlKey || event.metaKey) {
@@ -1045,9 +1051,10 @@ function getHandlePositionClass(dir: ResizeDir): string {
       <!-- Left: Pointer Tool Mode Switcher (Select vs Hand) & Selection Status -->
       <div class="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
         <!-- Tool Mode Switcher: Select (V) vs Hand Pan (H) -->
-        <div class="inline-flex shrink-0 items-center rounded-md border border-border bg-muted/50 p-0.5">
+        <div class="inline-flex shrink-0 items-center rounded-md border border-border bg-muted/50 p-0.5" role="group" aria-label="画布指针工具">
           <button
             type="button"
+            :aria-pressed="effectiveToolMode === 'select'"
             class="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
             :class="
               effectiveToolMode === 'select'
@@ -1062,6 +1069,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
           </button>
           <button
             type="button"
+            :aria-pressed="effectiveToolMode === 'hand'"
             class="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
             :class="
               effectiveToolMode === 'hand'
@@ -1084,6 +1092,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
             class="h-7 w-7"
             :disabled="!props.engine.history.canUndo"
             title="撤销 (Ctrl+Z)"
+            aria-label="撤销"
             @click="doUndo"
           >
             <Undo2 class="h-3.5 w-3.5" />
@@ -1094,6 +1103,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
             class="h-7 w-7"
             :disabled="!props.engine.history.canRedo"
             title="重做 (Ctrl+Shift+Z / Ctrl+Y)"
+            aria-label="重做"
             @click="doRedo"
           >
             <Redo2 class="h-3.5 w-3.5" />
@@ -1102,6 +1112,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
 
         <button
           type="button"
+          :aria-pressed="props.engine.selection.selectionType === 'canvas'"
           class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer"
           :class="
             props.engine.selection.selectionType === 'canvas'
@@ -1148,10 +1159,10 @@ function getHandlePositionClass(dir: ResizeDir): string {
         />
 
         <div class="inline-flex shrink-0 items-center gap-0.5">
-          <Button variant="ghost" size="icon" class="h-7 w-7" title="复制 (Ctrl+C)" @click="props.engine.copySelected()">
+          <Button variant="ghost" size="icon" class="h-7 w-7" title="复制 (Ctrl+C)" aria-label="复制选中" @click="props.engine.copySelected()">
             <Copy class="h-3.5 w-3.5" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-7 w-7" title="删除选中 (Delete)" @click="props.engine.removeSelectedElements(); emit('change')">
+          <Button variant="ghost" size="icon" class="h-7 w-7" title="删除选中 (Delete)" aria-label="删除选中" @click="props.engine.removeSelectedElements(); emit('change')">
             <Trash2 class="h-3.5 w-3.5 text-destructive" />
           </Button>
         </div>
@@ -1163,6 +1174,8 @@ function getHandlePositionClass(dir: ResizeDir): string {
           :variant="props.engine.canvas.showGrid ? 'secondary' : 'outline'"
           size="xs"
           class="shrink-0"
+          :aria-pressed="props.engine.canvas.showGrid"
+          aria-label="显示/隐藏图纸网格"
           title="显示/隐藏图纸网格"
           @click="props.engine.canvas.showGrid = !props.engine.canvas.showGrid; emit('change')"
         >
@@ -1191,6 +1204,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
             type="button"
             class="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer"
             title="缩小画布 (也可使用鼠标滚轮缩放)"
+            aria-label="缩小画布"
             @click="zoomOut"
           >
             <ZoomOut class="h-3.5 w-3.5" />
@@ -1202,6 +1216,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
             type="button"
             class="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer"
             title="放大画布 (也可使用鼠标滚轮缩放)"
+            aria-label="放大画布"
             @click="zoomIn"
           >
             <ZoomIn class="h-3.5 w-3.5" />
@@ -1342,7 +1357,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
                 data-export-ignore
                 v-for="dir in resizeDirs"
                 :key="dir"
-                class="absolute z-40 h-3 w-3 rounded-full border border-zinc-950 bg-[#22C55E] shadow"
+                class="absolute z-40 h-3 w-3 rounded-full border border-white dark:border-zinc-950 bg-[#22C55E] shadow"
                 :class="getHandlePositionClass(dir)"
                 @mousedown="handleResizeMouseDown($event, el.id, dir)"
               />
@@ -1368,7 +1383,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
       <div class="absolute bottom-3 left-3 z-20" data-export-ignore>
         <button
           type="button"
-          class="flex items-center gap-1.5 rounded-md border border-[#22C55E]/40 bg-card/90 px-2.5 py-1.5 text-xs font-medium text-[#22C55E] shadow-lg backdrop-blur hover:bg-[#22C55E]/15"
+          class="flex items-center gap-1.5 rounded-md border border-[#22C55E]/40 bg-card/90 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-[#22C55E] shadow-lg backdrop-blur hover:bg-[#22C55E]/15 cursor-pointer"
           @mousedown.stop
           @click="shortcutDialogOpen = true"
         >
@@ -1384,7 +1399,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
           v-for="row in SHORTCUT_GUIDE_ROWS"
           :key="row[0]"
         >
-          <kbd class="rounded border border-[#22C55E]/40 bg-[#22C55E]/10 px-2 py-0.5 font-mono text-xs text-[#22C55E]">
+          <kbd class="rounded border border-[#22C55E]/40 bg-[#22C55E]/10 px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-[#22C55E]">
             {{ row[0] }}
           </kbd>
           <span class="text-muted-foreground">{{ row[1] }}</span>
@@ -1401,6 +1416,7 @@ function getHandlePositionClass(dir: ResizeDir): string {
         @contextmenu.prevent="closeContextMenu"
       >
         <div
+          role="menu"
           class="fixed z-50 w-56 rounded-lg border border-border bg-popover p-1.5 text-sm text-popover-foreground shadow-xl"
           :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }"
           @mousedown.stop

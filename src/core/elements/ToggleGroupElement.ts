@@ -28,7 +28,7 @@ export class ToggleGroupElement extends BaseElement<ToggleGroupElementSchema> {
     this.toggleGroupConfig = {
       options,
       value: Array.isArray(cfg?.value)
-        ? cfg.value.filter(isValidControlOptionValue)
+        ? Array.from(new Set(cfg.value.filter(isValidControlOptionValue)))
         : [options[0].value],
       variant: cfg?.variant === 'outline' ? 'outline' : 'default',
       boundVariableId: cfg?.boundVariableId,

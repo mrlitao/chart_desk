@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { TableElement } from '@/core/elements/TableElement'
 import type { TableCellBorderMode, TableScrollMode } from '@/types/schema'
@@ -23,18 +23,29 @@ const emit = defineEmits<{
 }>()
 
 const rowsJsonText = computed(() => JSON.stringify(props.element.tableConfig.rows || [], null, 2))
+const rowsParseError = ref('')
+
+watch(
+  () => props.element.id,
+  () => {
+    rowsParseError.value = ''
+  }
+)
 
 function handleRowsJsonUpdate(raw: string) {
   try {
     const parsed = parseRelaxedObject<unknown>(raw)
-    if (Array.isArray(parsed)) {
-      props.element.tableConfig.rows = parsed.filter(
-        (r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && !Array.isArray(r))
-      )
-      emit('change')
+    if (!Array.isArray(parsed)) {
+      rowsParseError.value = '表格数据必须为对象数组（Array<Record<string, any>>）'
+      return
     }
-  } catch {
-    // ignore incomplete syntax until valid
+    rowsParseError.value = ''
+    props.element.tableConfig.rows = parsed.filter(
+      (r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && !Array.isArray(r))
+    )
+    emit('change')
+  } catch (err) {
+    rowsParseError.value = `JSON 格式错误：${err instanceof Error ? err.message : String(err)}`
   }
 }
 
@@ -123,8 +134,9 @@ function normalizeNumericField(
             <button
               type="button"
               :disabled="props.element.tableConfig.columns.length <= 1"
-              class="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-40 cursor-pointer"
+              class="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               title="删除列"
+              aria-label="删除列"
               @click="removeColumn(idx)"
             >
               <Trash2 class="h-3.5 w-3.5" />
@@ -350,11 +362,12 @@ function normalizeNumericField(
         <Input
           type="number"
           min="500"
+          max="60000"
           step="200"
           :model-value="props.element.tableConfig.scrollIntervalMs"
-          @update:model-value="handleNumericInput('scrollIntervalMs', $event, 500, undefined)"
-          @change="normalizeNumericField('scrollIntervalMs', 500, undefined, 2000)"
-          @blur="normalizeNumericField('scrollIntervalMs', 500, undefined, 2000, $event)"
+          @update:model-value="handleNumericInput('scrollIntervalMs', $event, 500, 60000)"
+          @change="normalizeNumericField('scrollIntervalMs', 500, 60000, 2000)"
+          @blur="normalizeNumericField('scrollIntervalMs', 500, 60000, 2000, $event)"
         />
       </div>
 
@@ -382,6 +395,9 @@ function normalizeNumericField(
         title="编辑表格静态行数据 (Array<Record<string, any>>)"
         @update:model-value="handleRowsJsonUpdate"
       />
+      <p v-if="rowsParseError" class="text-xs text-destructive break-all">
+        {{ rowsParseError }}
+      </p>
     </div>
 
     <!-- 6. 全局主题继承与外边框 -->

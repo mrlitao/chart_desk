@@ -63,20 +63,24 @@ export class OptionMerger {
     const local = this.clone(localOption)
 
     // Avoid injecting cartesian grid/axis into non-cartesian charts (like pie/radar/gauge)
+    const seriesList = Array.isArray(local.series)
+      ? local.series
+      : isPlainObject(local.series)
+        ? [local.series]
+        : []
     const hasCartesian =
-      'xAxis' in local ||
-      'yAxis' in local ||
-      (Array.isArray(local.series) &&
-        local.series.some(
-          (s: any) =>
-            CARTESIAN_SERIES_TYPES.has(s?.type) &&
-            (!s?.coordinateSystem || s.coordinateSystem === 'cartesian2d')
-        ))
+      local.xAxis !== undefined ||
+      local.yAxis !== undefined ||
+      seriesList.some(
+        (s: any) =>
+          CARTESIAN_SERIES_TYPES.has(s?.type) &&
+          (!s?.coordinateSystem || s.coordinateSystem === 'cartesian2d')
+      )
 
     if (!hasCartesian) {
       delete base.xAxis
       delete base.yAxis
-      if (!('grid' in local)) {
+      if (local.grid === undefined) {
         delete base.grid
       }
       if (isPlainObject(base.tooltip) && base.tooltip.trigger === 'axis') {

@@ -49,7 +49,8 @@ export function formatIsoDateWithPattern(
   pattern = 'YYYY-MM-DD',
   boundary: 'start' | 'end' = 'start'
 ): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec((isoDate || '').trim())
+  if (typeof isoDate !== 'string') return ''
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim())
   if (!match) return isoDate
   const [, YYYY, MM, DD] = match
   const HH = boundary === 'end' ? '23' : '00'
@@ -110,20 +111,25 @@ export class DatePickerElement extends BaseElement<DatePickerElementSchema> {
     super(schema)
     const cfg = schema.datePickerConfig
     const mode = cfg?.mode === 'range' ? 'range' : 'single'
+    let initialValue: string | [string, string] | null
+    if (cfg?.value === undefined) {
+      initialValue = mode === 'range' ? [shiftDaysIso(-6), getTodayIso()] : getTodayIso()
+    } else if (cfg.value === null) {
+      initialValue = null
+    } else if (Array.isArray(cfg.value)) {
+      const s = typeof cfg.value[0] === 'string' ? cfg.value[0].trim() : ''
+      const e = typeof cfg.value[1] === 'string' ? cfg.value[1].trim() : ''
+      initialValue = s && e ? (s <= e ? [s, e] : [e, s]) : null
+    } else {
+      initialValue = typeof cfg.value === 'string' ? cfg.value : null
+    }
     this.datePickerConfig = {
       mode,
       showPresets: Boolean(cfg?.showPresets),
       placeholder: cfg?.placeholder || (mode === 'range' ? '选择日期范围' : '选择日期'),
       displayFormat: cfg?.displayFormat || 'YYYY-MM-DD',
       valueFormat: cfg?.valueFormat || 'YYYY-MM-DD',
-      value:
-        cfg?.value !== undefined
-          ? Array.isArray(cfg.value)
-            ? [cfg.value[0], cfg.value[1]]
-            : cfg.value
-          : mode === 'range'
-            ? [shiftDaysIso(-6), getTodayIso()]
-            : getTodayIso(),
+      value: initialValue,
       boundVariableId: cfg?.boundVariableId,
       boundVariableName: cfg?.boundVariableName,
       inheritGlobalTheme: cfg?.inheritGlobalTheme ?? true,

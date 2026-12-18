@@ -34,6 +34,7 @@ import {
 } from '../elements/ToggleGroupElement'
 import { TableElement } from '../elements/TableElement'
 import { generateUniqueVariableName } from './GlobalVariableRuntime'
+import { clampNumber } from '../../utils/unit'
 
 export type AnyElementInstance =
   | ChartElement
@@ -93,8 +94,8 @@ export class CanvasModel {
     globalVariables?: GlobalVariableItem[]
   ) {
     this.name = config?.name ?? '数据分析监控大屏'
-    this.width = config?.width ?? 100
-    this.height = config?.height ?? 100
+    this.width = clampNumber(config?.width, 1, 20000, 100)
+    this.height = clampNumber(config?.height, 1, 20000, 100)
     this.widthUnit = config?.widthUnit ?? 'vw'
     this.heightUnit = config?.heightUnit ?? 'vh'
     this.fontFamily = config?.fontFamily ?? DEFAULT_FONT_FAMILY
@@ -102,14 +103,17 @@ export class CanvasModel {
     this.backgroundImage = config?.backgroundImage ?? ''
     this.backgroundSize = config?.backgroundSize ?? 'cover'
     this.layoutMode = config?.layoutMode ?? 'grid'
-    this.gridSize = config?.gridSize ?? 30
+    this.gridSize = Math.floor(clampNumber(config?.gridSize, 5, 200, 30))
     this.showGrid = config?.showGrid ?? true
     this.borderConfig = config?.borderConfig
       ? JSON.parse(JSON.stringify(config.borderConfig))
       : undefined
-    this.globalOption = config?.globalOption
-      ? JSON.parse(JSON.stringify(config.globalOption))
-      : createDefaultGlobalOption()
+    this.globalOption =
+      config?.globalOption &&
+      typeof config.globalOption === 'object' &&
+      !Array.isArray(config.globalOption)
+        ? JSON.parse(JSON.stringify(config.globalOption))
+        : createDefaultGlobalOption()
     if (
       this.globalOption.grid &&
       typeof this.globalOption.grid === 'object' &&
@@ -117,7 +121,7 @@ export class CanvasModel {
     ) {
       this.globalOption.grid = [this.globalOption.grid]
     }
-    if (!this.globalOption.textStyle) {
+    if (!this.globalOption.textStyle || typeof this.globalOption.textStyle !== 'object') {
       this.globalOption.textStyle = {}
     }
     if (!this.globalOption.textStyle.fontFamily) {
@@ -125,11 +129,15 @@ export class CanvasModel {
     }
     const resolvedDataSources = globalDataSources ?? config?.globalDataSources
     this.globalDataSources = Array.isArray(resolvedDataSources)
-      ? JSON.parse(JSON.stringify(resolvedDataSources))
+      ? (JSON.parse(JSON.stringify(resolvedDataSources)) as DataSourceConfig[]).filter((s) =>
+          Boolean(s && typeof s === 'object' && s.id && s.protocol)
+        )
       : []
     const resolvedVariables = globalVariables ?? config?.globalVariables
     this.globalVariables = Array.isArray(resolvedVariables)
-      ? JSON.parse(JSON.stringify(resolvedVariables))
+      ? (JSON.parse(JSON.stringify(resolvedVariables)) as GlobalVariableItem[]).filter((v) =>
+          Boolean(v && typeof v === 'object' && v.id)
+        )
       : []
     this.elements = elements
       .filter((el): el is AnyElementSchema => Boolean(el && typeof el === 'object' && el.type))

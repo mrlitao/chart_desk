@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Link2, Unlink2 } from 'lucide-vue-next'
-import { clampNumber } from '@/utils/unit'
+import { clampIntegerValue, parseIntegerInput } from '@/utils/numericInput'
 import Input from './Input.vue'
 import type { BoxSpacingInputProps } from './types'
 
@@ -16,18 +16,15 @@ const emit = defineEmits<{
   (e: 'update:right', val: number): void
   (e: 'update:bottom', val: number): void
   (e: 'update:left', val: number): void
+  (e: 'update:all', val: number): void
   (e: 'change'): void
 }>()
 
 const linked = ref(false)
 
-function updateSide(side: 'top' | 'right' | 'bottom' | 'left', raw: string | number) {
-  const val = clampNumber(raw, props.min, props.max, 0)
+function emitSide(side: 'top' | 'right' | 'bottom' | 'left', val: number) {
   if (linked.value) {
-    emit('update:top', val)
-    emit('update:right', val)
-    emit('update:bottom', val)
-    emit('update:left', val)
+    emit('update:all', val)
   } else {
     if (side === 'top') emit('update:top', val)
     else if (side === 'right') emit('update:right', val)
@@ -35,6 +32,28 @@ function updateSide(side: 'top' | 'right' | 'bottom' | 'left', raw: string | num
     else emit('update:left', val)
   }
   emit('change')
+}
+
+function updateSide(side: 'top' | 'right' | 'bottom' | 'left', raw: string | number) {
+  if (raw === '') return
+  const res = parseIntegerInput(raw, props.min, props.max)
+  if (!Number.isFinite(Number(raw))) return
+  if (res.valid) emitSide(side, res.value)
+}
+
+function normalizeSide(
+  side: 'top' | 'right' | 'bottom' | 'left',
+  current: number,
+  event?: Event | string | number
+) {
+  const rawVal =
+    event && typeof event === 'object' && 'target' in event && event.target instanceof HTMLInputElement
+      ? event.target.value
+      : current
+  const next = clampIntegerValue(rawVal === '' ? props.min : rawVal, props.min, props.max, props.min, event)
+  if (next !== current || linked.value) {
+    emitSide(side, next)
+  }
 }
 </script>
 
@@ -52,6 +71,8 @@ function updateSide(side: 'top' | 'right' | 'bottom' | 'left', raw: string | num
         :model-value="props.top"
         class="h-7 text-center font-mono text-xs"
         @update:model-value="updateSide('top', $event)"
+        @change="normalizeSide('top', props.top, $event)"
+        @blur="normalizeSide('top', props.top, $event)"
       />
     </div>
 
@@ -66,16 +87,19 @@ function updateSide(side: 'top' | 'right' | 'bottom' | 'left', raw: string | num
           :model-value="props.left"
           class="h-7 text-center font-mono text-xs"
           @update:model-value="updateSide('left', $event)"
+          @change="normalizeSide('left', props.left, $event)"
+          @blur="normalizeSide('left', props.left, $event)"
         />
       </div>
 
       <!-- Inner Content Visual Box with Link/Unlink All Sides Toggle -->
       <button
         type="button"
-        class="flex h-9 flex-1 items-center justify-center gap-1 rounded border border-dashed transition-colors cursor-pointer"
+        :aria-pressed="linked"
+        class="flex h-9 flex-1 items-center justify-center gap-1 rounded border border-dashed transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
         :class="
           linked
-            ? 'border-[#22C55E] bg-[#22C55E]/10 text-[#22C55E]'
+            ? 'border-[#22C55E] bg-[#22C55E]/10 text-emerald-700 dark:text-[#22C55E]'
             : 'border-border/90 bg-background/60 text-muted-foreground hover:border-[#22C55E]/50 hover:text-foreground'
         "
         :title="linked ? '四边已联动（点击切换为四边独立调节）' : '四边独立调节（点击开启四边同步联动）'"
@@ -95,6 +119,8 @@ function updateSide(side: 'top' | 'right' | 'bottom' | 'left', raw: string | num
           :model-value="props.right"
           class="h-7 text-center font-mono text-xs"
           @update:model-value="updateSide('right', $event)"
+          @change="normalizeSide('right', props.right, $event)"
+          @blur="normalizeSide('right', props.right, $event)"
         />
       </div>
     </div>
@@ -109,6 +135,8 @@ function updateSide(side: 'top' | 'right' | 'bottom' | 'left', raw: string | num
         :model-value="props.bottom"
         class="h-7 text-center font-mono text-xs"
         @update:model-value="updateSide('bottom', $event)"
+        @change="normalizeSide('bottom', props.bottom, $event)"
+        @blur="normalizeSide('bottom', props.bottom, $event)"
       />
     </div>
   </div>

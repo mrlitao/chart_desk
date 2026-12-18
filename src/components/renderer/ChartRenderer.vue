@@ -22,13 +22,18 @@ const { width: containerW, height: containerH } = useElementSize(wrapperRef)
 const serializer = new SchemaSerializer()
 const dataSources = new DataSourceManager()
 const canvasModel = ref<CanvasModel>(new CanvasModel())
+const schemaVersion = ref(0)
 
 function loadFromSchema(raw: ChartDeskSchema | string) {
   if (!raw) return
   try {
     const model = serializer.deserialize(raw)
+    for (const el of model.elements) {
+      model.syncElementBoundVariable(el)
+    }
     dataSources.disposeAll()
     canvasModel.value = model
+    schemaVersion.value += 1
     dataSources.setVariableResolver(() =>
       buildGlobalVariableMap(canvasModel.value.globalVariables)
     )
@@ -71,7 +76,7 @@ const stageStyle = computed(() => {
     transform: `scale(${fitScale.value})`,
     transformOrigin: 'top left',
     backgroundColor: c.backgroundColor || '#09090b',
-    backgroundImage: c.backgroundImage ? `url(${c.backgroundImage})` : undefined,
+    backgroundImage: c.backgroundImage ? `url(${JSON.stringify(c.backgroundImage)})` : undefined,
     backgroundSize: c.backgroundSize || 'cover',
     backgroundPosition: 'center'
   }
@@ -95,7 +100,7 @@ const canvasBorderPaddingStyle = computed(() => {
 function handlePreviewControlChange(el: AnyElementInstance) {
   const varName = canvasModel.value.syncElementBoundVariable(el)
   if (varName) {
-    dataSources.notifyVariableChanged?.(varName)
+    dataSources.notifyVariableChanged(varName)
   }
 }
 
@@ -140,7 +145,7 @@ defineExpose({
           <DataVNodeRenderer :config="canvasBorderDatavConfig" />
         </div>
 
-        <template v-for="el in canvasModel.elements" :key="el.id">
+        <template v-for="el in canvasModel.elements" :key="`${schemaVersion}:${el.id}`">
           <div
             v-if="el.frame.visible"
             class="absolute"

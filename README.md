@@ -176,7 +176,7 @@ import 'chart-desk/style.css'
 import App from './App.vue'
 
 const app = createApp(App)
-app.use(ChartDeskPlugin) // 自动全局注册 ChartEditor、ChartRenderer、MonacoCodeEditor 等组件
+app.use(ChartDeskPlugin) // 自动全局注册 ChartEditor、ChartRenderer、ElementNodeView、DataVNodeRenderer、MonacoCodeEditor、ColorPicker、SvgIcon
 app.mount('#app')
 ```
 
@@ -202,11 +202,15 @@ engine.selection.selectMultiple([barChart.id, lineChart.id])
 engine.alignSelectedElements('top')
 engine.matchSelectedElementsSize('width')
 
-// 4. 导出与还原 JSON Schema
+// 4. 按 ID 移除单个组件或重置为默认示例画布
+engine.removeElementById(lineChart.id)
+// engine.resetToDefault()
+
+// 5. 导出与还原 JSON Schema
 const jsonString = engine.exportJSONString(true)
 engine.importJSON(jsonString)
 
-// 5. 销毁释放连接与定时器
+// 6. 销毁释放连接与定时器
 engine.dispose()
 ```
 
@@ -289,6 +293,13 @@ pnpm dev
 ```
 
 访问 `http://localhost:5173/#/editor`（编辑器）与 `http://localhost:5173/#/preview`（预览页）。
+
+如需测试 HTTP / SSE 等多协议联调接口，可运行内置 Mock 服务与接口自测脚本：
+
+```bash
+npm run mock:server   # 启动本地 Mock 接口服务
+npm run test:api      # 执行多协议接口集成自测
+```
 
 ---
 

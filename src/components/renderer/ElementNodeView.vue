@@ -165,7 +165,7 @@ const containerStyle = computed(() => {
     className: layoutMap[s.layoutMode] || 'flex flex-col',
     style: {
       backgroundColor: dpTheme ? dpTheme.surfaceBg : s.backgroundColor || 'transparent',
-      backgroundImage: s.backgroundImage ? `url(${s.backgroundImage})` : undefined,
+      backgroundImage: s.backgroundImage ? `url(${JSON.stringify(s.backgroundImage)})` : undefined,
       backgroundSize: s.backgroundSize || 'cover',
       backgroundPosition: 'center',
       backgroundRepeat: 'no-repeat',
@@ -256,7 +256,7 @@ const svgInlineStyle = computed(() => {
   const c = props.element.svgConfig
   return {
     color: c.strokeColor || '#3b82f6',
-    backgroundColor: c.fillColor || 'transparent',
+    backgroundColor: c.fillColor && c.fillColor !== 'none' ? c.fillColor : 'transparent',
     ...(c.strokeWidth !== undefined ? { '--svg-el-stroke-width': String(c.strokeWidth) } : {})
   }
 })
@@ -307,7 +307,12 @@ async function renderChart() {
     }
   }
   propagateBaseTextStyle(finalOption)
-  await ensureEchartsExtensions(finalOption)
+  try {
+    await ensureEchartsExtensions(finalOption)
+  } catch (err) {
+    console.warn('[ChartDesk] Failed to load ECharts extension:', err)
+    return
+  }
   if (disposed || seq !== renderSeq || !chartDomRef.value) return
   const targetRenderer = props.element.renderer || 'canvas'
   if (chartInstance && activeRenderer !== targetRenderer) {
@@ -315,27 +320,27 @@ async function renderChart() {
     chartInstance = null
     lastRenderedOption = null
   }
-  if (!chartInstance) {
-    chartInstance = echarts.init(chartDomRef.value, undefined, { renderer: targetRenderer })
-    activeRenderer = targetRenderer
-    lastRenderedOption = null
-  }
-  const rawOpts = props.element.setOptionOpts
-  const needsFullReplace =
-    Boolean(rawOpts?.notMerge) ||
-    (lastRenderedOption !== null && hasDeletedKeysOrShrunkArrays(lastRenderedOption, finalOption))
-  const setOptionOpts: echarts.SetOptionOpts = {
-    notMerge: needsFullReplace,
-    lazyUpdate: Boolean(rawOpts?.lazyUpdate),
-    ...(!needsFullReplace && rawOpts?.replaceMerge !== undefined
-      ? { replaceMerge: rawOpts.replaceMerge }
-      : {})
-  }
   try {
+    if (!chartInstance) {
+      chartInstance = echarts.init(chartDomRef.value, undefined, { renderer: targetRenderer })
+      activeRenderer = targetRenderer
+      lastRenderedOption = null
+    }
+    const rawOpts = props.element.setOptionOpts
+    const needsFullReplace =
+      Boolean(rawOpts?.notMerge) ||
+      (lastRenderedOption !== null && hasDeletedKeysOrShrunkArrays(lastRenderedOption, finalOption))
+    const setOptionOpts: echarts.SetOptionOpts = {
+      notMerge: needsFullReplace,
+      lazyUpdate: Boolean(rawOpts?.lazyUpdate),
+      ...(!needsFullReplace && rawOpts?.replaceMerge !== undefined
+        ? { replaceMerge: rawOpts.replaceMerge }
+        : {})
+    }
     chartInstance.setOption(finalOption, setOptionOpts)
     lastRenderedOption = snapshotCloner.clone(finalOption)
   } catch (err) {
-    console.warn(`[ChartDesk] ECharts setOption error:`, err)
+    console.warn(`[ChartDesk] ECharts render error:`, err)
   }
 }
 
@@ -353,6 +358,7 @@ function setupDataSubscription() {
   }
 
   unsubscribeData = props.dataSources.bindElement(props.element.id, binding, (payload) => {
+    if (disposed) return
     runtimePayload.value = payload
     renderChart()
   })

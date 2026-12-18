@@ -33,9 +33,9 @@ export async function ensureEchartsExtensions(option: EChartsOptionRecord): Prom
       : []
   const needsGL =
     seriesList.some((s: any) => s?.type && GL_TYPES.has(s.type)) ||
-    'grid3D' in option ||
-    'geo3D' in option ||
-    'globe' in option
+    Boolean(option.grid3D) ||
+    Boolean(option.geo3D) ||
+    Boolean(option.globe)
 
   if (needsGL) {
     if (!glPromise) {
@@ -47,9 +47,14 @@ export async function ensureEchartsExtensions(option: EChartsOptionRecord): Prom
     await glPromise
   }
 
+  const geoList = Array.isArray(option.geo)
+    ? option.geo
+    : option.geo
+      ? [option.geo]
+      : []
   const usesDemoMap =
     seriesList.some((s: any) => s?.map === 'chartdesk-demo') ||
-    (option.geo as any)?.map === 'chartdesk-demo' ||
+    geoList.some((g: any) => g?.map === 'chartdesk-demo') ||
     (option.geo3D as any)?.map === 'chartdesk-demo'
 
   if (usesDemoMap && !echarts.getMap('chartdesk-demo')) {

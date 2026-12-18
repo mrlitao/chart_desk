@@ -8,7 +8,7 @@ import {
   Move,
   Grid
 } from 'lucide-vue-next'
-import type { SegmentedOptionItem } from '@/components/ui/types'
+import type { SegmentedOptionItem } from '../components/ui/types'
 
 /**
  * 水平文本对齐视觉图标选项 (left / center / right)

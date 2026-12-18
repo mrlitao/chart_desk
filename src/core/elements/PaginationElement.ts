@@ -22,10 +22,13 @@ export class PaginationElement extends BaseElement<PaginationElementSchema> {
   constructor(schema: PaginationElementSchema) {
     super(schema)
     const cfg = schema.paginationConfig
+    const total = clampIntegerValue(cfg?.total, 1, undefined, 100)
+    const pageSize = clampIntegerValue(cfg?.pageSize, 1, undefined, 10)
+    const maxPage = Math.max(1, Math.ceil(total / pageSize))
     this.paginationConfig = {
-      currentPage: clampIntegerValue(cfg?.currentPage, 1, undefined, 1),
-      total: clampIntegerValue(cfg?.total, 1, undefined, 100),
-      pageSize: clampIntegerValue(cfg?.pageSize, 1, undefined, 10),
+      currentPage: clampIntegerValue(cfg?.currentPage, 1, maxPage, 1),
+      total,
+      pageSize,
       siblingCount: clampIntegerValue(cfg?.siblingCount, 0, 2, 1),
       boundVariableId: cfg?.boundVariableId,
       boundVariableName: cfg?.boundVariableName,
@@ -54,12 +57,15 @@ export class PaginationElement extends BaseElement<PaginationElementSchema> {
     if (!evaluated.ok) return baseConfig
     const res = evaluated.value
     if (typeof res === 'number' && Number.isFinite(res)) {
+      const nextTotal = Math.max(1, Math.floor(res))
+      const maxPage = Math.max(1, Math.ceil(nextTotal / Math.max(1, baseConfig.pageSize)))
       return {
         ...baseConfig,
-        total: Math.max(1, Math.floor(res))
+        total: nextTotal,
+        currentPage: Math.min(baseConfig.currentPage, maxPage)
       }
     }
-    if (res && typeof res === 'object') {
+    if (res && typeof res === 'object' && !Array.isArray(res)) {
       const obj = res as Partial<PaginationElementConfig>
       const nextTotal =
         obj.total !== undefined && Number.isFinite(Number(obj.total))
@@ -69,10 +75,12 @@ export class PaginationElement extends BaseElement<PaginationElementSchema> {
         obj.pageSize !== undefined && Number.isFinite(Number(obj.pageSize))
           ? Math.max(1, Math.floor(Number(obj.pageSize)))
           : baseConfig.pageSize
-      const nextCurrent =
+      const maxPage = Math.max(1, Math.ceil(nextTotal / nextPageSize))
+      const rawCurrent =
         obj.currentPage !== undefined && Number.isFinite(Number(obj.currentPage))
           ? Math.max(1, Math.floor(Number(obj.currentPage)))
           : baseConfig.currentPage
+      const nextCurrent = Math.min(rawCurrent, maxPage)
       return {
         ...baseConfig,
         total: nextTotal,

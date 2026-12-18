@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import { onKeyStroke } from '@vueuse/core'
 import { Palette, X } from 'lucide-vue-next'
 import { parseColorToHexAndAlpha, formatHexAndAlpha } from '@/utils/color'
 import { clampNumber } from '@/utils/unit'
@@ -95,23 +94,43 @@ function onTextInput(val: string | number) {
   emit('change', str)
 }
 
+function updatePopoverPosition() {
+  if (!triggerRef.value) return
+  const rect = triggerRef.value.getBoundingClientRect()
+  const popW = 296
+  const popH = 364
+  const left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12))
+  const top =
+    rect.bottom + popH + 12 > window.innerHeight
+      ? Math.max(12, rect.top - popH - 6)
+      : rect.bottom + 6
+  popoverPos.value = { top, left }
+}
+
+function handleEscKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isOpen.value) {
+    e.preventDefault()
+    e.stopPropagation()
+    closePopover()
+  }
+}
+
+function closePopover() {
+  if (!isOpen.value) return
+  isOpen.value = false
+  window.removeEventListener('keydown', handleEscKey, true)
+  window.removeEventListener('resize', updatePopoverPosition)
+}
+
 function togglePopover() {
   if (isOpen.value) {
-    isOpen.value = false
+    closePopover()
     return
   }
-  if (triggerRef.value) {
-    const rect = triggerRef.value.getBoundingClientRect()
-    const popW = 296
-    const popH = 364
-    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12))
-    const top =
-      rect.bottom + popH + 12 > window.innerHeight
-        ? Math.max(12, rect.top - popH - 6)
-        : rect.bottom + 6
-    popoverPos.value = { top, left }
-  }
+  updatePopoverPosition()
   isOpen.value = true
+  window.addEventListener('keydown', handleEscKey, true)
+  window.addEventListener('resize', updatePopoverPosition)
 }
 
 const previewStyle = computed(() => {
@@ -120,12 +139,8 @@ const previewStyle = computed(() => {
   }
 })
 
-onKeyStroke('Escape', () => {
-  if (isOpen.value) isOpen.value = false
-})
-
 onBeforeUnmount(() => {
-  isOpen.value = false
+  closePopover()
 })
 </script>
 
@@ -158,7 +173,7 @@ onBeforeUnmount(() => {
       <div
         v-if="isOpen"
         class="fixed inset-0 z-[110]"
-        @mousedown="isOpen = false"
+        @mousedown="closePopover"
       >
         <div
           class="fixed z-[111] w-[296px] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-2xl space-y-3"
@@ -174,7 +189,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="rounded p-0.5 text-muted-foreground hover:text-foreground"
-              @click="isOpen = false"
+              @click="closePopover"
             >
               <X class="h-3.5 w-3.5" />
             </button>
@@ -208,6 +223,7 @@ onBeforeUnmount(() => {
             <div class="flex items-center gap-2">
               <input
                 type="range"
+                aria-label="不透明度"
                 min="0"
                 max="100"
                 step="1"
@@ -237,10 +253,11 @@ onBeforeUnmount(() => {
                 v-for="item in GAMUT_PRESETS"
                 :key="item.hex"
                 type="button"
-                class="h-6 w-full rounded border border-border shadow-sm transition-transform hover:scale-105"
+                class="h-6 w-full rounded border border-border shadow-sm transition-transform hover:scale-105 cursor-pointer"
                 :class="hexPart.toLowerCase() === item.hex ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''"
                 :style="{ backgroundColor: item.hex }"
                 :title="item.name"
+                :aria-label="item.name"
                 @click="selectGamutPreset(item.hex)"
               />
             </div>
@@ -254,8 +271,9 @@ onBeforeUnmount(() => {
                 v-for="(n, idx) in NEUTRAL_PRESETS"
                 :key="idx"
                 type="button"
-                class="relative h-5 w-full overflow-hidden rounded border border-border transition-transform hover:scale-105"
+                class="relative h-5 w-full overflow-hidden rounded border border-border transition-transform hover:scale-105 cursor-pointer"
                 :title="`${n.name} (${n.alpha}%)`"
+                :aria-label="`${n.name} (${n.alpha}%)`"
                 @click="selectNeutralPreset(n.hex, n.alpha)"
               >
                 <span

@@ -96,8 +96,10 @@ function goToPage(page: number) {
   >
     <button
       type="button"
+      aria-label="上一页"
       :disabled="safeCurrent <= 1"
-      class="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium transition-colors disabled:opacity-40"
+      :tabindex="props.interactive ? 0 : -1"
+      class="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
       :class="props.interactive ? (theme.mode === 'light' ? 'cursor-pointer hover:bg-black/5' : 'cursor-pointer hover:bg-white/10') : ''"
       @click.stop="goToPage(safeCurrent - 1)"
     >
@@ -105,9 +107,10 @@ function goToPage(page: number) {
       <span class="hidden sm:inline">上一页</span>
     </button>
 
-    <template v-for="token in pageTokens" :key="token.type === 'page' ? token.page : token.key">
+    <template v-for="token in pageTokens" :key="token.type === 'page' ? `p:${token.page}` : `e:${token.key}`">
       <span
         v-if="token.type === 'ellipsis'"
+        aria-hidden="true"
         class="inline-flex h-8 w-7 items-center justify-center opacity-60"
       >
         <MoreHorizontal class="h-3.5 w-3.5" />
@@ -115,7 +118,9 @@ function goToPage(page: number) {
       <button
         v-else
         type="button"
-        class="inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 font-mono font-medium transition-all"
+        :aria-current="token.page === safeCurrent ? 'page' : undefined"
+        :tabindex="props.interactive ? 0 : -1"
+        class="inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 font-mono font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         :class="props.interactive ? 'cursor-pointer' : ''"
         :style="
           token.page === safeCurrent
@@ -137,8 +142,10 @@ function goToPage(page: number) {
 
     <button
       type="button"
+      aria-label="下一页"
       :disabled="safeCurrent >= totalPages"
-      class="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium transition-colors disabled:opacity-40"
+      :tabindex="props.interactive ? 0 : -1"
+      class="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
       :class="props.interactive ? (theme.mode === 'light' ? 'cursor-pointer hover:bg-black/5' : 'cursor-pointer hover:bg-white/10') : ''"
       @click.stop="goToPage(safeCurrent + 1)"
     >

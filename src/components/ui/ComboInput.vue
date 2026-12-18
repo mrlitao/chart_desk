@@ -109,6 +109,7 @@ function onSelectChange(event: Event) {
         type="button"
         tabindex="-1"
         title="清除内容"
+        aria-label="清除内容"
         class="absolute right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/combo:opacity-100 focus:opacity-100 cursor-pointer"
         @click.stop="onClear"
       >
@@ -126,13 +127,14 @@ function onSelectChange(event: Event) {
       <select
         :value="selectedOptionValue"
         :disabled="props.disabled"
+        :aria-label="props.selectPlaceholder"
         class="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
         @change="onSelectChange"
       >
         <option value="" disabled class="bg-popover text-muted-foreground">{{ props.selectPlaceholder }}</option>
         <option
-          v-for="opt in props.options"
-          :key="String(opt.value)"
+          v-for="(opt, idx) in props.options"
+          :key="`${idx}:${String(opt.value)}`"
           :value="String(opt.value)"
           class="bg-popover text-popover-foreground"
         >

@@ -48,7 +48,10 @@ const JS_RESERVED_WORDS = new Set([
   'protected',
   'public',
   'arguments',
-  'eval'
+  'eval',
+  '__proto__',
+  'prototype',
+  'constructor'
 ])
 
 export const GLOBAL_VAR_COLORS = [
@@ -131,6 +134,17 @@ export function evaluateVariableCode(code: string): EvaluatedVariableResult {
     return { ok: true, value: undefined, typeLabel: 'undefined' }
   }
   const expr = trimmed.replace(/;+\s*$/, '')
+  // Fast path for standard JSON literals (covers all bound interactive controls without new Function overhead)
+  try {
+    const jsonVal = JSON.parse(expr)
+    return {
+      ok: true,
+      value: jsonVal,
+      typeLabel: getJsValueTypeLabel(jsonVal)
+    }
+  } catch {
+    // Fall back to JS expression evaluation for non-JSON expressions (e.g. functions, Date, unquoted keys)
+  }
   try {
     const fn = new Function(`"use strict"; return (${expr})`)
     const value = fn()

@@ -1,5 +1,6 @@
 import { BaseElement } from './BaseElement'
 import { evaluateScopedCallback } from '../engine/GlobalVariableRuntime'
+import { clampNumber } from '../../utils/unit'
 import type {
   TextElementConfig,
   TextElementSchema,
@@ -116,15 +117,33 @@ export class TextElement extends BaseElement<TextElementSchema> {
 
   constructor(schema: TextElementSchema) {
     super(schema)
+    const cfg = (schema.textConfig ?? {}) as Partial<TextElementConfig>
+    const normalizedStops = Array.isArray(cfg.gradientStops)
+      ? cfg.gradientStops
+          .filter((s): s is { color: string; offset: number } => Boolean(s && typeof s === 'object'))
+          .map((s) => ({
+            color: typeof s.color === 'string' && s.color ? s.color : '#38bdf8',
+            offset: clampNumber(s.offset, 0, 100, 0)
+          }))
+      : []
+
     this.textConfig = {
-      ...schema.textConfig,
-      gradientStops: schema.textConfig.gradientStops
-        ? schema.textConfig.gradientStops.map((s) => ({ ...s }))
-        : [
-            { color: '#60a5fa', offset: 0 },
-            { color: '#22d3ee', offset: 50 },
-            { color: '#34d399', offset: 100 }
-          ]
+      content: '文本内容',
+      fontWeight: '600',
+      color: '#f8fafc',
+      textAlign: 'left',
+      ...cfg,
+      fontSize: clampNumber(cfg.fontSize, 8, 240, 16),
+      letterSpacing: clampNumber(cfg.letterSpacing, -20, 100, 0),
+      lineHeight: clampNumber(cfg.lineHeight, 0.8, 4, 1.4),
+      gradientStops:
+        normalizedStops.length > 0
+          ? normalizedStops
+          : [
+              { color: '#60a5fa', offset: 0 },
+              { color: '#22d3ee', offset: 50 },
+              { color: '#34d399', offset: 100 }
+            ]
     }
   }
 
@@ -159,7 +178,7 @@ export class TextElement extends BaseElement<TextElementSchema> {
       return `linear-gradient(90deg, ${c} 0%, ${c} 100%)`
     }
     const type = this.textConfig.gradientType || 'linear'
-    const angle = this.textConfig.gradientAngle ?? 90
+    const angle = clampNumber(this.textConfig.gradientAngle, 0, 360, 90)
 
     if (type === 'mirror') {
       // Symmetrical mirrored gradient: 0..50% forward, 50..100% reflected

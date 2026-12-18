@@ -163,18 +163,29 @@ function updateOptionField(idx: number, field: 'label' | 'value', nextVal: strin
   if (!optionList.value || !optionList.value[idx]) return
   const prevVal = optionList.value[idx].value
   optionList.value[idx][field] = nextVal
+  let selectionChanged = false
   if (field === 'value' && prevVal !== nextVal) {
     if (props.element instanceof RadioGroupElement && props.element.radioGroupConfig.value === prevVal) {
       props.element.radioGroupConfig.value = nextVal
+      selectionChanged = true
     } else if (props.element instanceof TabsElement && props.element.tabsConfig.value === prevVal) {
       props.element.tabsConfig.value = nextVal
+      selectionChanged = true
     } else if (props.element instanceof ToggleGroupElement) {
-      props.element.toggleGroupConfig.value = props.element.toggleGroupConfig.value.map((v) =>
-        v === prevVal ? nextVal : v
-      )
+      const prevArr = props.element.toggleGroupConfig.value
+      if (prevArr.includes(prevVal)) {
+        props.element.toggleGroupConfig.value = Array.from(
+          new Set(prevArr.map((v) => (v === prevVal ? nextVal : v)))
+        )
+        selectionChanged = true
+      }
     }
   }
-  notifyAll()
+  if (selectionChanged) {
+    notifyAll()
+  } else {
+    emit('change')
+  }
 }
 
 function toggleDefaultMultiValue(val: ControlOptionValue) {
@@ -207,16 +218,23 @@ function normalizePaginationNum(
   event?: Event | string | number
 ) {
   if (!(props.element instanceof PaginationElement)) return
-  const next = clampIntegerValue(
-    props.element.paginationConfig[field],
-    min,
-    max,
-    fallback,
-    event
-  )
-  if (props.element.paginationConfig[field] !== next) {
-    props.element.paginationConfig[field] = next
-    if (field === 'currentPage') notifyAll()
+  const cfg = props.element.paginationConfig
+  const next = clampIntegerValue(cfg[field], min, max, fallback, event)
+  let changed = false
+  let pageChanged = false
+  if (cfg[field] !== next) {
+    cfg[field] = next
+    changed = true
+    if (field === 'currentPage') pageChanged = true
+  }
+  const maxPage = Math.max(1, Math.ceil(Math.max(1, cfg.total) / Math.max(1, cfg.pageSize)))
+  if (cfg.currentPage > maxPage) {
+    cfg.currentPage = maxPage
+    changed = true
+    pageChanged = true
+  }
+  if (changed) {
+    if (pageChanged) notifyAll()
     else emit('change')
   }
 }
@@ -282,10 +300,11 @@ function normalizePaginationNum(
           <Input
             type="number"
             min="1"
+            max="10000000"
             :model-value="props.element.paginationConfig.total"
-            @update:model-value="handlePaginationNumInput('total', $event, 1)"
-            @change="normalizePaginationNum('total', 1, undefined, 100)"
-            @blur="normalizePaginationNum('total', 1, undefined, 100, $event)"
+            @update:model-value="handlePaginationNumInput('total', $event, 1, 10_000_000)"
+            @change="normalizePaginationNum('total', 1, 10_000_000, 100)"
+            @blur="normalizePaginationNum('total', 1, 10_000_000, 100, $event)"
           />
         </div>
       </div>
@@ -296,10 +315,11 @@ function normalizePaginationNum(
           <Input
             type="number"
             min="1"
+            max="10000"
             :model-value="props.element.paginationConfig.pageSize"
-            @update:model-value="handlePaginationNumInput('pageSize', $event, 1)"
-            @change="normalizePaginationNum('pageSize', 1, undefined, 10)"
-            @blur="normalizePaginationNum('pageSize', 1, undefined, 10, $event)"
+            @update:model-value="handlePaginationNumInput('pageSize', $event, 1, 10_000)"
+            @change="normalizePaginationNum('pageSize', 1, 10_000, 10)"
+            @blur="normalizePaginationNum('pageSize', 1, 10_000, 10, $event)"
           />
         </div>
         <div class="space-y-1">
@@ -351,9 +371,16 @@ function normalizePaginationNum(
         </label>
         <div class="flex flex-wrap gap-1.5">
           <button
-            v-for="opt in optionList"
-            :key="`${typeof opt.value}:${String(opt.value)}`"
+            v-for="(opt, idx) in optionList"
+            :key="`${idx}:${typeof opt.value}:${String(opt.value)}`"
             type="button"
+            :aria-pressed="
+              props.element instanceof ToggleGroupElement
+                ? props.element.toggleGroupConfig.value.includes(opt.value)
+                : props.element instanceof RadioGroupElement
+                  ? props.element.radioGroupConfig.value === opt.value
+                  : props.element.tabsConfig.value === opt.value
+            "
             class="rounded-md border px-2 py-1 text-xs transition-colors cursor-pointer"
             :class="
               (props.element instanceof ToggleGroupElement
@@ -361,7 +388,7 @@ function normalizePaginationNum(
                 : props.element instanceof RadioGroupElement
                   ? props.element.radioGroupConfig.value === opt.value
                   : props.element.tabsConfig.value === opt.value)
-                ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E] font-medium'
+                ? 'border-[#22C55E] bg-[#22C55E]/15 text-emerald-700 dark:text-[#22C55E] font-medium'
                 : 'border-border text-muted-foreground hover:bg-accent'
             "
             @click="
@@ -408,8 +435,9 @@ function normalizePaginationNum(
             <button
               type="button"
               :disabled="optionList.length <= 1"
-              class="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-40 cursor-pointer"
+              class="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               title="删除选项"
+              aria-label="删除选项"
               @click="removeOption(idx)"
             >
               <Trash2 class="h-3.5 w-3.5" />

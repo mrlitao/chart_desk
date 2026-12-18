@@ -22,6 +22,8 @@ const hasValue = computed(() => {
   return props.modelValue !== '' && props.modelValue !== undefined && props.modelValue !== null
 })
 
+const hasEmptyOption = computed(() => props.options.some((opt) => String(opt.value) === ''))
+
 function onChange(event: Event) {
   const target = event.target as HTMLSelectElement
   emit('update:modelValue', target.value)
@@ -49,8 +51,8 @@ function onClear() {
       "
       @change="onChange"
     >
-      <option v-if="props.placeholder" value="" disabled class="bg-popover text-muted-foreground">{{ props.placeholder }}</option>
-      <option v-for="opt in props.options" :key="String(opt.value)" :value="opt.value" class="bg-popover text-popover-foreground">
+      <option v-if="props.placeholder && !hasEmptyOption" value="" disabled class="bg-popover text-muted-foreground">{{ props.placeholder }}</option>
+      <option v-for="(opt, idx) in props.options" :key="`${idx}:${String(opt.value)}`" :value="opt.value" class="bg-popover text-popover-foreground">
         {{ opt.label }}
       </option>
     </select>
@@ -59,7 +61,8 @@ function onClear() {
       type="button"
       tabindex="-1"
       title="清除已选项"
-      class="absolute right-6 inline-flex h-5 w-5 items-center justify-center rounded-full bg-background/90 text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/select:opacity-100 focus:opacity-100"
+      aria-label="清除已选项"
+      class="absolute right-6 inline-flex h-5 w-5 items-center justify-center rounded-full bg-background/90 text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover/select:opacity-100 focus:opacity-100 cursor-pointer"
       @click.stop="onClear"
     >
       <X class="h-3 w-3" />

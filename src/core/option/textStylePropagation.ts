@@ -102,6 +102,7 @@ export function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
       if (cal && typeof cal === 'object') {
         cal.dayLabel = mergeTextStyleFallback(cal.dayLabel, ts, true)
         cal.monthLabel = mergeTextStyleFallback(cal.monthLabel, ts, true)
+        cal.yearLabel = mergeTextStyleFallback(cal.yearLabel, ts, true)
       }
     }
   }
@@ -119,20 +120,23 @@ export function propagateBaseTextStyle(opt: EChartsOptionRecord): void {
       }
     }
   }
-  if (Array.isArray(opt.series)) {
-    for (const s of opt.series) {
-      if (!s || typeof s !== 'object') continue
-      if (s.label || DEFAULT_LABELED_SERIES_TYPES.has(s.type)) {
-        s.label = mergeTextStyleFallback(s.label, ts, true)
-      }
-      if (s.type === 'tree' && s.leaves && typeof s.leaves === 'object') {
-        s.leaves.label = mergeTextStyleFallback(s.leaves.label, ts, true)
-      }
-      if (s.type === 'gauge') {
-        s.detail = mergeTextStyleFallback(s.detail, ts, false)
-        s.title = mergeTextStyleFallback(s.title, ts, false)
-        s.axisLabel = mergeTextStyleFallback(s.axisLabel, ts, false)
-      }
+  const seriesList = Array.isArray(opt.series)
+    ? opt.series
+    : opt.series && typeof opt.series === 'object'
+      ? [opt.series]
+      : []
+  for (const s of seriesList) {
+    if (!s || typeof s !== 'object') continue
+    if (s.label || DEFAULT_LABELED_SERIES_TYPES.has(s.type)) {
+      s.label = mergeTextStyleFallback(s.label, ts, true)
+    }
+    if (s.type === 'tree' && s.leaves && typeof s.leaves === 'object') {
+      s.leaves.label = mergeTextStyleFallback(s.leaves.label, ts, true)
+    }
+    if (s.type === 'gauge') {
+      s.detail = mergeTextStyleFallback(s.detail, ts, false)
+      s.title = mergeTextStyleFallback(s.title, ts, false)
+      s.axisLabel = mergeTextStyleFallback(s.axisLabel, ts, false)
     }
   }
 }

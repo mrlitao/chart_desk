@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { onClickOutside, onKeyStroke } from '@vueuse/core'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { onClickOutside } from '@vueuse/core'
 import { ChevronDown } from 'lucide-vue-next'
 import type { DropdownMenuProps } from './types'
 
@@ -10,8 +10,27 @@ const emit = defineEmits<{ (e: 'select', key: string): void }>()
 const open = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
 onClickOutside(rootRef, () => (open.value = false))
-onKeyStroke('Escape', () => {
-  if (open.value) open.value = false
+
+function handleCaptureKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    open.value = false
+  }
+}
+
+watch(open, (isOpen) => {
+  if (typeof window === 'undefined') return
+  if (isOpen) {
+    window.addEventListener('keydown', handleCaptureKeyDown, true)
+  } else {
+    window.removeEventListener('keydown', handleCaptureKeyDown, true)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', handleCaptureKeyDown, true)
+  }
 })
 
 const visibleItems = computed(() => props.items.filter((i) => !i.hidden))
@@ -28,7 +47,8 @@ function pick(key: string) {
       type="button"
       aria-haspopup="menu"
       :aria-expanded="open"
-      class="inline-flex h-8 w-8 items-center justify-center rounded-r-md border-l border-black/20 bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+      :aria-label="props.label || '更多操作'"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-r-md border-l border-black/20 bg-primary text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
       :title="props.label || '更多操作'"
       @click="open = !open"
     >

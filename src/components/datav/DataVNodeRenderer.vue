@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useElementSize } from '@vueuse/core'
+import { clampNumber } from '@/utils/unit'
 import type { DataVNodeRendererProps } from './types'
 
 const props = defineProps<DataVNodeRendererProps>()
@@ -29,9 +30,17 @@ const box8Path = computed(() => {
 })
 
 const box8Length = computed(() => (w.value + h.value - 5) * 2)
-const titleW = computed(() => Math.max(40, Math.min(w.value - 32, props.config.titleWidth || 200)))
+const titleW = computed(() => {
+  const maxAllowed = Math.max(24, w.value - 32)
+  const requested = clampNumber(props.config.titleWidth, 40, 800, 200)
+  return Math.max(24, Math.min(maxAllowed, requested))
+})
 const minDim = computed(() => Math.max(24, Math.min(w.value, h.value)))
 const dec6Heights = [0.35, 0.72, 0.48, 0.9, 0.56, 0.82, 0.4, 0.95, 0.62, 0.78, 0.45, 0.86, 0.52, 0.68, 0.38]
+
+function resolveFontSize(fallback: number): number {
+  return clampNumber(props.config.fontSize, 8, 96, fallback)
+}
 </script>
 
 <template>
@@ -371,7 +380,7 @@ const dec6Heights = [0.35, 0.72, 0.48, 0.9, 0.56, 0.82, 0.4, 0.95, 0.62, 0.78, 0
         :x="w / 2"
         y="33"
         :fill="props.config.textColor || '#f8fafc'"
-        :font-size="props.config.fontSize || 15"
+        :font-size="resolveFontSize(15)"
         font-weight="bold"
         text-anchor="middle"
       >
@@ -601,7 +610,7 @@ const dec6Heights = [0.35, 0.72, 0.48, 0.9, 0.56, 0.82, 0.4, 0.95, 0.62, 0.78, 0
         class="truncate font-bold tracking-wider"
         :style="{
           color: props.config.textColor || '#f8fafc',
-          fontSize: `${props.config.fontSize || 15}px`
+          fontSize: `${resolveFontSize(15)}px`
         }"
       >
         {{ props.config.title || '实时态势感知' }}
@@ -660,7 +669,7 @@ const dec6Heights = [0.35, 0.72, 0.48, 0.9, 0.56, 0.82, 0.4, 0.95, 0.62, 0.78, 0
         class="absolute font-mono font-bold"
         :style="{
           color: props.config.textColor || '#f8fafc',
-          fontSize: `${props.config.fontSize || 16}px`
+          fontSize: `${resolveFontSize(16)}px`
         }"
       >
         {{ props.config.title || '66%' }}
@@ -749,7 +758,7 @@ const dec6Heights = [0.35, 0.72, 0.48, 0.9, 0.56, 0.82, 0.4, 0.95, 0.62, 0.78, 0
         class="relative z-10 truncate px-3 font-semibold tracking-wide transition-transform group-hover:scale-105"
         :style="{
           color: props.config.textColor || '#f8fafc',
-          fontSize: `${props.config.fontSize || 14}px`
+          fontSize: `${resolveFontSize(14)}px`
         }"
       >
         {{ props.config.title || 'DataV 科技按钮' }}
