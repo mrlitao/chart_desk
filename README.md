@@ -312,9 +312,24 @@ pnpm typecheck
 # 2. 构建 npm 库产物（输出 dist/chart-desk.js、dist/chart-desk.cjs、dist/chart-desk.css 与 .d.ts）
 pnpm build:lib
 
-# 3. 如需构建独立可部署的 Playground 静态站点
+# 3. 如需构建独立可部署的 Playground 静态站点（输出至 dist-playground/）
 pnpm build:playground
 
-# 4. 发布至 npm（将自动执行 prepublishOnly：typecheck + build:lib）
+# 4. 本地预览已构建的 Playground 静态站点
+pnpm preview
+
+# 5. 发布至 npm（将自动执行 prepublishOnly：typecheck + build:lib）
 npm publish
 ```
+
+---
+
+## GitHub Pages 在线访问与自动部署
+
+项目内置了基于 **GitHub Actions 官方 Pages 部署方案**的工作流（`.github/workflows/deploy-pages.yml`），相比传统 `gh-pages` 分支方案，无需额外安装 `gh-pages` 依赖、也不会污染 Git 分支历史：
+
+1. 将代码推送到 GitHub 仓库的 `main` 分支。
+2. 打开仓库 **`Settings → Pages → Build and deployment`**，将 **`Source`** 切换为 **`GitHub Actions`**。
+3. 后续每次推送至 `main` 分支（或在 **`Actions → Deploy Playground to GitHub Pages`** 点击 **`Run workflow`** 手动触发），均会自动构建 `dist-playground/` 并发布至在线地址：
+   - 编辑工作台：`https://<你的用户名>.github.io/<仓库名>/#/editor`
+   - 独立预览页：`https://<你的用户名>.github.io/<仓库名>/#/preview`

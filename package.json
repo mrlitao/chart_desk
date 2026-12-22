@@ -41,7 +41,7 @@
     "build:playground": "vite build",
     "typecheck": "vue-tsc --noEmit",
     "prepublishOnly": "npm run typecheck && npm run build:lib",
-    "preview": "vite preview",
+    "preview": "vite preview --outDir dist-playground",
     "mock:server": "node tests/mock-server.mjs",
     "test:api": "node tests/run-api-test.mjs"
   },
