@@ -33,8 +33,50 @@ function prepare(option, theme) {
   o.color = PALETTE
   o.backgroundColor = t.bg
   o.textStyle = { color: t.text, fontSize: 10, fontFamily: 'sans-serif' }
-  if (o.xAxis || o.yAxis) o.grid = { top: 14, left: 10, right: 12, bottom: 12, containLabel: true }
+  if ((o.xAxis || o.yAxis) && !o.matrix && !Array.isArray(o.grid)) {
+    o.grid = { top: 14, left: 10, right: 12, bottom: 12, containLabel: true }
+  }
   for (const k of ['calendar', 'parallel', 'singleAxis', 'matrix']) if (o[k] && typeof o[k].top === 'number') o[k].top = 10
+  if (o.matrix && Array.isArray(o.grid)) {
+    o.matrix.bottom = 10
+    o.matrix.left = 8
+    o.matrix.right = 8
+    delete o.matrix.width
+    if (o.matrix.x) {
+      o.matrix.x.levelSize = 20
+      o.matrix.x.label = { ...(o.matrix.x.label || {}), fontSize: 9, color: t.text }
+    }
+    if (o.matrix.y) {
+      o.matrix.y.levelSize = 42
+      o.matrix.y.label = { ...(o.matrix.y.label || {}), fontSize: 8, color: t.sub }
+      if (Array.isArray(o.matrix.y.data)) {
+        o.matrix.y.data = o.matrix.y.data.map((d) =>
+          d && typeof d === 'object' && d.size ? { ...d, size: 18 } : d
+        )
+      }
+    }
+    if (o.matrix.corner) {
+      o.matrix.corner.label = { ...(o.matrix.corner.label || {}), fontSize: 9, color: t.sub }
+    }
+    if (o.matrix.body && Array.isArray(o.matrix.body.data)) {
+      o.matrix.body.data = o.matrix.body.data.map((d) =>
+        d && typeof d === 'object'
+          ? { ...d, label: { ...(d.label || {}), fontSize: 10 } }
+          : d
+      )
+    }
+    for (const g of o.grid) {
+      g.top = 3
+      g.bottom = 3
+      g.containLabel = false
+    }
+    if (Array.isArray(o.yAxis)) {
+      for (const y of o.yAxis) {
+        y.axisLabel = { show: false }
+        y.splitLine = { show: false }
+      }
+    }
+  }
   if (o.calendar) { o.calendar.cellSize = ['auto', 8]; o.calendar.top = 18; delete o.calendar.yearLabel }
   if (o.visualMap && !Array.isArray(o.visualMap)) o.visualMap = { ...o.visualMap, show: false }
   const series = Array.isArray(o.series) ? o.series : []
