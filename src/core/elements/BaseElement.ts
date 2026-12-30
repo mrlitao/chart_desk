@@ -46,6 +46,16 @@ export abstract class BaseElement<TSchema extends BaseElementSchema = AnyElement
       borderColor: 'transparent',
       layoutMode: 'free',
       ...rawStyle,
+      ...(typeof rawStyle.backgroundVideo === 'string' && rawStyle.backgroundVideo
+        ? {
+            backgroundVideo: rawStyle.backgroundVideo,
+            backgroundVideoFit:
+              rawStyle.backgroundVideoFit === 'contain' || rawStyle.backgroundVideoFit === 'fill'
+                ? rawStyle.backgroundVideoFit
+                : 'cover',
+            backgroundVideoOpacity: clampNumber(rawStyle.backgroundVideoOpacity, 0, 1, 1)
+          }
+        : {}),
       borderRadius: clampNumber(rawStyle.borderRadius, 0, 200, 0),
       borderWidth: clampNumber(rawStyle.borderWidth, 0, 50, 0),
       padding: clampNumber(rawStyle.padding, 0, 200, 0),

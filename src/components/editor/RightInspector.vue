@@ -15,7 +15,8 @@ import {
   ArrowDown,
   Lock,
   Unlock,
-  HelpCircle
+  HelpCircle,
+  Film
 } from 'lucide-vue-next'
 import AlignmentButtonGroup from './AlignmentButtonGroup.vue'
 import type {
@@ -34,9 +35,12 @@ import { RadioGroupElement } from '@/core/elements/RadioGroupElement'
 import { TabsElement } from '@/core/elements/TabsElement'
 import { ToggleGroupElement } from '@/core/elements/ToggleGroupElement'
 import { TableElement } from '@/core/elements/TableElement'
+import { ImageElement } from '@/core/elements/ImageElement'
+import { VideoElement } from '@/core/elements/VideoElement'
+import { IframeElement } from '@/core/elements/IframeElement'
 import { VISUAL_CANVAS_LAYOUT_OPTIONS } from '@/libs/visualOptions'
 import { clampNumber, convertUnitValue } from '@/utils/unit'
-import { readImageFileAsDataUrl } from '@/utils/file'
+import { readImageFileAsDataUrl, readVideoFileAsUrl } from '@/utils/file'
 import { stringifyJsObject } from '@/utils/jsObjectCodec'
 import Tabs from '@/components/ui/Tabs.vue'
 import Input from '@/components/ui/Input.vue'
@@ -58,6 +62,9 @@ import TableConfigEditor from './inspector-forms/TableConfigEditor.vue'
 import TextConfigEditor from './inspector-forms/TextConfigEditor.vue'
 import DataVConfigEditor from './inspector-forms/DataVConfigEditor.vue'
 import SvgConfigEditor from './inspector-forms/SvgConfigEditor.vue'
+import MediaConfigEditor from './inspector-forms/MediaConfigEditor.vue'
+import IframeConfigEditor from './inspector-forms/IframeConfigEditor.vue'
+import ChartEventsEditor from './inspector-forms/ChartEventsEditor.vue'
 import MonacoCodeEditor from '@/components/code-editor/MonacoCodeEditor.vue'
 import type { RightInspectorProps } from './types'
 
@@ -70,7 +77,10 @@ const emit = defineEmits<{
 }>()
 
 const canvasTab = ref<'basic' | 'data' | 'variables'>('basic')
-const singleTab = ref<'layout' | 'option' | 'data'>('layout')
+const canvasBgMediaMode = ref<'image' | 'video'>(
+  props.engine.canvas.backgroundVideo ? 'video' : 'image'
+)
+const singleTab = ref<'layout' | 'option' | 'data' | 'events'>('layout')
 const expandedSourceId = ref<string | null>(
   props.engine.canvas.globalDataSources[0]?.id ?? null
 )
@@ -82,8 +92,10 @@ const selectedElements = computed(() => props.engine.selectedElements)
 watch(
   () => props.engine.selection.selectedIds,
   () => {
-    if (selectionType.value === 'single' && !singleTab.value) {
-      singleTab.value = 'layout'
+    if (selectionType.value === 'single') {
+      if (!singleTab.value || (singleTab.value === 'events' && activeElement.value?.type !== 'echarts')) {
+        singleTab.value = 'layout'
+      }
     }
   }
 )
@@ -125,12 +137,27 @@ const singleTabs = computed(() => {
                       ? '多选配置'
                       : type === 'table'
                         ? '表格配置'
-                        : 'SVG 配置'
-  return [
-    { key: 'layout', label: '位置与外观' },
+                        : type === 'image'
+                          ? '图片配置'
+                          : type === 'video'
+                            ? '视频配置'
+                            : type === 'iframe'
+                              ? '网页配置'
+                              : 'SVG 配置'
+  const tabs: Array<{ key: string; label: string; badge?: number }> = [
+    { key: 'layout', label: '位置外观' },
     { key: 'option', label: optionLabel },
     { key: 'data', label: '协议与回调' }
   ]
+  if (activeElement.value instanceof ChartElement) {
+    const enabledCount = activeElement.value.events.filter((e) => e.enabled).length
+    tabs.push({
+      key: 'events',
+      label: '事件',
+      badge: enabledCount > 0 ? enabledCount : undefined
+    })
+  }
+  return tabs
 })
 
 const callbackSignatureHint = computed(() => {
@@ -145,9 +172,19 @@ const callbackSignatureHint = computed(() => {
     return '(data, options, vars) => Array<{ label, value }>'
   }
   if (el instanceof TableElement) return '(data, config, vars) => rows | config'
+  if (el instanceof ImageElement) return '(data, config, vars) => src | config'
+  if (el instanceof VideoElement) return '(data, config, vars) => src | config'
+  if (el instanceof IframeElement) return '(data, config, vars) => src | config'
   if (el instanceof TextElement) return '(data, text, vars) => string'
   return '(data, option, vars) => option'
 })
+
+function handleCanvasBgVideoUpload(event: Event) {
+  readVideoFileAsUrl(event, (url) => {
+    props.engine.canvas.backgroundVideo = url
+    emit('change')
+  })
+}
 
 function applyCanvasSizePreset(
   w: number,
@@ -526,17 +563,40 @@ function updateMultiStyle(key: string, val: any) {
             </Button>
           </div>
 
-          <!-- Canvas Background Color & Background Image -->
-          <div class="space-y-1.5 pt-1">
-            <div class="flex items-center justify-between">
-              <label class="text-sm font-medium inspector-label">背景与底图</label>
-              <label class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline">
+          <!-- Canvas Background Color & Background Media (Image / Video) -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <label class="text-sm font-medium inspector-label">背景与底图</label>
+                <SegmentedControl
+                  :block="false"
+                  size="xs"
+                  :model-value="canvasBgMediaMode"
+                  :options="[
+                    { value: 'image', label: '图片' },
+                    { value: 'video', label: '视频' }
+                  ]"
+                  @update:model-value="canvasBgMediaMode = $event as 'image' | 'video'"
+                />
+              </div>
+              <label
+                v-if="canvasBgMediaMode === 'image'"
+                class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline"
+              >
                 <Upload class="h-3.5 w-3.5" />
                 <span>上传图片</span>
                 <input type="file" accept="image/*" class="sr-only" @change="handleBgImageUpload($event, 'canvas')" />
               </label>
+              <label
+                v-else
+                class="inline-flex cursor-pointer items-center gap-1 text-xs text-primary hover:underline"
+              >
+                <Film class="h-3.5 w-3.5" />
+                <span>上传视频</span>
+                <input type="file" accept="video/mp4,video/webm,video/ogg,video/*" class="sr-only" @change="handleCanvasBgVideoUpload" />
+              </label>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div v-if="canvasBgMediaMode === 'image'" class="flex items-center gap-1.5">
               <ColorPicker
                 :model-value="props.engine.canvas.backgroundColor"
                 @update:model-value="props.engine.canvas.backgroundColor = $event; emit('change')"
@@ -555,6 +615,55 @@ function updateMultiStyle(key: string, val: any) {
               >
                 清除
               </Button>
+            </div>
+            <div v-else class="space-y-2">
+              <div class="flex items-center gap-1.5">
+                <ColorPicker
+                  :model-value="props.engine.canvas.backgroundColor"
+                  @update:model-value="props.engine.canvas.backgroundColor = $event; emit('change')"
+                />
+                <Input
+                  class="flex-1"
+                  :model-value="props.engine.canvas.backgroundVideo"
+                  placeholder="背景视频 URL (MP4/WebM)..."
+                  @update:model-value="props.engine.canvas.backgroundVideo = String($event); emit('change')"
+                />
+                <Button
+                  v-if="props.engine.canvas.backgroundVideo"
+                  variant="outline"
+                  size="xs"
+                  @click="props.engine.canvas.backgroundVideo = ''; emit('change')"
+                >
+                  清除
+                </Button>
+              </div>
+              <div v-if="props.engine.canvas.backgroundVideo" class="grid grid-cols-3 gap-2 items-end">
+                <div class="col-span-2 space-y-1">
+                  <label class="text-xs font-medium text-muted-foreground">视频填充</label>
+                  <SegmentedControl
+                    size="xs"
+                    :model-value="props.engine.canvas.backgroundVideoFit"
+                    :options="[
+                      { value: 'cover', label: '裁切铺满' },
+                      { value: 'contain', label: '等比' },
+                      { value: 'fill', label: '拉伸' }
+                    ]"
+                    @update:model-value="props.engine.canvas.backgroundVideoFit = $event as 'cover' | 'contain' | 'fill'; emit('change')"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-medium text-muted-foreground">透明度</label>
+                  <Input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    class="h-7 text-xs"
+                    :model-value="props.engine.canvas.backgroundVideoOpacity"
+                    @update:model-value="props.engine.canvas.backgroundVideoOpacity = clampNumber($event, 0, 1, 1); emit('change')"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1008,7 +1117,23 @@ function updateMultiStyle(key: string, val: any) {
           />
         </template>
 
-        <!-- 7. SVG Icon Component Config -->
+        <!-- 7. Image / Video Media Display Config -->
+        <template v-else-if="activeElement instanceof ImageElement || activeElement instanceof VideoElement">
+          <MediaConfigEditor
+            :element="activeElement"
+            @change="emit('change')"
+          />
+        </template>
+
+        <!-- 8. External Iframe + Bridge Config -->
+        <template v-else-if="activeElement instanceof IframeElement">
+          <IframeConfigEditor
+            :element="activeElement"
+            @change="emit('change')"
+          />
+        </template>
+
+        <!-- 9. SVG Icon Component Config -->
         <template v-else-if="activeElement instanceof SvgElement">
           <SvgConfigEditor
             :element="activeElement"
@@ -1090,6 +1215,17 @@ function updateMultiStyle(key: string, val: any) {
             />
           </div>
         </div>
+      </div>
+
+      <!-- Single Tab 4: ECharts Interactive Events Configurator -->
+      <div
+        v-else-if="singleTab === 'events' && activeElement instanceof ChartElement"
+        class="flex-1 overflow-y-auto p-1 space-y-3 text-sm"
+      >
+        <ChartEventsEditor
+          :element="activeElement"
+          @change="emit('change')"
+        />
       </div>
     </template>
 

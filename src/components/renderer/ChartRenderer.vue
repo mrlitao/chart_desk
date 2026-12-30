@@ -104,6 +104,12 @@ function handlePreviewControlChange(el: AnyElementInstance) {
   }
 }
 
+function handleRuntimeSetVariable(name: string, value: unknown) {
+  if (canvasModel.value.setGlobalVariableValueByName(name, value)) {
+    dataSources.notifyVariableChanged(name)
+  }
+}
+
 onBeforeUnmount(() => {
   dataSources.disposeAll()
 })
@@ -137,6 +143,20 @@ defineExpose({
         class="relative overflow-hidden rounded-md shadow-2xl ring-1 ring-border"
         :style="stageStyle"
       >
+        <video
+          v-if="canvasModel.backgroundVideo"
+          :src="canvasModel.backgroundVideo"
+          autoplay
+          loop
+          muted
+          playsinline
+          class="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          :style="{
+            objectFit: canvasModel.backgroundVideoFit || 'cover',
+            opacity: canvasModel.backgroundVideoOpacity ?? 1
+          }"
+        />
+
         <div
           v-if="canvasBorderDatavConfig"
           class="pointer-events-none absolute inset-0 z-[1]"
@@ -166,6 +186,7 @@ defineExpose({
               :data-sources="dataSources"
               :interactive="true"
               @control-change="handlePreviewControlChange"
+              @set-variable="handleRuntimeSetVariable"
             />
           </div>
         </template>

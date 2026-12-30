@@ -15,6 +15,9 @@ import {
   DEFAULT_TABLE_COLUMNS,
   DEFAULT_TABLE_ROWS
 } from '../elements/TableElement'
+import { DEFAULT_IMAGE_CALLBACK } from '../elements/ImageElement'
+import { DEFAULT_VIDEO_CALLBACK } from '../elements/VideoElement'
+import { DEFAULT_IFRAME_BRIDGE_HANDLER, DEFAULT_IFRAME_CALLBACK } from '../elements/IframeElement'
 
 export type { PresetItem }
 
@@ -515,6 +518,89 @@ export class PresetRegistry {
       }
     }
 
+    if (preset.category === 'image') {
+      return {
+        id,
+        name: preset.name,
+        type: 'image',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        imageConfig: JSON.parse(
+          JSON.stringify(
+            preset.imageConfig || {
+              src: '',
+              alt: preset.name,
+              fit: 'cover'
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_IMAGE_CALLBACK
+        }
+      }
+    }
+
+    if (preset.category === 'video') {
+      return {
+        id,
+        name: preset.name,
+        type: 'video',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        videoConfig: JSON.parse(
+          JSON.stringify(
+            preset.videoConfig || {
+              src: '',
+              poster: '',
+              fit: 'cover',
+              autoplay: true,
+              loop: true,
+              muted: true,
+              controls: true,
+              playbackRate: 1
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_VIDEO_CALLBACK
+        }
+      }
+    }
+
+    if (preset.category === 'iframe') {
+      return {
+        id,
+        name: preset.name,
+        type: 'iframe',
+        presetKey: preset.key,
+        frame: baseFrame,
+        style: baseStyle,
+        iframeConfig: JSON.parse(
+          JSON.stringify(
+            preset.iframeConfig || {
+              src: '',
+              title: preset.name,
+              sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups',
+              allowFullscreen: true,
+              enableBridge: true,
+              bridgeChannel: 'chart-desk-bridge',
+              bridgeTargetOrigin: '*',
+              bridgeSyncVariables: true,
+              bridgeMessageHandlerCode: DEFAULT_IFRAME_BRIDGE_HANDLER
+            }
+          )
+        ),
+        dataBinding: {
+          mode: 'none',
+          callbackCode: DEFAULT_IFRAME_CALLBACK
+        }
+      }
+    }
+
     return {
       id,
       name: preset.name,
@@ -552,7 +638,10 @@ export class PresetRegistry {
       'radio-group': 8,
       tabs: 9,
       'toggle-group': 10,
-      table: 11
+      table: 11,
+      image: 12,
+      video: 13,
+      iframe: 14
     }
     const sorted = [...BUILTIN_MODULAR_PRESETS].sort((a, b) => {
       const catDiff = (categoryOrder[a.category] || 99) - (categoryOrder[b.category] || 99)

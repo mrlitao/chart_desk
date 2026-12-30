@@ -4,7 +4,8 @@ import * as echarts from 'echarts'
 import { ensureEchartsExtensions } from '@/core/option/echartsExtensions'
 import { OptionMerger } from '@/core/option/OptionMerger'
 import { propagateBaseTextStyle } from '@/core/option/textStylePropagation'
-import { buildGlobalVariableMap } from '@/core/engine/GlobalVariableRuntime'
+import { buildGlobalVariableMap, buildScopeEntries } from '@/core/engine/GlobalVariableRuntime'
+import { dispatchIframeBridgeMessage } from '@/core/bridge/iframeBridge'
 import type { ControlOptionValue, EChartsOptionRecord } from '@/types/schema'
 import { DataVElement, toBorderDataVConfig } from '@/core/elements/DataVElement'
 import { ChartElement } from '@/core/elements/ChartElement'
@@ -17,6 +18,9 @@ import { RadioGroupElement } from '@/core/elements/RadioGroupElement'
 import { TabsElement } from '@/core/elements/TabsElement'
 import { ToggleGroupElement } from '@/core/elements/ToggleGroupElement'
 import { TableElement } from '@/core/elements/TableElement'
+import { ImageElement } from '@/core/elements/ImageElement'
+import { VideoElement } from '@/core/elements/VideoElement'
+import { IframeElement } from '@/core/elements/IframeElement'
 import { resolveControlTheme } from '@/core/elements/controlTheme'
 import type { BoundControlElementInstance } from '@/core/engine/CanvasModel'
 import DataVNodeRenderer from '@/components/datav/DataVNodeRenderer.vue'
@@ -29,6 +33,9 @@ import RadioGroupControlView from '@/components/ui/RadioGroupControlView.vue'
 import TabsControlView from '@/components/ui/TabsControlView.vue'
 import ToggleGroupControlView from '@/components/ui/ToggleGroupControlView.vue'
 import TableControlView from '@/components/ui/TableControlView.vue'
+import ImageControlView from '@/components/ui/ImageControlView.vue'
+import VideoControlView from '@/components/ui/VideoControlView.vue'
+import IframeControlView from '@/components/ui/IframeControlView.vue'
 import type { ElementNodeViewProps } from './types'
 
 const props = withDefaults(defineProps<ElementNodeViewProps>(), {
@@ -39,6 +46,7 @@ const props = withDefaults(defineProps<ElementNodeViewProps>(), {
 const emit = defineEmits<{
   (e: 'date-change', element: DatePickerElement, value: string | [string, string] | null): void
   (e: 'control-change', element: BoundControlElementInstance): void
+  (e: 'set-variable', name: string, value: unknown): void
 }>()
 
 function handleDatePickerUpdate(val: string | [string, string] | null) {
@@ -209,6 +217,21 @@ const resolvedTableConfig = computed(() => {
   return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
 })
 
+const resolvedImageConfig = computed(() => {
+  if (!(props.element instanceof ImageElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
+const resolvedVideoConfig = computed(() => {
+  if (!(props.element instanceof VideoElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
+const resolvedIframeConfig = computed(() => {
+  if (!(props.element instanceof IframeElement)) return null
+  return props.element.resolveRuntimeConfig(runtimePayload.value, resolvedGlobalVars.value)
+})
+
 const textDisplayContent = computed(() => {
   if (props.element instanceof TextElement) {
     return props.element.resolveDisplayContent(
@@ -289,6 +312,58 @@ function scheduleChartResize() {
   })
 }
 
+let boundChartEvents: Array<{ eventName: string; handler: (...args: unknown[]) => void }> = []
+
+function clearChartEvents() {
+  if (chartInstance) {
+    for (const item of boundChartEvents) {
+      chartInstance.off(item.eventName, item.handler)
+    }
+  }
+  boundChartEvents = []
+}
+
+function bindChartEvents() {
+  clearChartEvents()
+  if (!chartInstance || !props.interactive || !(props.element instanceof ChartElement)) return
+  const events = props.element.events || []
+  for (const evt of events) {
+    if (!evt.enabled || !evt.eventName || !evt.handlerCode?.trim()) continue
+    const code = evt.handlerCode.trim()
+    const handler = (...args: unknown[]) => {
+      const params = args[0]
+      try {
+        const varsObj = resolvedGlobalVars.value ?? {}
+        const context = {
+          chart: chartInstance,
+          element: props.element,
+          vars: varsObj,
+          setVariable: (name: string, value: unknown) => emit('set-variable', name, value),
+          postToIframe: (targetElementId: string, payload: unknown, type = 'CHART_EVENT') =>
+            dispatchIframeBridgeMessage(targetElementId, payload, type),
+          openUrl: (url: string, target = '_blank') => {
+            if (typeof window !== 'undefined' && typeof url === 'string' && url.trim()) {
+              window.open(url.trim(), target, 'noopener,noreferrer')
+            }
+          }
+        }
+        const scope = buildScopeEntries(varsObj, ['params', 'context', 'vars'])
+        const fn = new Function('params', 'context', 'vars', ...scope.names, code)
+        fn(params, context, varsObj, ...scope.values)
+      } catch (err) {
+        console.warn(`[ChartDesk] Chart event "${evt.eventName}" error:`, err)
+      }
+    }
+    const query = evt.query?.trim()
+    if (query) {
+      chartInstance.on(evt.eventName, query, handler)
+    } else {
+      chartInstance.on(evt.eventName, handler)
+    }
+    boundChartEvents.push({ eventName: evt.eventName, handler })
+  }
+}
+
 async function renderChart() {
   if (!(props.element instanceof ChartElement)) return
   if (!chartDomRef.value) return
@@ -339,6 +414,7 @@ async function renderChart() {
     }
     chartInstance.setOption(finalOption, setOptionOpts)
     lastRenderedOption = snapshotCloner.clone(finalOption)
+    bindChartEvents()
   } catch (err) {
     console.warn(`[ChartDesk] ECharts render error:`, err)
   }
@@ -384,7 +460,8 @@ watch(
     props.element instanceof ChartElement ? props.element.option : null,
     props.element instanceof ChartElement ? props.element.inheritGlobalOption : null,
     props.element instanceof ChartElement ? props.element.renderer : null,
-    props.element instanceof ChartElement ? props.element.setOptionOpts : null
+    props.element instanceof ChartElement ? props.element.setOptionOpts : null,
+    props.element instanceof ChartElement ? props.element.events : null
   ],
   () => {
     renderChart()
@@ -440,6 +517,7 @@ onBeforeUnmount(() => {
     resizeObserver = null
   }
   if (chartInstance) {
+    clearChartEvents()
     chartInstance.dispose()
     chartInstance = null
     activeRenderer = null
@@ -453,10 +531,25 @@ onBeforeUnmount(() => {
     :class="containerStyle.className"
     :style="containerStyle.style"
   >
+    <!-- Optional Element Container Background Video -->
+    <video
+      v-if="props.element.style.backgroundVideo"
+      :src="props.element.style.backgroundVideo"
+      autoplay
+      loop
+      muted
+      playsinline
+      class="pointer-events-none absolute inset-0 z-0 h-full w-full"
+      :style="{
+        objectFit: props.element.style.backgroundVideoFit || 'cover',
+        opacity: props.element.style.backgroundVideoOpacity ?? 1
+      }"
+    />
+
     <!-- Optional Component DataV Border Layer -->
     <div
       v-if="elementBorderDatavConfig"
-      class="pointer-events-none absolute inset-0 z-0"
+      class="pointer-events-none absolute inset-0 z-[1]"
     >
       <DataVNodeRenderer :config="elementBorderDatavConfig" />
     </div>
@@ -591,6 +684,39 @@ onBeforeUnmount(() => {
           :global-option="props.globalOption"
           :global-font-family="props.globalFontFamily"
           :interactive="props.interactive"
+        />
+      </div>
+    </template>
+
+    <!-- Image Display Element -->
+    <template v-else-if="props.element.type === 'image' && resolvedImageConfig">
+      <div class="relative z-10 h-full w-full overflow-hidden">
+        <ImageControlView
+          :config="resolvedImageConfig"
+          :interactive="props.interactive"
+        />
+      </div>
+    </template>
+
+    <!-- Video Player Element -->
+    <template v-else-if="props.element.type === 'video' && resolvedVideoConfig">
+      <div class="relative z-10 h-full w-full overflow-hidden">
+        <VideoControlView
+          :config="resolvedVideoConfig"
+          :interactive="props.interactive"
+        />
+      </div>
+    </template>
+
+    <!-- External Iframe + Bridge Element -->
+    <template v-else-if="props.element.type === 'iframe' && resolvedIframeConfig">
+      <div class="relative z-10 h-full w-full overflow-hidden">
+        <IframeControlView
+          :element-id="props.element.id"
+          :config="resolvedIframeConfig"
+          :global-vars="resolvedGlobalVars"
+          :interactive="props.interactive"
+          @set-variable="(name, val) => emit('set-variable', name, val)"
         />
       </div>
     </template>

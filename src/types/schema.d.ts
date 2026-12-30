@@ -18,6 +18,9 @@ export type ElementType =
   | 'tabs'
   | 'toggle-group'
   | 'table'
+  | 'image'
+  | 'video'
+  | 'iframe'
 
 export type CanvasLayoutMode = 'free' | 'grid'
 
@@ -165,10 +168,18 @@ export interface ContainerBorderConfig {
   reverse?: boolean
 }
 
+export type MediaObjectFit = 'cover' | 'contain' | 'fill' | 'none'
+
 export interface ElementStyle {
   backgroundColor: string
   backgroundImage: string
   backgroundSize: 'cover' | 'contain' | '100% 100%'
+  /** 背景视频地址（支持 URL / Data URL / 本地上传 Object URL） */
+  backgroundVideo?: string
+  /** 背景视频填充模式（默认 cover） */
+  backgroundVideoFit?: 'cover' | 'contain' | 'fill'
+  /** 背景视频不透明度（0 ~ 1，默认 1） */
+  backgroundVideoOpacity?: number
   borderRadius: number
   borderWidth: number
   borderColor: string
@@ -345,6 +356,72 @@ export interface TableElementConfig extends BaseBoundControlConfig {
   pauseOnHover: boolean
 }
 
+export interface ImageElementConfig {
+  /** 图片地址（支持 URL 或本地上传 Data URL） */
+  src: string
+  /** 替代文本 */
+  alt?: string
+  /** 缩放填充模式 */
+  fit: MediaObjectFit
+}
+
+export interface VideoElementConfig {
+  /** 视频地址（支持 URL / Data URL / 本地上传 Object URL） */
+  src: string
+  /** 封面图 URL（可选） */
+  poster?: string
+  /** 缩放填充模式 */
+  fit: 'cover' | 'contain' | 'fill'
+  autoplay: boolean
+  loop: boolean
+  muted: boolean
+  controls: boolean
+  playbackRate?: number
+}
+
+export interface IframeElementConfig {
+  /** 外部网页 / 地图 URL */
+  src: string
+  /** iframe title 描述 */
+  title?: string
+  /** 可选 HTML sandbox 属性 */
+  sandbox?: string
+  /** 是否允许全屏 */
+  allowFullscreen?: boolean
+  /** 是否开启 postMessage Bridge 双向通信 */
+  enableBridge?: boolean
+  /** Bridge 通道标识（默认 chart-desk-bridge） */
+  bridgeChannel?: string
+  /** postMessage 目标源（默认 *，生产建议填写具体 origin） */
+  bridgeTargetOrigin?: string
+  /** 全局变量变化时是否自动推送给 iframe */
+  bridgeSyncVariables?: boolean
+  /** 收到 iframe 消息时的 JS 处理回调 (message, context, vars) => void */
+  bridgeMessageHandlerCode?: string
+}
+
+export type ChartEventName =
+  | 'click'
+  | 'dblclick'
+  | 'mouseover'
+  | 'mouseout'
+  | 'mousedown'
+  | 'mouseup'
+  | 'legendselectchanged'
+  | 'datazoom'
+  | 'pieselectchanged'
+  | 'selectchanged'
+
+export interface ChartEventBinding {
+  id: string
+  eventName: ChartEventName
+  enabled: boolean
+  /** 可选 ECharts 事件过滤 query（如 'series'、'series.bar'、'xAxis'） */
+  query?: string
+  /** JS 事件回调体，可用参数：params, context, vars */
+  handlerCode: string
+}
+
 export interface BaseElementSchema {
   id: string
   name: string
@@ -369,6 +446,7 @@ export interface ChartElementSchema extends BaseElementSchema {
   inheritGlobalOption: boolean
   renderer?: EChartsRendererType
   setOptionOpts?: EChartsSetOptionOpts
+  events?: ChartEventBinding[]
 }
 
 export interface TextElementSchema extends BaseElementSchema {
@@ -421,6 +499,21 @@ export interface TableElementSchema extends BaseElementSchema {
   tableConfig: TableElementConfig
 }
 
+export interface ImageElementSchema extends BaseElementSchema {
+  type: 'image'
+  imageConfig: ImageElementConfig
+}
+
+export interface VideoElementSchema extends BaseElementSchema {
+  type: 'video'
+  videoConfig: VideoElementConfig
+}
+
+export interface IframeElementSchema extends BaseElementSchema {
+  type: 'iframe'
+  iframeConfig: IframeElementConfig
+}
+
 export type AnyElementSchema =
   | ChartElementSchema
   | TextElementSchema
@@ -433,6 +526,9 @@ export type AnyElementSchema =
   | TabsElementSchema
   | ToggleGroupElementSchema
   | TableElementSchema
+  | ImageElementSchema
+  | VideoElementSchema
+  | IframeElementSchema
 
 export interface GlobalVariableItem {
   id: string
@@ -460,6 +556,12 @@ export interface CanvasConfig {
   backgroundColor: string
   backgroundImage: string
   backgroundSize: 'cover' | 'contain' | '100% 100%'
+  /** 图纸背景视频地址（支持 URL / Data URL / 本地上传 Object URL） */
+  backgroundVideo?: string
+  /** 图纸背景视频填充模式（默认 cover） */
+  backgroundVideoFit?: 'cover' | 'contain' | 'fill'
+  /** 图纸背景视频不透明度（0 ~ 1，默认 1） */
+  backgroundVideoOpacity?: number
   layoutMode: CanvasLayoutMode
   gridSize: number
   showGrid: boolean
@@ -512,6 +614,9 @@ export interface PresetItem {
   tabsConfig?: TabsElementConfig
   toggleGroupConfig?: ToggleGroupElementConfig
   tableConfig?: TableElementConfig
+  imageConfig?: ImageElementConfig
+  videoConfig?: VideoElementConfig
+  iframeConfig?: IframeElementConfig
 }
 
 export interface EChartsThemeStylePreset {

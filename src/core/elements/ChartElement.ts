@@ -1,6 +1,7 @@
 import { BaseElement } from './BaseElement'
 import type {
   ChartElementSchema,
+  ChartEventBinding,
   EChartsOptionRecord,
   EChartsRendererType,
   EChartsSetOptionOpts
@@ -62,6 +63,7 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
   public inheritGlobalOption: boolean
   public renderer: EChartsRendererType
   public setOptionOpts: EChartsSetOptionOpts
+  public events: ChartEventBinding[]
 
   constructor(schema: ChartElementSchema) {
     super(schema)
@@ -82,6 +84,17 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
     this.setOptionOpts = schema.setOptionOpts
       ? defaultMerger.clone(schema.setOptionOpts)
       : { notMerge: false, lazyUpdate: false }
+    this.events = Array.isArray(schema.events)
+      ? schema.events
+          .filter((e): e is ChartEventBinding => Boolean(e && typeof e === 'object' && e.eventName))
+          .map((e) => ({
+            id: e.id || `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            eventName: e.eventName,
+            enabled: e.enabled !== false,
+            ...(typeof e.query === 'string' && e.query.trim() ? { query: e.query.trim() } : {}),
+            handlerCode: typeof e.handlerCode === 'string' ? e.handlerCode : ''
+          }))
+      : []
   }
 
   /**
@@ -253,7 +266,8 @@ export class ChartElement extends BaseElement<ChartElementSchema> {
       option: defaultMerger.clone(this.option),
       inheritGlobalOption: this.inheritGlobalOption,
       renderer: this.renderer,
-      setOptionOpts: defaultMerger.clone(this.setOptionOpts)
+      setOptionOpts: defaultMerger.clone(this.setOptionOpts),
+      ...(this.events.length > 0 ? { events: JSON.parse(JSON.stringify(this.events)) } : {})
     }
   }
 }

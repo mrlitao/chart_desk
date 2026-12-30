@@ -1248,6 +1248,21 @@ function getHandlePositionClass(dir: ResizeDir): string {
         @dragover.prevent
         @drop="handleDrop"
       >
+        <!-- Optional Canvas Background Video -->
+        <video
+          v-if="props.engine.canvas.backgroundVideo"
+          :src="props.engine.canvas.backgroundVideo"
+          autoplay
+          loop
+          muted
+          playsinline
+          class="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          :style="{
+            objectFit: props.engine.canvas.backgroundVideoFit || 'cover',
+            opacity: props.engine.canvas.backgroundVideoOpacity ?? 1
+          }"
+        />
+
         <!-- Optional Grid Overlay -->
         <div
           v-if="props.engine.canvas.showGrid"

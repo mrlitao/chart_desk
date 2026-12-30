@@ -33,6 +33,9 @@ import {
   serializeToggleGroupVariableCode
 } from '../elements/ToggleGroupElement'
 import { TableElement } from '../elements/TableElement'
+import { ImageElement } from '../elements/ImageElement'
+import { VideoElement } from '../elements/VideoElement'
+import { IframeElement } from '../elements/IframeElement'
 import { generateUniqueVariableName } from './GlobalVariableRuntime'
 import { clampNumber } from '../../utils/unit'
 
@@ -48,6 +51,9 @@ export type AnyElementInstance =
   | TabsElement
   | ToggleGroupElement
   | TableElement
+  | ImageElement
+  | VideoElement
+  | IframeElement
 
 export type BoundControlElementInstance =
   | DatePickerElement
@@ -78,6 +84,9 @@ export class CanvasModel {
   public backgroundColor: string
   public backgroundImage: string
   public backgroundSize: 'cover' | 'contain' | '100% 100%'
+  public backgroundVideo: string
+  public backgroundVideoFit: 'cover' | 'contain' | 'fill'
+  public backgroundVideoOpacity: number
   public layoutMode: CanvasLayoutMode
   public gridSize: number
   public showGrid: boolean
@@ -102,6 +111,12 @@ export class CanvasModel {
     this.backgroundColor = config?.backgroundColor ?? '#09090b'
     this.backgroundImage = config?.backgroundImage ?? ''
     this.backgroundSize = config?.backgroundSize ?? 'cover'
+    this.backgroundVideo = typeof config?.backgroundVideo === 'string' ? config.backgroundVideo : ''
+    this.backgroundVideoFit =
+      config?.backgroundVideoFit === 'contain' || config?.backgroundVideoFit === 'fill'
+        ? config.backgroundVideoFit
+        : 'cover'
+    this.backgroundVideoOpacity = clampNumber(config?.backgroundVideoOpacity, 0, 1, 1)
     this.layoutMode = config?.layoutMode ?? 'grid'
     this.gridSize = Math.floor(clampNumber(config?.gridSize, 5, 200, 30))
     this.showGrid = config?.showGrid ?? true
@@ -169,6 +184,12 @@ export class CanvasModel {
         return new ToggleGroupElement(schema)
       case 'table':
         return new TableElement(schema)
+      case 'image':
+        return new ImageElement(schema)
+      case 'video':
+        return new VideoElement(schema)
+      case 'iframe':
+        return new IframeElement(schema)
       default: {
         console.warn('[ChartDesk] Skipping unsupported element type:', (schema as { type?: unknown }).type)
         return undefined as unknown as AnyElementInstance
@@ -366,6 +387,34 @@ export class CanvasModel {
     }
   }
 
+  public setGlobalVariableValueByName(name: string, value: unknown): boolean {
+    const trimmed = name.trim()
+    if (!trimmed) return false
+    const idx = this.globalVariables.findIndex((v) => v.name === trimmed)
+    let serialized: string
+    try {
+      serialized = JSON.stringify(value)
+      if (serialized === undefined) serialized = 'null'
+    } catch {
+      serialized = JSON.stringify(String(value))
+    }
+    if (idx !== -1) {
+      this.globalVariables[idx] = {
+        ...this.globalVariables[idx],
+        valueCode: serialized
+      }
+      return true
+    }
+    this.globalVariables.push({
+      id: `gv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      name: trimmed,
+      valueCode: serialized,
+      locked: false,
+      color: '#38bdf8'
+    })
+    return true
+  }
+
   public toConfigJSON(): CanvasConfig {
     return {
       name: this.name,
@@ -377,6 +426,13 @@ export class CanvasModel {
       backgroundColor: this.backgroundColor,
       backgroundImage: this.backgroundImage,
       backgroundSize: this.backgroundSize,
+      ...(this.backgroundVideo
+        ? {
+            backgroundVideo: this.backgroundVideo,
+            backgroundVideoFit: this.backgroundVideoFit,
+            backgroundVideoOpacity: this.backgroundVideoOpacity
+          }
+        : {}),
       layoutMode: this.layoutMode,
       gridSize: this.gridSize,
       showGrid: this.showGrid,

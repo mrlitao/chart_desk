@@ -14,7 +14,10 @@ import {
   Trash2,
   FolderTree,
   Plus,
-  Calendar
+  Calendar,
+  Image as ImageIcon,
+  Film,
+  Globe
 } from 'lucide-vue-next'
 import type { ElementType } from '@/types/schema'
 import type { PresetItem } from '@/core/presets/PresetRegistry'
@@ -124,7 +127,8 @@ const SHORT_SUBCATEGORY_LABELS: Record<string, string> = {
   '单选框': '单选',
   '选项卡': '页签',
   '多选切换': '多选',
-  '表格': '表格'
+  '表格': '表格',
+  '媒体与嵌入': '媒体'
 }
 
 const LAYER_TYPE_LABELS: Record<ElementType, string> = {
@@ -138,7 +142,10 @@ const LAYER_TYPE_LABELS: Record<ElementType, string> = {
   'radio-group': '单选',
   tabs: '页签',
   'toggle-group': '多选',
-  table: '表格'
+  table: '表格',
+  image: '图片',
+  video: '视频',
+  iframe: '网页'
 }
 
 function getShortSubLabel(sub: string): string {
@@ -175,7 +182,10 @@ const COMPONENT_PRESET_CATEGORIES: ElementType[] = [
   'radio-group',
   'tabs',
   'toggle-group',
-  'table'
+  'table',
+  'image',
+  'video',
+  'iframe'
 ]
 
 const categoryPresets = computed(() => {
@@ -698,6 +708,50 @@ function removeLayer(id: string) {
                         <span>02</span>
                         <span>华南</span>
                         <span class="text-right text-[#22C55E]">9.8k</span>
+                      </div>
+                    </div>
+                  </template>
+
+                  <!-- 12. Image Upload / Display Preview -->
+                  <template v-else-if="item.category === 'image'">
+                    <div
+                      data-drag-preview
+                      class="pointer-events-none flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed px-4 py-3 text-[11px]"
+                      :class="isDark ? 'border-zinc-700 bg-zinc-900/70 text-zinc-300' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                    >
+                      <ImageIcon class="h-6 w-6 text-[#22C55E]" />
+                      <span>上传 / 展示图片</span>
+                    </div>
+                  </template>
+
+                  <!-- 13. Video Player Preview -->
+                  <template v-else-if="item.category === 'video'">
+                    <div
+                      data-drag-preview
+                      class="pointer-events-none flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed px-4 py-3 text-[11px]"
+                      :class="isDark ? 'border-zinc-700 bg-zinc-900/70 text-zinc-300' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                    >
+                      <Film class="h-6 w-6 text-sky-500" />
+                      <span>上传 / 播放视频</span>
+                    </div>
+                  </template>
+
+                  <!-- 14. External Iframe + Bridge Preview -->
+                  <template v-else-if="item.category === 'iframe'">
+                    <div
+                      data-drag-preview
+                      class="pointer-events-none flex w-[88%] flex-col overflow-hidden rounded-md border text-[10px]"
+                      :class="isDark ? 'border-zinc-700 bg-zinc-900/80 text-zinc-300' : 'border-zinc-300 bg-zinc-50 text-zinc-700'"
+                    >
+                      <div
+                        class="flex items-center gap-1 border-b px-2 py-1 font-mono text-[9px] opacity-75"
+                        :class="isDark ? 'border-zinc-700 bg-zinc-800/80' : 'border-zinc-200 bg-zinc-100'"
+                      >
+                        <Globe class="h-3 w-3 text-[#22C55E]" />
+                        <span class="truncate">https://... (Bridge)</span>
+                      </div>
+                      <div class="flex items-center justify-center py-3 text-[11px] opacity-80">
+                        外部地图 / 网页嵌入
                       </div>
                     </div>
                   </template>

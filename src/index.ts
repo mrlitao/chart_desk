@@ -23,6 +23,14 @@ export { RadioGroupElement } from './core/elements/RadioGroupElement'
 export { TabsElement } from './core/elements/TabsElement'
 export { ToggleGroupElement } from './core/elements/ToggleGroupElement'
 export { TableElement } from './core/elements/TableElement'
+export { ImageElement } from './core/elements/ImageElement'
+export { VideoElement } from './core/elements/VideoElement'
+export { IframeElement } from './core/elements/IframeElement'
+export {
+  dispatchIframeBridgeMessage,
+  registerIframeBridgeSender,
+  type IframeBridgeEnvelope
+} from './core/bridge/iframeBridge'
 
 // 3. Option Merger, Themes, Fonts, Runtime Utilities & Presets
 export { OptionMerger } from './core/option/OptionMerger'
