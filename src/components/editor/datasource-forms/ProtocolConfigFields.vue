@@ -396,6 +396,7 @@ const headersText = computed({
       <div class="col-span-2 space-y-1.5">
         <label class="text-sm font-medium inspector-label">数据源名称</label>
         <Input
+          :lazy="false"
           :model-value="getDraft('source:name', props.source.name)"
           placeholder="例如：核心业务营收接口"
           @update:model-value="setDraft('source:name', $event)"
@@ -478,6 +479,7 @@ const headersText = computed({
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">请求地址 (URL)</label>
         <Input
+          :lazy="false"
           :model-value="getDraft('http:url', props.source.http.url)"
           placeholder="https://api.example.com/metrics"
           @update:model-value="setDraft('http:url', $event)"
@@ -505,6 +507,7 @@ const headersText = computed({
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">事件名</label>
           <Input
+            :lazy="false"
             :model-value="getDraft('sse:eventName', props.source.sse.eventName || 'message')"
             placeholder="message"
             @update:model-value="setDraft('sse:eventName', $event)"
@@ -530,6 +533,7 @@ const headersText = computed({
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">服务端点 (URL)</label>
         <Input
+          :lazy="false"
           :model-value="getDraft('sse:url', props.source.sse.url)"
           placeholder="https://api.example.com/sse/stream"
           @update:model-value="setDraft('sse:url', $event)"
@@ -545,6 +549,7 @@ const headersText = computed({
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">服务地址 (ws/wss)</label>
         <Input
+          :lazy="false"
           :model-value="getDraft('ws:url', props.source.ws.url)"
           placeholder="wss://api.example.com/ws"
           @update:model-value="setDraft('ws:url', $event)"
@@ -595,6 +600,7 @@ const headersText = computed({
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">子协议 (可选)</label>
           <Input
+            :lazy="false"
             :model-value="getDraft('ws:protocols', props.source.ws.protocols || '')"
             placeholder="例如 graphql-ws"
             @update:model-value="setDraft('ws:protocols', $event)"
@@ -606,6 +612,7 @@ const headersText = computed({
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">心跳内容</label>
           <Input
+            :lazy="false"
             :model-value="getDraft('ws:heartbeatMessage', props.source.ws.heartbeatMessage || 'ping')"
             placeholder="ping"
             @update:model-value="setDraft('ws:heartbeatMessage', $event)"
@@ -650,6 +657,7 @@ const headersText = computed({
           </div>
         </div>
         <Input
+          :lazy="false"
           :model-value="getDraft('mqtt:brokerUrl', props.source.mqtt.brokerUrl)"
           placeholder="wss://broker.emqx.io:8084/mqtt"
           @update:model-value="setDraft('mqtt:brokerUrl', $event)"
@@ -662,6 +670,7 @@ const headersText = computed({
         <div class="col-span-2 space-y-1">
           <label class="text-sm font-medium inspector-label">订阅主题 (Topic)</label>
           <Input
+            :lazy="false"
             :model-value="getDraft('mqtt:topic', props.source.mqtt.topic)"
             placeholder="factory/sensor/#"
             @update:model-value="setDraft('mqtt:topic', $event)"
@@ -687,6 +696,7 @@ const headersText = computed({
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">用户名</label>
           <Input
+            :lazy="false"
             :model-value="getDraft('mqtt:username', props.source.mqtt.username || '')"
             placeholder="可选"
             @update:model-value="setDraft('mqtt:username', $event)"
@@ -698,6 +708,7 @@ const headersText = computed({
         <div class="space-y-1">
           <label class="text-sm font-medium inspector-label">密码</label>
           <Input
+            :lazy="false"
             type="password"
             :model-value="getDraft('mqtt:password', props.source.mqtt.password || '')"
             placeholder="可选"
@@ -800,6 +811,7 @@ const headersText = computed({
                 />
               </div>
               <Input
+                :lazy="false"
                 class="h-7 min-w-0 flex-1 font-mono text-xs"
                 :model-value="getDraft(`param:key:${param.id}`, param.key)"
                 :placeholder="props.source.protocol === 'mqtt' ? '占位符名' : '参数名 (key)'"
@@ -832,6 +844,7 @@ const headersText = computed({
               />
               <Input
                 v-else
+                :lazy="false"
                 class="h-7 w-full font-mono text-xs"
                 :model-value="getDraft(`param:static:${param.id}`, param.staticValue || '')"
                 :placeholder="param.staticType === 'json' ? '[1, 2]' : '静态值'"

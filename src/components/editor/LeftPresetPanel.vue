@@ -408,6 +408,7 @@ function removeLayer(id: string) {
         <Search class="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
         <Input
           v-model="searchKeyword"
+          :lazy="false"
           placeholder="搜索组件..."
           class="pl-8"
         />

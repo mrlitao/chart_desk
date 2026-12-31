@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { X, ChevronUp, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import { stepClampedNumber } from '@/utils/unit'
@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<InputProps>(), {
   placeholder: '',
   disabled: false,
   clearable: true,
+  lazy: true,
   class: ''
 })
 
@@ -21,8 +22,20 @@ const emit = defineEmits<{
   (e: 'clear'): void
 }>()
 
+const draftValue = ref<string | number>(props.modelValue ?? '')
+
+watch(
+  () => props.modelValue,
+  (val) => {
+    draftValue.value = val ?? ''
+  }
+)
+
+const displayValue = computed(() => (props.lazy ? draftValue.value : props.modelValue ?? ''))
+
 const hasValue = computed(() => {
-  return props.modelValue !== '' && props.modelValue !== undefined && props.modelValue !== null
+  const cur = displayValue.value
+  return cur !== '' && cur !== undefined && cur !== null
 })
 
 const showClearButton = computed(() => {
@@ -31,7 +44,9 @@ const showClearButton = computed(() => {
 
 function stepNumber(direction: 1 | -1) {
   if (props.disabled) return
-  const next = stepClampedNumber(props.modelValue, direction, props.step, props.min, props.max)
+  const base = props.lazy ? draftValue.value : props.modelValue
+  const next = stepClampedNumber(base, direction, props.step, props.min, props.max)
+  draftValue.value = next
   if (props.modelValue !== '' && Number(props.modelValue) === next) return
   emit('update:modelValue', next)
   emit('change', next)
@@ -44,22 +59,61 @@ function parseInputValue(raw: string): string | number | null {
   return Number.isFinite(num) ? num : null
 }
 
+function commitLazyValue(raw: string) {
+  const val = parseInputValue(raw)
+  if (val === null) {
+    draftValue.value = props.modelValue ?? ''
+    return
+  }
+  draftValue.value = val
+  if (val !== props.modelValue) {
+    emit('update:modelValue', val)
+    emit('change', val)
+    nextTick(() => {
+      draftValue.value = props.modelValue ?? ''
+    })
+  }
+}
+
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
+  if (props.lazy) {
+    draftValue.value = target.value
+    return
+  }
   const val = parseInputValue(target.value)
   if (val === null) return
+  draftValue.value = val
   emit('update:modelValue', val)
 }
 
 function onChange(event: Event) {
   const target = event.target as HTMLInputElement
+  if (props.lazy) {
+    commitLazyValue(target.value)
+    return
+  }
   const val = parseInputValue(target.value)
   if (val === null) return
   emit('change', val)
 }
 
+function onBlur(event: FocusEvent) {
+  if (props.lazy) {
+    const target = event.target as HTMLInputElement
+    commitLazyValue(target.value)
+  }
+  emit('blur', event)
+}
+
 function onKeyDown(event: KeyboardEvent) {
-  if (props.disabled || props.type !== 'number') return
+  if (props.disabled) return
+  if (event.key === 'Enter' && props.lazy && !event.isComposing) {
+    const target = event.target as HTMLInputElement
+    commitLazyValue(target.value)
+    return
+  }
+  if (props.type !== 'number') return
   if (event.key === 'ArrowUp') {
     event.preventDefault()
     stepNumber(1)
@@ -70,6 +124,7 @@ function onKeyDown(event: KeyboardEvent) {
 }
 
 function onClear() {
+  draftValue.value = ''
   emit('update:modelValue', '')
   emit('change', '')
   emit('clear')
@@ -80,7 +135,7 @@ function onClear() {
   <div class="group/input relative flex w-full items-center">
     <input
       :type="props.type"
-      :value="props.modelValue"
+      :value="displayValue"
       :placeholder="props.placeholder"
       :disabled="props.disabled"
       :min="props.min"
@@ -99,7 +154,7 @@ function onClear() {
       @input="onInput"
       @keydown="onKeyDown"
       @change="onChange"
-      @blur="emit('blur', $event)"
+      @blur="onBlur"
     />
     <!-- Theme-adaptive custom spin buttons for number inputs (prevents white background in dark mode) -->
     <div

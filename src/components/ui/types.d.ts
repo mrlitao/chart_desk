@@ -66,6 +66,8 @@ export interface InputProps {
   placeholder?: string
   disabled?: boolean
   clearable?: boolean
+  /** 延迟提交模式（默认 true）：仅在 change / blur / Enter / 清除 / 步进时提交，避免每次键入触发视图更新 */
+  lazy?: boolean
   min?: number | string
   max?: number | string
   step?: number | string
@@ -75,6 +77,21 @@ export interface InputProps {
 export interface SelectProps {
   modelValue?: string | number
   options: SelectOption[]
+  placeholder?: string
+  disabled?: boolean
+  clearable?: boolean
+  class?: string
+}
+
+export interface MultiSelectOption {
+  label: string
+  value: string
+  description?: string
+}
+
+export interface MultiSelectProps {
+  modelValue?: string[]
+  options: MultiSelectOption[]
   placeholder?: string
   disabled?: boolean
   clearable?: boolean
@@ -104,6 +121,7 @@ export interface UnitInputProps {
   modelValue?: number | string
   unit?: string
   unitOptions?: SelectOption[]
+  lazy?: boolean
   min?: number | string
   max?: number | string
   step?: number | string
@@ -117,6 +135,7 @@ export interface ComboInputProps {
   options: SelectOption[]
   /** 值解析模式：auto（数字转 number，其余 string）/ number / string */
   valueType?: 'auto' | 'number' | 'string'
+  lazy?: boolean
   min?: number
   max?: number
   step?: number | string

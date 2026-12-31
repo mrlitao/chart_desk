@@ -222,6 +222,7 @@ function getValueEval(item: GlobalVariableItem): ReturnType<typeof evaluateVaria
 
           <div class="relative flex-1 min-w-0">
             <Input
+              :lazy="false"
               :model-value="nameDrafts[item.id] ?? item.name"
               :disabled="Boolean(item.locked)"
               placeholder="变量名 (如 option)"

@@ -261,6 +261,7 @@ function normalizePaginationNum(
       <div class="space-y-1">
         <label class="text-sm font-medium inspector-label">默认值</label>
         <Input
+          :lazy="false"
           :type="props.element.inputConfig.inputType"
           :model-value="inputDefaultDraft"
           :placeholder="props.element.inputConfig.placeholder"

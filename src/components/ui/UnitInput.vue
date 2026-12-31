@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
 import { ChevronUp, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import { SIZE_UNIT_OPTIONS } from '@/libs/options'
@@ -9,6 +10,7 @@ const props = withDefaults(defineProps<UnitInputProps>(), {
   modelValue: 0,
   unit: 'px',
   unitOptions: () => SIZE_UNIT_OPTIONS,
+  lazy: true,
   placeholder: '',
   disabled: false,
   class: ''
@@ -20,15 +22,74 @@ const emit = defineEmits<{
   (e: 'change'): void
 }>()
 
+const draftValue = ref<string>(String(props.modelValue ?? ''))
+
+watch(
+  () => props.modelValue,
+  (val) => {
+    draftValue.value = String(val ?? '')
+  }
+)
+
+const displayValue = computed(() => (props.lazy ? draftValue.value : String(props.modelValue ?? '')))
+
 function stepNumber(direction: 1 | -1) {
   if (props.disabled) return
-  const next = stepClampedNumber(props.modelValue, direction, props.step, props.min, props.max)
+  const base = props.lazy ? draftValue.value : props.modelValue
+  const next = stepClampedNumber(base, direction, props.step, props.min, props.max)
+  draftValue.value = String(next)
+  if (Number(props.modelValue) === next) return
   emit('update:modelValue', next)
   emit('change')
 }
 
+function commitValue(rawInput: string, target?: HTMLInputElement) {
+  const raw = rawInput.trim()
+  const minNum = props.min !== undefined && props.min !== '' ? Number(props.min) : undefined
+  const maxNum = props.max !== undefined && props.max !== '' ? Number(props.max) : undefined
+
+  if (raw === '') {
+    let fallback = minNum !== undefined && Number.isFinite(minNum) ? Math.max(0, minNum) : 0
+    if (maxNum !== undefined && Number.isFinite(maxNum)) {
+      fallback = Math.min(maxNum, fallback)
+    }
+    draftValue.value = String(fallback)
+    if (target) target.value = String(fallback)
+    if (Number(props.modelValue) !== fallback) {
+      emit('update:modelValue', fallback)
+      emit('change')
+    }
+    return
+  }
+
+  let val = Number(raw)
+  if (!Number.isFinite(val)) {
+    const reverted = String(props.modelValue ?? 0)
+    draftValue.value = reverted
+    if (target) target.value = reverted
+    return
+  }
+  if (minNum !== undefined && Number.isFinite(minNum) && val < minNum) {
+    val = minNum
+  }
+  if (maxNum !== undefined && Number.isFinite(maxNum) && val > maxNum) {
+    val = maxNum
+  }
+  draftValue.value = String(val)
+  if (target) target.value = String(val)
+  if (Number(props.modelValue) !== val) {
+    emit('update:modelValue', val)
+    emit('change')
+    nextTick(() => {
+      draftValue.value = String(props.modelValue ?? 0)
+    })
+  }
+}
+
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
+  draftValue.value = target.value
+  if (props.lazy) return
   const raw = target.value.trim()
   if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return
   const num = Number(raw)
@@ -36,6 +97,12 @@ function onInput(event: Event) {
     emit('update:modelValue', num)
     emit('change')
   }
+}
+
+function onChange(event: Event) {
+  if (!props.lazy) return
+  const target = event.target as HTMLInputElement
+  commitValue(target.value, target)
 }
 
 function onUnitChange(event: Event) {
@@ -46,6 +113,11 @@ function onUnitChange(event: Event) {
 
 function onKeyDown(event: KeyboardEvent) {
   if (props.disabled) return
+  if (event.key === 'Enter' && props.lazy && !event.isComposing) {
+    const target = event.target as HTMLInputElement
+    commitValue(target.value, target)
+    return
+  }
   if (event.key === 'ArrowUp') {
     event.preventDefault()
     stepNumber(1)
@@ -57,37 +129,7 @@ function onKeyDown(event: KeyboardEvent) {
 
 function onBlur(event: Event) {
   const target = event.target as HTMLInputElement
-  const raw = target.value.trim()
-  const minNum = props.min !== undefined && props.min !== '' ? Number(props.min) : undefined
-  const maxNum = props.max !== undefined && props.max !== '' ? Number(props.max) : undefined
-
-  if (raw === '') {
-    let fallback = minNum !== undefined && Number.isFinite(minNum) ? Math.max(0, minNum) : 0
-    if (maxNum !== undefined && Number.isFinite(maxNum)) {
-      fallback = Math.min(maxNum, fallback)
-    }
-    emit('update:modelValue', fallback)
-    emit('change')
-    target.value = String(fallback)
-    return
-  }
-
-  let val = Number(raw)
-  if (!Number.isFinite(val)) {
-    target.value = String(props.modelValue ?? 0)
-    return
-  }
-  if (minNum !== undefined && Number.isFinite(minNum) && val < minNum) {
-    val = minNum
-  }
-  if (maxNum !== undefined && Number.isFinite(maxNum) && val > maxNum) {
-    val = maxNum
-  }
-  if (val !== props.modelValue) {
-    emit('update:modelValue', val)
-    emit('change')
-  }
-  target.value = String(val)
+  commitValue(target.value, target)
 }
 </script>
 
@@ -103,7 +145,7 @@ function onBlur(event: Event) {
   >
     <input
       type="number"
-      :value="props.modelValue"
+      :value="displayValue"
       :min="props.min"
       :max="props.max"
       :step="props.step"
@@ -111,6 +153,7 @@ function onBlur(event: Event) {
       :disabled="props.disabled"
       class="h-full min-w-0 flex-1 bg-transparent px-2 text-sm text-foreground outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       @input="onInput"
+      @change="onChange"
       @keydown="onKeyDown"
       @blur="onBlur"
     />

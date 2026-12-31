@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { X, ChevronDown } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import type { ComboInputProps } from './types'
@@ -7,6 +7,7 @@ import type { ComboInputProps } from './types'
 const props = withDefaults(defineProps<ComboInputProps>(), {
   modelValue: '',
   valueType: 'auto',
+  lazy: true,
   placeholder: '输入或选择...',
   selectPlaceholder: '预设',
   disabled: false,
@@ -17,6 +18,17 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: number | string): void
   (e: 'change'): void
 }>()
+
+const draftValue = ref<string>(String(props.modelValue ?? ''))
+
+watch(
+  () => props.modelValue,
+  (val) => {
+    draftValue.value = String(val ?? '')
+  }
+)
+
+const displayValue = computed(() => (props.lazy ? draftValue.value : String(props.modelValue ?? '')))
 
 function clampNumber(num: number): number {
   let res = num
@@ -45,25 +57,60 @@ const selectedOptionValue = computed(() => {
   return matched ? String(matched.value) : ''
 })
 
+function commitValue(raw: string, target?: HTMLInputElement) {
+  const parsed = parseValue(raw)
+  draftValue.value = String(parsed)
+  if (target) target.value = String(parsed)
+  if (parsed !== props.modelValue) {
+    emit('update:modelValue', parsed)
+    emit('change')
+    nextTick(() => {
+      draftValue.value = String(props.modelValue ?? '')
+    })
+  }
+}
+
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
   const raw = target.value
+  draftValue.value = raw
+  if (props.lazy) return
   if (raw === '-' || raw === '.' || raw === '-.' || /^-?\d+\.$/.test(raw)) return
   emit('update:modelValue', parseValue(raw))
   emit('change')
 }
 
+function onChange(event: Event) {
+  if (!props.lazy) return
+  const target = event.target as HTMLInputElement
+  commitValue(target.value, target)
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  if (props.disabled) return
+  if (event.key === 'Enter' && props.lazy && !event.isComposing) {
+    const target = event.target as HTMLInputElement
+    commitValue(target.value, target)
+  }
+}
+
 function onBlur(event: Event) {
   const target = event.target as HTMLInputElement
+  if (props.lazy) {
+    commitValue(target.value, target)
+    return
+  }
   target.value = String(props.modelValue ?? '')
 }
 
 const hasValue = computed(() => {
-  return props.modelValue !== '' && props.modelValue !== undefined && props.modelValue !== null
+  const cur = displayValue.value
+  return cur !== '' && cur !== undefined && cur !== null
 })
 
 function onClear() {
   if (props.disabled) return
+  draftValue.value = ''
   emit('update:modelValue', '')
   emit('change')
 }
@@ -71,7 +118,9 @@ function onClear() {
 function onSelectChange(event: Event) {
   const target = event.target as HTMLSelectElement
   if (target.value === '') return
-  emit('update:modelValue', parseValue(target.value))
+  const parsed = parseValue(target.value)
+  draftValue.value = String(parsed)
+  emit('update:modelValue', parsed)
   emit('change')
 }
 </script>
@@ -89,7 +138,7 @@ function onSelectChange(event: Event) {
     <div class="relative flex h-full min-w-0 flex-1 items-center">
       <input
         :type="props.valueType === 'number' ? 'number' : 'text'"
-        :value="props.modelValue ?? ''"
+        :value="displayValue"
         :min="props.min"
         :max="props.max"
         :step="props.step"
@@ -102,6 +151,8 @@ function onSelectChange(event: Event) {
           )
         "
         @input="onInput"
+        @change="onChange"
+        @keydown="onKeyDown"
         @blur="onBlur"
       />
       <button
